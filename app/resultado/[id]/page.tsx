@@ -12,8 +12,23 @@ import { ServiciosRecomendados } from "@/components/diagnosis/servicios-recomend
 import { getPublicSymptomLabel } from "@/lib/diagnostico/symptoms-catalog"
 
 export const metadata: Metadata = {
-  title: "Tu Diagnóstico | Brújula",
+  title: "Tu diagnóstico",
   description: "Resultados de tu diagnóstico digital personalizado.",
+  /**
+   * Estas páginas contienen el diagnóstico de una persona junto con información
+   * de su negocio, así que no deben aparecer en buscadores.
+   *
+   * Se usa `noindex` en la propia página y no un bloqueo en `robots.txt`: si la
+   * ruta estuviera bloqueada, el rastreador no podría leer esta directiva y la
+   * URL podría seguir listándose sin contenido. Permitir el rastreo es lo que
+   * garantiza que la instrucción de no indexar se reciba y se respete.
+   */
+  robots: {
+    index: false,
+    follow: false,
+    nocache: true,
+    googleBot: { index: false, follow: false },
+  },
 }
 
 function ScoreBar({ label, value, max }: { label: string; value: number; max: number }) {

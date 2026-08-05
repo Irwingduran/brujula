@@ -5,7 +5,9 @@ import { ArrowLeft } from "@phosphor-icons/react/dist/ssr"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Aviso de Privacidad | Brújula",
+  // La marca la agrega la plantilla `%s | Brújula` del layout raíz.
+  title: "Aviso de privacidad",
+  alternates: { canonical: "/privacidad" },
   description: "Aviso de privacidad de Brújula. Conoce cómo protegemos tus datos personales.",
 }
 

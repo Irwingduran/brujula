@@ -1,3 +1,4 @@
+import type { Metadata } from "next"
 import Link from "next/link"
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr"
 import { Logo } from "@/components/shared/logo"
@@ -8,6 +9,11 @@ import { FAQSection } from "@/components/landing/faq"
 import { FinalCta } from "@/components/landing/final-cta"
 import { Footer } from "@/components/landing/footer"
 import { DIAGNOSTIC_PATH } from "@/lib/landing-content"
+
+export const metadata: Metadata = {
+  // El título y la descripción se heredan del layout raíz.
+  alternates: { canonical: "/" },
+}
 
 /**
  * Landing pública. Es un componente de servidor: sólo las animaciones y el

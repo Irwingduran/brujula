@@ -36,9 +36,11 @@ export const metadata: Metadata = {
   },
   description: SITE_DESCRIPTION,
   applicationName: SITE_NAME,
-  alternates: {
-    canonical: "/",
-  },
+  /*
+    La URL canónica se declara en cada página, no aquí: los campos de metadata
+    se heredan, y una canónica global haría que toda ruta hija se anunciara como
+    duplicado del inicio.
+  */
   openGraph: {
     type: "website",
     url: "/",

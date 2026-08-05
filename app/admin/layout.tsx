@@ -4,8 +4,14 @@ import { AdminSidebar } from "@/components/admin/admin-sidebar"
 import type { Metadata } from "next"
 
 export const metadata: Metadata = {
-  title: "Admin | Brújula CRM",
+  // La marca la agrega la plantilla `%s | Brújula` del layout raíz.
+  title: "Admin",
   description: "Panel de administracion de leads y pipeline.",
+  /** Panel interno: nunca debe aparecer en buscadores. */
+  robots: {
+    index: false,
+    follow: false,
+  },
 }
 
 export default async function AdminLayout({ children }: { children: React.ReactNode }) {
