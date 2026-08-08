@@ -1,0 +1,121 @@
+import { NextResponse } from "next/server"
+import { randomUUID } from "crypto"
+import { prisma } from "@/lib/prisma"
+import { limitWizardSessionCreate, limitWizardSessionPatch } from "@/lib/rate-limit"
+import { getWizardSessionId, setWizardSessionCookie } from "@/lib/wizard/session-cookie"
+
+// DATA-011 — progreso incremental del wizard antes de completarse.
+// El identificador de sesión vive en una cookie httpOnly generada aquí;
+// nunca se acepta un id que el cliente proponga por parámetro o body.
+// Retención: 30 días desde la creación (purge_at), sin renovarse por
+// actividad, para no extender indefinidamente el plazo (ver CHANGELOG
+// Fase 2). Ninguna sesión sin lead_id puede disparar correo, WhatsApp
+// ni entrar al pipeline — esta ruta no lo hace.
+
+const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000
+
+function getClientIp(request: Request): string {
+  return (
+    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    request.headers.get("x-real-ip") ||
+    "127.0.0.1"
+  )
+}
+
+// POST /api/wizard-session — Crea una sesión nueva y devuelve la cookie.
+// Sin cuerpo. Se llama al capturar el nombre, al inicio del wizard.
+export async function POST(request: Request) {
+  try {
+    const ip = getClientIp(request)
+    const { success } = await limitWizardSessionCreate(ip)
+    if (!success) {
+      return NextResponse.json(
+        { error: "Demasiados intentos. Espera un momento." },
+        { status: 429 }
+      )
+    }
+
+    const id = randomUUID()
+    const now = new Date()
+    const purgeAt = new Date(now.getTime() + THIRTY_DAYS_MS)
+
+    await prisma.wizardSession.create({
+      data: {
+        id,
+        purge_at: purgeAt,
+      },
+    })
+
+    await setWizardSessionCookie(id)
+
+    return NextResponse.json({ ok: true }, { status: 201 })
+  } catch (error) {
+    console.error("Error creando wizard session:", error)
+    return NextResponse.json({ error: "Error al crear la sesión" }, { status: 500 })
+  }
+}
+
+// PATCH /api/wizard-session — Actualiza el progreso de la sesión actual.
+// Identifica la sesión por la cookie, nunca por un id en el body.
+// El payload es el estado acumulado completo (no un diff): el servidor
+// siempre sobrescribe con lo último que recibe, sin lógica de merge.
+export async function PATCH(request: Request) {
+  try {
+    const sessionId = await getWizardSessionId()
+    if (!sessionId) {
+      return NextResponse.json({ error: "No existe una sesión activa" }, { status: 400 })
+    }
+
+    const { success } = await limitWizardSessionPatch(sessionId)
+    if (!success) {
+      return NextResponse.json(
+        { error: "Demasiados intentos. Espera un momento." },
+        { status: 429 }
+      )
+    }
+
+    const body = await request.json()
+    const pasoActual = typeof body?.paso_actual === "number" ? body.paso_actual : undefined
+    const payload = body?.payload
+    const nombre = typeof body?.nombre === "string" ? body.nombre : undefined
+    const email = typeof body?.email === "string" ? body.email : undefined
+
+    if (pasoActual === undefined || payload === undefined) {
+      return NextResponse.json(
+        { error: "Faltan campos requeridos: paso_actual, payload" },
+        { status: 400 }
+      )
+    }
+
+    const existing = await prisma.wizardSession.findUnique({
+      where: { id: sessionId },
+      select: { lead_id: true },
+    })
+
+    if (!existing) {
+      // Cookie huérfana (sesión purgada o inexistente): no se recrea con
+      // el id del cliente, porque eso permitiría elegir el identificador.
+      return NextResponse.json({ error: "La sesión ya no existe" }, { status: 410 })
+    }
+
+    if (existing.lead_id) {
+      // Sesión ya promovida a Lead: se congela, no se le siguen aplicando escrituras.
+      return NextResponse.json({ ok: true, promoted: true })
+    }
+
+    await prisma.wizardSession.update({
+      where: { id: sessionId },
+      data: {
+        paso_actual: pasoActual,
+        payload,
+        ...(nombre !== undefined ? { nombre } : {}),
+        ...(email !== undefined ? { email } : {}),
+      },
+    })
+
+    return NextResponse.json({ ok: true })
+  } catch (error) {
+    console.error("Error actualizando wizard session:", error)
+    return NextResponse.json({ error: "Error al actualizar la sesión" }, { status: 500 })
+  }
+}

@@ -9,6 +9,7 @@ import { Step3Analysis } from "./step-3-analysis"
 import { Step4Results } from "./step-4-results"
 import { calculateScore } from "@/lib/scoring"
 import { generateDiagnosis } from "@/lib/diagnosis"
+import { useWizardDraft, createWizardSession, loadWizardDraft } from "@/lib/wizard/use-wizard-draft"
 import type { DiagnosticoResult } from "@/lib/diagnostico/schemas"
 import type {
   WizardData,
@@ -42,12 +43,17 @@ const pageTransition = {
 }
 
 export function WizardShell() {
-  const [currentStep, setCurrentStep] = useState(0)
-  const [wizardData, setWizardData] = useState<WizardData>({
-    step1: null,
-    step2: null,
-    step3: null,
-  })
+  // DATA-011 — Reanudar: el borrador se lee una sola vez, de forma síncrona,
+  // como estado inicial perezoso. Evita el patrón "leer en useEffect y
+  // luego setState", que dispara un render en cascada innecesario — la
+  // lectura de localStorage no es un sistema externo que haya que
+  // sincronizar después del montaje, así que no necesita efecto.
+  const [initialDraft] = useState(() => loadWizardDraft())
+
+  const [currentStep, setCurrentStep] = useState(() => initialDraft?.pasoActual ?? 0)
+  const [wizardData, setWizardData] = useState<WizardData>(
+    () => initialDraft?.wizardData ?? { step1: null, step2: null, step3: null }
+  )
   const [diagnosis, setDiagnosis] = useState<DiagnosisResult | null>(null)
   const [score, setScore] = useState<ScoreBreakdown | null>(null)
   const [leadId, setLeadId] = useState<string | null>(null)
@@ -56,26 +62,47 @@ export function WizardShell() {
   const [v2Failed, setV2Failed] = useState(false)
   const [v2Progress, setV2Progress] = useState<{ paso: number; total: number; descripcion: string } | null>(null)
 
+  // Espejo local + sincronización a WizardSession en servidor. No cambia
+  // el flujo de envío final (POST /api/leads sigue siendo el único punto
+  // que crea el Lead). Si el borrador restaurado ya tenía progreso,
+  // asumimos que la sesión de servidor existe (se creó en un intento
+  // previo del mismo flujo); si la cookie se perdió, el siguiente PATCH
+  // la recreará al fallar.
+  const wizardDraft = useWizardDraft(Boolean(initialDraft && initialDraft.pasoActual > 0))
+
   const handleStep1Complete = useCallback((data: WizardStep1Data) => {
-    setWizardData((prev) => ({
-      ...prev,
-      step1: data,
-    }))
+    const updated: WizardData = { step1: data, step2: null, step3: null }
+    setWizardData(updated)
+    // Primera transición de paso: se crea la sesión de servidor aquí.
+    // Nota: DEC-004 sitúa la captura del nombre al inicio del wizard, pero
+    // FORM-005 (reubicar los campos de contacto fuera de step2) todavía no
+    // se implementó — ver docs/tasks/CHANGELOG.md. Hasta entonces, este es
+    // el punto más temprano disponible para abrir la sesión; el nombre se
+    // sincroniza en cuanto step2 lo captura, no antes.
+    createWizardSession().then((ok) => {
+      if (ok) wizardDraft.markServerSessionActive()
+    })
+    wizardDraft.saveProgress(1, updated)
     // El botón de envío está al final del paso 1; reiniciamos la vista antes
     // de montar el paso 2 para que sus primeras preguntas queden visibles.
     window.scrollTo({ top: 0, behavior: "auto" })
     setCurrentStep(1)
-  }, [])
+  }, [wizardDraft])
 
   const handleStep2Complete = useCallback((data: WizardStep2Data) => {
-    setWizardData((prev) => ({ ...prev, step2: data }))
+    setWizardData((prev) => {
+      const updated = { ...prev, step2: data }
+      wizardDraft.saveProgress(2, updated)
+      return updated
+    })
     setCurrentStep(2)
     window.scrollTo({ top: 0, behavior: "smooth" })
-  }, [])
+  }, [wizardDraft])
 
   const handleStep3Complete = useCallback(async (data: WizardStep3Data) => {
     const updatedData: WizardData = { ...wizardData, step3: data }
     setWizardData(updatedData)
+    wizardDraft.saveProgress(3, updatedData)
 
     const s = calculateScore(updatedData)
     const d = generateDiagnosis(updatedData)
@@ -94,6 +121,9 @@ export function WizardShell() {
       if (res.ok) {
         const lead = await res.json()
         setLeadId(lead.id)
+        // El Lead ya quedó creado y la WizardSession (si existía) fue
+        // promovida en /api/leads; el borrador local ya no es necesario.
+        wizardDraft.clear()
 
         // Trigger pipeline v2 via SSE (structured diagnosis with RAG)
         const formData = {
@@ -186,7 +216,7 @@ export function WizardShell() {
     } catch {
       // Silent fail
     }
-  }, [wizardData])
+  }, [wizardData, wizardDraft])
 
   const goBack = useCallback(() => {
     setCurrentStep((s) => Math.max(0, s - 1))

@@ -1,0 +1,62 @@
+import { Ratelimit } from "@upstash/ratelimit"
+import { redis } from "./redis"
+
+/**
+ * Limitadores de tasa compartidos, respaldados por Upstash Redis.
+ *
+ * DATA-011 / DEC-019: sustituye el rate limit en memoria de `middleware.ts`
+ * (que no persiste entre invocaciones serverless) y añade los límites
+ * nuevos para `WizardSession`.
+ *
+ * Umbrales iniciales, sin tráfico real que los calibre todavía
+ * (ver docs/tasks/CHANGELOG.md, Fase 2):
+ * - Creación de sesión de wizard: 5 por IP cada 10 minutos.
+ * - Actualización de una sesión existente: 30 por sesión cada 10 minutos.
+ * - Login de admin: 10 por IP cada minuto (mismo umbral que tenía el
+ *   limitador en memoria que se retira en middleware.ts).
+ *
+ * Si Redis no está configurado, cada `limit()` degrada a "permitido" en
+ * vez de bloquear: un rate limiter caído nunca debe impedir que alguien
+ * complete el diagnóstico o inicie sesión.
+ */
+
+const ALLOWED_WHEN_UNCONFIGURED = {
+  success: true,
+  limit: 0,
+  remaining: 0,
+  reset: 0,
+} as const
+
+function createLimiter(prefix: string, tokens: number, window: `${number} ${"s" | "m" | "h"}`) {
+  if (!redis) return null
+
+  return new Ratelimit({
+    redis,
+    limiter: Ratelimit.slidingWindow(tokens, window),
+    prefix: `ratelimit:${prefix}`,
+  })
+}
+
+const wizardSessionCreateLimiter = createLimiter("wizard-session-create", 5, "10 m")
+const wizardSessionPatchLimiter = createLimiter("wizard-session-patch", 30, "10 m")
+const adminLoginLimiter = createLimiter("admin-login", 10, "1 m")
+
+async function limit(limiter: Ratelimit | null, identifier: string) {
+  if (!limiter) return ALLOWED_WHEN_UNCONFIGURED
+  return limiter.limit(identifier)
+}
+
+/** Creación de una `WizardSession` nueva. Identificador: IP. */
+export function limitWizardSessionCreate(ip: string) {
+  return limit(wizardSessionCreateLimiter, ip)
+}
+
+/** Actualización (`PATCH`) de una `WizardSession` existente. Identificador: id de sesión. */
+export function limitWizardSessionPatch(sessionId: string) {
+  return limit(wizardSessionPatchLimiter, sessionId)
+}
+
+/** Intento de login de admin. Identificador: IP. */
+export function limitAdminLogin(ip: string) {
+  return limit(adminLoginLimiter, ip)
+}

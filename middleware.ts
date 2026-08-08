@@ -1,41 +1,21 @@
 import { withAuth } from "next-auth/middleware"
 import { NextResponse, type NextRequest } from "next/server"
 import { getToken } from "next-auth/jwt"
+import { limitAdminLogin } from "@/lib/rate-limit"
 
 // ============================================
-// Rate Limiting (en memoria - para desarrollo)
-// En producción usar Redis/Upstash
+// Rate Limiting (DEC-019)
+// Antes vivía en memoria de proceso; en Vercel con múltiples instancias
+// serverless ese contador no persiste entre invocaciones, así que no
+// protegía de forma confiable contra fuerza bruta. Ahora usa el mismo
+// almacén compartido (Upstash Redis) que el resto de `DATA-011`.
+// Ver lib/rate-limit.ts. Si Redis no está configurado, degrada a
+// "permitido" en vez de bloquear el login.
 // ============================================
-const rateLimitMap = new Map<string, { count: number; timestamp: number }>()
-const RATE_LIMIT_WINDOW = 60 * 1000 // 1 minuto
-const MAX_REQUESTS = 10 // máximo 10 intentos por minuto
-
-function isRateLimited(ip: string): boolean {
-  const now = Date.now()
-  const record = rateLimitMap.get(ip)
-  
-  if (!record || now - record.timestamp > RATE_LIMIT_WINDOW) {
-    rateLimitMap.set(ip, { count: 1, timestamp: now })
-    return false
-  }
-  
-  if (record.count >= MAX_REQUESTS) {
-    return true
-  }
-  
-  record.count++
-  return false
+async function isRateLimited(ip: string): Promise<boolean> {
+  const result = await limitAdminLogin(ip)
+  return !result.success
 }
-
-// Limpiar registros antiguos cada 5 minutos
-setInterval(() => {
-  const now = Date.now()
-  for (const [ip, record] of rateLimitMap.entries()) {
-    if (now - record.timestamp > RATE_LIMIT_WINDOW) {
-      rateLimitMap.delete(ip)
-    }
-  }
-}, 5 * 60 * 1000)
 
 // ============================================
 // Security Headers
@@ -89,7 +69,7 @@ export default withAuth(
     
     // Rate limiting para página de login (protección contra fuerza bruta)
     if (isLoginPage && req.method === "POST") {
-      if (isRateLimited(ip)) {
+      if (await isRateLimited(ip)) {
         logAccess(req, "RATE_LIMITED")
         return new NextResponse(
           JSON.stringify({ error: "Demasiados intentos. Espera un momento." }),

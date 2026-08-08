@@ -7,6 +7,7 @@ import { assignSuggestedServices } from "@/lib/servicios/suggester"
 import { WizardSubmissionSchema } from "@/lib/ai/contracts"
 import { buildExternalContextSnapshot, buildWizardEvidence } from "@/lib/formulario/evidence"
 import type { WizardData, ScoreBreakdown } from "@/lib/types"
+import { clearWizardSessionCookie, getWizardSessionId } from "@/lib/wizard/session-cookie"
  
 // GET /api/leads 
 export async function GET() {
@@ -70,6 +71,23 @@ export async function POST(request: Request) {
         contexto_externo_json: externalContext as object,
       },
     })
+
+    // DATA-011 — Promover la WizardSession de esta sesión, si existe, al
+    // Lead recién creado. Marca lead_id (congela futuras escrituras a la
+    // sesión) y libera la cookie. No bloquea la creación del lead si falla:
+    // el diagnóstico debe completarse aunque la promoción no se registre.
+    try {
+      const sessionId = await getWizardSessionId()
+      if (sessionId) {
+        await prisma.wizardSession.updateMany({
+          where: { id: sessionId, lead_id: null },
+          data: { lead_id: lead.id },
+        })
+        await clearWizardSessionCookie()
+      }
+    } catch (sessionError) {
+      console.error("Error promoviendo wizard session:", sessionError)
+    }
 
     // Sugerir servicios según su perfil (no bloquea)
     try {

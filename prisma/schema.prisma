@@ -145,6 +145,26 @@ model LeadService {
   @@id([lead_id, service_id])
 }
 
+// DATA-011 — Progreso incremental del wizard antes de completarse.
+// Identificada por una cookie httpOnly de alta entropía (nunca por un id
+// que el cliente pueda pasar como parámetro). Se promueve a Lead al
+// completar el diagnóstico; las sesiones sin lead_id se purgan a los
+// 30 días (ver purge_at) mediante el cron de app/api/cron/purge-wizard-sessions.
+model WizardSession {
+  id          String    @id
+  created_at  DateTime  @default(now())
+  updated_at  DateTime  @updatedAt
+  paso_actual Int       @default(0)
+  payload     Json      @default("{}") // WizardData parcial, payload completo por escritura (sin merge)
+  nombre      String?
+  email       String?
+  lead_id     String?   @unique // se llena al promoverse a Lead; congela escrituras futuras
+  purge_at    DateTime  // fijado una sola vez en la creación (created_at + 30 días)
+
+  @@index([lead_id])
+  @@index([purge_at])
+}
+
 model KnowledgeChunk {
   id         String    @id @default(cuid())
   contenido  String
