@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 
-// DATA-011 / OPS-001 / OPS-002 — Purga diaria de WizardSession vencidas.
+// DATA-011 / OPS-004 / OPS-005 — Purga diaria de WizardSession vencidas.
 // Invocada por Vercel Cron (ver vercel.json). Autenticada con CRON_SECRET:
 // Vercel Cron llama esta ruta sin sesión de usuario, así que se valida un
 // secreto compartido en el header Authorization en vez de depender de

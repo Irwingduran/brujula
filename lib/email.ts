@@ -1,5 +1,6 @@
 import { BrevoClient, BrevoError, BrevoTimeoutError } from "@getbrevo/brevo"
 import type { DiagnosticoResult } from "@/lib/diagnostico/schemas"
+import { getPublicSymptomLabel } from "@/lib/diagnostico/symptoms-catalog"
 
 // Inicializar cliente solo si la API key está disponible
 function getBrevoClient() {
@@ -177,7 +178,6 @@ interface PropuestaData {
   servicio_recomendado?: string
   servicio_titulo?: string
   rango_precio?: string
-  roi_estimado?: string
   beneficios?: string[]
 }
 
@@ -243,8 +243,8 @@ export async function sendPropuestaEmail(lead: PropuestaData): Promise<"sent"> {
       <h3 style="color: #1E40AF; margin: 0 0 8px;">🔍 Síntomas detectados</h3>
       ${lead.sintomas.map((s) => `
         <div style="background: #F8FAFC; border-radius: 6px; padding: 12px; margin-bottom: 8px; border-left: 4px solid #3B82F6;">
-          <p style="margin: 0; font-weight: bold; color: #1E293B;">${s.sintomaId}</p>
-          <p style="margin: 4px 0 0; color: #64748B; font-size: 14px;">${s.evidencia}</p>
+          <p style="margin: 0; font-weight: bold; color: #1E293B;">${escapeHtml(getPublicSymptomLabel(s.sintomaId))}</p>
+          <p style="margin: 4px 0 0; color: #64748B; font-size: 14px;">${escapeHtml(s.evidencia)}</p>
           <p style="margin: 4px 0 0; color: #94A3B8; font-size: 12px;">Severidad: ${s.score}/5</p>
         </div>
       `).join("")}
@@ -283,9 +283,8 @@ export async function sendPropuestaEmail(lead: PropuestaData): Promise<"sent"> {
     ? `
     <div style="background: #F0FDF4; border-radius: 8px; padding: 16px; margin: 16px 0;">
       <h3 style="margin: 0 0 8px; color: #166534;">💼 Servicio recomendado</h3>
-      <p style="margin: 0; font-size: 18px; font-weight: bold; color: #15803D;">${servicioNombre}</p>
-      ${lead.rango_precio ? `<p style="margin: 8px 0 0; color: #475569;"><strong>Inversión:</strong> ${lead.rango_precio}</p>` : ""}
-      ${lead.roi_estimado ? `<p style="margin: 4px 0 0; color: #475569;"><strong>ROI estimado:</strong> ${lead.roi_estimado}</p>` : ""}
+      <p style="margin: 0; font-size: 18px; font-weight: bold; color: #15803D;">${escapeHtml(servicioNombre)}</p>
+      ${lead.rango_precio ? `<p style="margin: 8px 0 0; color: #475569;"><strong>Inversión:</strong> ${escapeHtml(lead.rango_precio)}</p>` : ""}
     </div>`
     : ""
 

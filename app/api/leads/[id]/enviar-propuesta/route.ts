@@ -96,7 +96,9 @@ export async function POST(
         servicio_titulo,
         servicio_recomendado: briefing?.propuesta_sugerida?.servicio_primario,
         rango_precio: briefing?.propuesta_sugerida?.rango_precio_sugerido,
-        roi_estimado: briefing?.propuesta_sugerida?.roi_argumento,
+        // No se envía roi_estimado: era un string libre de IA sin evidencia,
+        // en contradicción con la regla de no prometer cifras de retorno
+        // (ver lib/landing-content.ts). Ver docs/tasks/CHANGELOG.md, BUG-007.
       })
     } catch (error) {
       if (error instanceof EmailSendError) {
