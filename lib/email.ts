@@ -92,7 +92,7 @@ export type DiagnosticoEmailStatus = "sent" | "not_configured"
 interface HotLeadData {
   nombre: string
   email: string
-  telefono: string
+  telefono?: string | null // DATA-012: opcional, puede no existir todavía al momento de esta notificación
   id: string
   industria: string
   score: { total: number }
@@ -158,7 +158,7 @@ export async function sendDiagnosticoEmail(lead: LeadEmailData): Promise<Diagnos
 interface LlamadaRequestData {
   nombre: string
   email: string
-  telefono: string
+  telefono?: string | null
   industria: string
   preferencia_horaria: string
   id: string
@@ -199,7 +199,7 @@ export async function sendSolicitudLlamadaNotification(lead: LlamadaRequestData)
       <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
         <tr><td style="padding: 8px; color: #94A3B8;">Nombre</td><td style="padding: 8px; font-weight: bold;">${lead.nombre}</td></tr>
         <tr><td style="padding: 8px; color: #94A3B8;">Email</td><td style="padding: 8px;">${lead.email}</td></tr>
-        <tr><td style="padding: 8px; color: #94A3B8;">Teléfono</td><td style="padding: 8px;">${lead.telefono}</td></tr>
+        <tr><td style="padding: 8px; color: #94A3B8;">Teléfono</td><td style="padding: 8px;">${lead.telefono ? escapeHtml(lead.telefono) : "No proporcionado"}</td></tr>
         <tr><td style="padding: 8px; color: #94A3B8;">Industria</td><td style="padding: 8px;">${lead.industria}</td></tr>
         ${lead.score_total ? `<tr><td style="padding: 8px; color: #94A3B8;">Score</td><td style="padding: 8px; font-weight: bold;">${lead.score_total}/100</td></tr>` : ""}
         <tr><td style="padding: 8px; color: #94A3B8;">Disponibilidad</td><td style="padding: 8px; font-style: italic;">${lead.preferencia_horaria}</td></tr>
@@ -417,7 +417,7 @@ export async function sendHotLeadNotification(lead: HotLeadData) {
       <table style="width: 100%; border-collapse: collapse;">
         <tr><td style="padding: 8px; color: #94A3B8;">Nombre</td><td style="padding: 8px; font-weight: bold;">${lead.nombre}</td></tr>
         <tr><td style="padding: 8px; color: #94A3B8;">Email</td><td style="padding: 8px;">${lead.email}</td></tr>
-        <tr><td style="padding: 8px; color: #94A3B8;">Teléfono</td><td style="padding: 8px;">${lead.telefono}</td></tr>
+        <tr><td style="padding: 8px; color: #94A3B8;">Teléfono</td><td style="padding: 8px;">${lead.telefono ? escapeHtml(lead.telefono) : "No proporcionado"}</td></tr>
         <tr><td style="padding: 8px; color: #94A3B8;">Industria</td><td style="padding: 8px;">${lead.industria}</td></tr>
         <tr><td style="padding: 8px; color: #94A3B8;">Score</td><td style="padding: 8px; font-weight: bold; color: #DC2626;">${lead.score.total}/100</td></tr>
       </table>

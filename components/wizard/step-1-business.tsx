@@ -4,12 +4,16 @@ import { INDUSTRIES, COMPANY_SIZES, PAIN_POINTS, CURRENT_TOOLS, INDUSTRY_PAIN_SU
 import type { WizardStep1Data, PainPoint, CompanySize, CurrentTool, WebsiteAnalysis } from "@/lib/types" // ✅ Agregado WebsiteAnalysis
 import { useState, useEffect, useRef, useCallback } from "react"
 import { motion } from "framer-motion"
-import { Check, CaretDown, Buildings, UsersThree, Warning, Wrench, ArrowRight, SpinnerGap, Sparkle, CheckCircle, Globe } from "@phosphor-icons/react"
+import { Check, CaretDown, Buildings, UsersThree, Warning, Wrench, ArrowRight, SpinnerGap, Sparkle, CheckCircle, Globe, User } from "@phosphor-icons/react"
 import { cn } from "@/lib/utils"
 
 interface Step1Props {
   data: WizardStep1Data | null
   onComplete: (data: WizardStep1Data) => void
+  // DEC-004/FORM-005: se llama una sola vez, cuando el nombre queda
+  // disponible por primera vez (al perder foco), para crear la
+  // WizardSession lo antes posible en el recorrido (DATA-011).
+  onNombreCapturado?: (nombre: string) => void
 }
 
 const containerVariants = {
@@ -25,7 +29,9 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 }
 
-export function Step1Business({ data, onComplete }: Step1Props) {
+export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Props) {
+  const [nombre, setNombre] = useState(data?.nombre ?? "")
+  const nombreSessionCreated = useRef(Boolean(data?.nombre))
   const [industria, setIndustria] = useState(data?.industria ?? "")
   const [industriaOtra, setIndustriaOtra] = useState(data?.industria_otra ?? "")
   const [tamano, setTamano] = useState<CompanySize | "">(data?.tamano_empresa ?? "")
@@ -146,8 +152,17 @@ export function Step1Business({ data, onComplete }: Step1Props) {
     }
   }
 
+  function handleNombreBlur() {
+    const trimmed = nombre.trim()
+    if (trimmed && !nombreSessionCreated.current) {
+      nombreSessionCreated.current = true
+      onNombreCapturado?.(trimmed)
+    }
+  }
+
   function validate(): boolean {
     const e: Record<string, string> = {}
+    if (!nombre.trim()) e.nombre = "Ingresa tu nombre"
     if (!industria) e.industria = "Selecciona tu industria"
     if (industria === "otra" && !industriaOtra.trim()) e.industriaOtra = "Especifica tu industria"
     if (!tamano) e.tamano = "Selecciona el tamaño de tu empresa"
@@ -196,6 +211,7 @@ export function Step1Business({ data, onComplete }: Step1Props) {
     }
 
     onComplete({
+      nombre: nombre.trim(),
       industria: industria === "otra" ? "otra" : industria,
       industria_otra: industria === "otra" ? industriaOtra : undefined,
       tamano_empresa: tamano as CompanySize,
@@ -223,6 +239,28 @@ export function Step1Business({ data, onComplete }: Step1Props) {
         <p className="mt-2 text-lg text-muted-foreground">
           Esta información nos ayuda a personalizar tu diagnóstico.
         </p>
+      </motion.div>
+
+      {/* Nombre — DEC-004: primer dato de contacto, al inicio del recorrido */}
+      <motion.div variants={itemVariants} className="glass-card rounded-2xl p-6">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent">
+            <User className="h-5 w-5" />
+          </div>
+          <h3 className="text-base font-semibold text-foreground">
+            ¿Cómo te llamas?
+          </h3>
+        </div>
+        <input
+          id="nombre"
+          type="text"
+          value={nombre}
+          onChange={(e) => setNombre(e.target.value)}
+          onBlur={handleNombreBlur}
+          placeholder="Ej: Juan Pérez"
+          className="w-full rounded-xl border-2 border-border bg-white px-4 py-3.5 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+        />
+        {errors.nombre && <p className="mt-2 text-sm text-destructive font-medium">{errors.nombre}</p>}
       </motion.div>
 
       {/* Industry */}

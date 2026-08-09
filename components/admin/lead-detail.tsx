@@ -90,7 +90,7 @@ function MeetingLinkForm({ leadId, currentLink }: { leadId: string; currentLink:
   )
 }
 
-function WhatsAppButton({ leadId, telefono }: { leadId: string; telefono: string }) {
+function WhatsAppButton({ leadId, telefono }: { leadId: string; telefono?: string | null }) {
   const [enviando, setEnviando] = useState(false)
   const [enviado, setEnviado] = useState(false)
   const [error, setError] = useState("")
@@ -203,7 +203,7 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
             </span>
             <span className="flex items-center gap-1">
               <Phone className="h-3.5 w-3.5" />
-              {lead.telefono}
+              {lead.telefono || "Sin teléfono"}
             </span>
             <span className="flex items-center gap-1">
               <Buildings className="h-3.5 w-3.5" />

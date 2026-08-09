@@ -45,9 +45,11 @@ export async function POST(request: Request) {
 
     const lead = await prisma.lead.create({
       data: {
-        nombre: step2.nombre,
+        nombre: step1.nombre,
         email: step2.email,
-        telefono: step2.telefono,
+        // telefono no se recibe en el envío final del wizard (DEC-004):
+        // se captura después, opcionalmente, al solicitar una llamada
+        // desde /resultado/[id] (ver solicitar-llamada/route.ts, DATA-012).
         industria: step1.industria,
         tamano_empresa: step1.tamano_empresa,
         dolores_principales: step1.dolores_principales,

@@ -19,7 +19,7 @@ model Lead {
   // Contacto
   nombre                String
   email                 String
-  telefono              String
+  telefono              String?   // DATA-012: opcional, capturado tras ver el resultado (DEC-004)
 
   // Negocio
   industria             String

@@ -6,7 +6,7 @@ import { getBranchesForPains } from "@/lib/branching"
 import { BUDGET_RANGES, URGENCY_OPTIONS } from "@/lib/constants"
 import type { WizardStep1Data, WizardStep2Data, BudgetRange, Urgency } from "@/lib/types"
 import { cn } from "@/lib/utils"
-import { CaretDown, CurrencyDollar, Clock, User, Envelope, Phone, ArrowLeft, ArrowRight, Shield } from "@phosphor-icons/react"
+import { CaretDown, CurrencyDollar, Clock, Envelope, ArrowLeft, ArrowRight, Shield } from "@phosphor-icons/react"
 
 interface Step2Props {
   step1Data: WizardStep1Data
@@ -36,9 +36,7 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
   )
   const [presupuesto, setPresupuesto] = useState<BudgetRange | "">(data?.presupuesto ?? "")
   const [urgencia, setUrgencia] = useState<Urgency | "">(data?.urgencia ?? "")
-  const [nombre, setNombre] = useState(data?.nombre ?? "")
   const [email, setEmail] = useState(data?.email ?? "")
-  const [telefono, setTelefono] = useState(data?.telefono ?? "")
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   function updateBranch(fieldId: string, value: string) {
@@ -49,9 +47,7 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
     const e: Record<string, string> = {}
     if (!presupuesto) e.presupuesto = "Selecciona un rango de presupuesto"
     if (!urgencia) e.urgencia = "Selecciona tu nivel de urgencia"
-    if (!nombre.trim()) e.nombre = "Ingresa tu nombre"
     if (!email.trim() || !email.includes("@")) e.email = "Ingresa un email válido"
-    if (!telefono.trim()) e.telefono = "Ingresa tu teléfono"
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -62,9 +58,7 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
       respuestas_branch: branchAnswers,
       presupuesto: presupuesto as BudgetRange,
       urgencia: urgencia as Urgency,
-      nombre: nombre.trim(),
       email: email.trim(),
-      telefono: telefono.trim(),
     })
   }
 
@@ -223,65 +217,33 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
         {errors.urgencia && <p className="mt-2 text-sm text-destructive font-medium">{errors.urgencia}</p>}
       </motion.fieldset>
 
-      {/* Contact info */}
+      {/* Email — DEC-004: a la mitad del formulario, con propósito explícito de entrega */}
       <motion.div variants={itemVariants} className="glass-card rounded-2xl p-6">
         <div className="flex items-center gap-3 mb-5">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-accent/10 text-accent">
-            <User className="h-5 w-5" />
+            <Envelope className="h-5 w-5" />
           </div>
           <div>
             <h3 className="text-base font-semibold text-foreground">
-              Tus datos de contacto
+              ¿A dónde te enviamos tu diagnóstico?
             </h3>
-            <p className="text-sm text-muted-foreground">Para enviarte el diagnóstico</p>
+            <p className="text-sm text-muted-foreground">Lo recibirás en cuanto esté listo</p>
           </div>
         </div>
-        <div className="flex flex-col gap-4">
-          <div>
-            <label htmlFor="nombre" className="mb-2 flex items-center gap-2 text-sm font-medium text-foreground">
-              <User className="h-4 w-4 text-muted-foreground" />
-              Nombre completo
-            </label>
-            <input
-              id="nombre"
-              type="text"
-              value={nombre}
-              onChange={(e) => setNombre(e.target.value)}
-              placeholder="Ej: Juan Pérez"
-              className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
-            />
-            {errors.nombre && <p className="mt-1 text-sm text-destructive font-medium">{errors.nombre}</p>}
-          </div>
-          <div>
-            <label htmlFor="email" className="mb-2 flex items-center gap-2 text-sm font-medium text-foreground">
-              <Envelope className="h-4 w-4 text-muted-foreground" />
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              placeholder="tu@empresa.com"
-              className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
-            />
-            {errors.email && <p className="mt-1 text-sm text-destructive font-medium">{errors.email}</p>}
-          </div>
-          <div>
-            <label htmlFor="telefono" className="mb-2 flex items-center gap-2 text-sm font-medium text-foreground">
-              <Phone className="h-4 w-4 text-muted-foreground" />
-              Teléfono (WhatsApp)
-            </label>
-            <input
-              id="telefono"
-              type="tel"
-              value={telefono}
-              onChange={(e) => setTelefono(e.target.value)}
-              placeholder="+52 55 1234 5678"
-              className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
-            />
-            {errors.telefono && <p className="mt-1 text-sm text-destructive font-medium">{errors.telefono}</p>}
-          </div>
+        <div>
+          <label htmlFor="email" className="mb-2 flex items-center gap-2 text-sm font-medium text-foreground">
+            <Envelope className="h-4 w-4 text-muted-foreground" />
+            Email
+          </label>
+          <input
+            id="email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            placeholder="tu@empresa.com"
+            className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+          />
+          {errors.email && <p className="mt-1 text-sm text-destructive font-medium">{errors.email}</p>}
         </div>
       </motion.div>
 

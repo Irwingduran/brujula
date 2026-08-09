@@ -8,7 +8,7 @@ import { EnviarPropuestaModal } from "./enviar-propuesta-modal"
 interface Props {
   leadId: string
   email: string
-  telefono: string
+  telefono?: string | null
   nombre: string
   segmento: string
   ctaMessages: Record<string, string>

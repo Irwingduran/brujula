@@ -94,7 +94,7 @@ export async function sendTemplateMessage({
 
 export async function sendDiagnosisViaWhatsApp(lead: {
   nombre: string
-  telefono: string
+  telefono: string // el llamador debe verificar que el teléfono exista (DATA-012); esta función no acepta null/undefined
   diagnostico_texto: string
   score_total: number
   segmento: string

@@ -53,6 +53,7 @@ import type { NormalizedAnswer, WebsiteAnalysis } from "@/lib/ai/contracts"
 export type { NormalizedAnswer, WebsiteAnalysis } from "@/lib/ai/contracts"
 
 export interface WizardStep1Data {
+  nombre: string
   industria: string
   industria_otra?: string
   tamano_empresa: CompanySize
@@ -68,9 +69,7 @@ export interface WizardStep2Data {
   respuestas_branch: Record<string, string>
   presupuesto: BudgetRange
   urgencia: Urgency
-  nombre: string
   email: string
-  telefono: string
 }
 export interface WizardStep3Data {
   respuestas_ia: string[]
@@ -231,7 +230,7 @@ export interface Lead {
   // Contact
   nombre: string
   email: string
-  telefono: string
+  telefono?: string | null // DATA-012: opcional, capturado tras ver el resultado
   // Business
   industria: string
   tamano_empresa: CompanySize

@@ -63,10 +63,14 @@ function clearDraft() {
   }
 }
 
-/** Extrae nombre/correo de donde existan hoy en WizardData (hoy: step2). */
+/**
+ * Extrae nombre/correo de donde viven hoy en WizardData (FORM-005/DEC-004):
+ * nombre en step1, email en step2. El teléfono no se extrae aquí — se
+ * captura después, opcionalmente, fuera del wizard (ver DATA-012).
+ */
 function extractContact(wizardData: WizardData): { nombre?: string; email?: string } {
   return {
-    nombre: wizardData.step2?.nombre,
+    nombre: wizardData.step1?.nombre,
     email: wizardData.step2?.email,
   }
 }

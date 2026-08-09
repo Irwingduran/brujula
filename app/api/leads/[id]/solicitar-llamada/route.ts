@@ -9,7 +9,7 @@ export async function POST(
   try {
     const { id } = await params
     const body = await request.json()
-    const { preferencia_horaria } = body
+    const { preferencia_horaria, telefono } = body
 
     if (!preferencia_horaria || typeof preferencia_horaria !== "string") {
       return NextResponse.json(
@@ -17,6 +17,11 @@ export async function POST(
         { status: 400 },
       )
     }
+
+    // DATA-012: el teléfono es opcional en el Lead; esta ruta es uno de
+    // los puntos donde puede llegar tarde, editado en el propio modal de
+    // solicitud de llamada. No se sobrescribe con vacío si no se envía.
+    const telefonoTrim = typeof telefono === "string" ? telefono.trim() : undefined
 
     const lead = await prisma.lead.findUnique({ where: { id } })
     if (!lead) {
@@ -31,13 +36,14 @@ export async function POST(
         llamada_agendada_at: ahora,
         notas_llamada: preferencia_horaria,
         estado_pipeline: "llamada_agendada",
+        ...(telefonoTrim ? { telefono: telefonoTrim } : {}),
       },
     })
 
     sendSolicitudLlamadaNotification({
       nombre: lead.nombre,
       email: lead.email,
-      telefono: lead.telefono,
+      telefono: telefonoTrim || lead.telefono || "",
       industria: lead.industria,
       preferencia_horaria,
       id: lead.id,

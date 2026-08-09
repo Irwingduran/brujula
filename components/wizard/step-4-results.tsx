@@ -14,7 +14,6 @@ interface Step4Props {
   score: ScoreBreakdown
   nombre: string
   email: string
-  telefono: string
   leadId: string | null
   wizardData: WizardData
   v2Diagnosis?: DiagnosticoResult | null
@@ -114,7 +113,7 @@ function AnimatedNumber({ value, suffix }: { value: number; suffix?: string }) {
   return <span>{count}{suffix}</span>
 }
 
-export function Step4Results({ diagnosis, score, nombre, email, telefono, leadId, wizardData, v2Diagnosis, v2Loading, v2Progress, v2Failed }: Step4Props) {
+export function Step4Results({ diagnosis, score, nombre, email, leadId, wizardData, v2Diagnosis, v2Loading, v2Progress, v2Failed }: Step4Props) {
   const readiness = getReadinessLevel(score.total)
   const [aiDiagnosis, setAiDiagnosis] = useState<AIDiagnosisResult | null>(null)
   const [aiLoading, setAiLoading] = useState(false)
@@ -216,7 +215,6 @@ export function Step4Results({ diagnosis, score, nombre, email, telefono, leadId
         <ResultadoCTAs
           leadId={leadId}
           email={email}
-          telefono={telefono}
           nombre={nombre}
           segmento={score.segmento}
           ctaMessages={{

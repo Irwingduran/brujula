@@ -70,18 +70,18 @@ export function WizardShell() {
   // la recreará al fallar.
   const wizardDraft = useWizardDraft(Boolean(initialDraft && initialDraft.pasoActual > 0))
 
-  const handleStep1Complete = useCallback((data: WizardStep1Data) => {
-    const updated: WizardData = { step1: data, step2: null, step3: null }
-    setWizardData(updated)
-    // Primera transición de paso: se crea la sesión de servidor aquí.
-    // Nota: DEC-004 sitúa la captura del nombre al inicio del wizard, pero
-    // FORM-005 (reubicar los campos de contacto fuera de step2) todavía no
-    // se implementó — ver docs/tasks/CHANGELOG.md. Hasta entonces, este es
-    // el punto más temprano disponible para abrir la sesión; el nombre se
-    // sincroniza en cuanto step2 lo captura, no antes.
+  // DEC-004/FORM-005: el nombre ya se captura dentro del paso 1, en cuanto
+  // el input pierde foco (ver Step1Business/onNombreCapturado) — no hace
+  // falta esperar a que se envíe el paso completo para abrir la sesión.
+  const handleNombreCapturado = useCallback(() => {
     createWizardSession().then((ok) => {
       if (ok) wizardDraft.markServerSessionActive()
     })
+  }, [wizardDraft])
+
+  const handleStep1Complete = useCallback((data: WizardStep1Data) => {
+    const updated: WizardData = { step1: data, step2: null, step3: null }
+    setWizardData(updated)
     wizardDraft.saveProgress(1, updated)
     // El botón de envío está al final del paso 1; reiniciamos la vista antes
     // de montar el paso 2 para que sus primeras preguntas queden visibles.
@@ -373,7 +373,11 @@ export function WizardShell() {
                 transition={pageTransition}
               >
                 {currentStep === 0 && (
-                  <Step1Business data={wizardData.step1} onComplete={handleStep1Complete} />
+                  <Step1Business
+                    data={wizardData.step1}
+                    onComplete={handleStep1Complete}
+                    onNombreCapturado={handleNombreCapturado}
+                  />
                 )}
                 {currentStep === 1 && wizardData.step1 && (
                   <Step2Situation
@@ -392,13 +396,12 @@ export function WizardShell() {
                     onBack={goBack}
                   />
                 )}
-                {currentStep === 3 && diagnosis && score && wizardData.step2 && (
+                {currentStep === 3 && diagnosis && score && wizardData.step1 && wizardData.step2 && (
                   <Step4Results
                     diagnosis={diagnosis}
                     score={score}
-                    nombre={wizardData.step2.nombre}
+                    nombre={wizardData.step1.nombre}
                     email={wizardData.step2.email}
-                    telefono={wizardData.step2.telefono}
                     leadId={leadId}
                     wizardData={wizardData}
                     v2Diagnosis={v2Diagnosis}

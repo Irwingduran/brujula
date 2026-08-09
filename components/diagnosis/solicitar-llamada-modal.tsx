@@ -12,14 +12,14 @@ import { CheckCircle, Phone } from "@phosphor-icons/react"
 
 interface Props {
   leadId: string
-  telefono: string
+  telefono?: string | null
   open: boolean
   onClose: () => void
 }
 
 export function SolicitarLlamadaModal({ leadId, telefono, open, onClose }: Props) {
   const [preferencia, setPreferencia] = useState("")
-  const [telefonoEdit, setTelefonoEdit] = useState(telefono)
+  const [telefonoEdit, setTelefonoEdit] = useState(telefono ?? "")
   const [enviando, setEnviando] = useState(false)
   const [exito, setExito] = useState(false)
   const [error, setError] = useState("")
@@ -33,7 +33,10 @@ export function SolicitarLlamadaModal({ leadId, telefono, open, onClose }: Props
       const res = await fetch(`/api/leads/${leadId}/solicitar-llamada`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ preferencia_horaria: preferencia.trim() }),
+        body: JSON.stringify({
+          preferencia_horaria: preferencia.trim(),
+          telefono: telefonoEdit.trim() || undefined,
+        }),
       })
 
       if (!res.ok) {
@@ -51,7 +54,7 @@ export function SolicitarLlamadaModal({ leadId, telefono, open, onClose }: Props
 
   const handleClose = () => {
     setPreferencia("")
-    setTelefonoEdit(telefono)
+    setTelefonoEdit(telefono ?? "")
     setEnviando(false)
     setExito(false)
     setError("")
@@ -68,7 +71,10 @@ export function SolicitarLlamadaModal({ leadId, telefono, open, onClose }: Props
             </div>
             <h3 className="mt-4 text-lg font-bold text-foreground">¡Listo!</h3>
             <p className="mt-2 text-sm text-muted-foreground">
-              Te contactaremos en menos de 24h al {telefonoEdit}. Un especialista revisará tu diagnóstico antes de llamarte.
+              {telefonoEdit
+                ? `Te contactaremos en menos de 24h al ${telefonoEdit}. `
+                : "Te contactaremos en menos de 24h. "}
+              Un especialista revisará tu diagnóstico antes de llamarte.
             </p>
           </div>
         ) : (
@@ -99,12 +105,13 @@ export function SolicitarLlamadaModal({ leadId, telefono, open, onClose }: Props
 
               <div>
                 <label className="mb-1.5 block text-sm font-medium text-foreground">
-                  Teléfono de contacto
+                  Teléfono de contacto (opcional)
                 </label>
                 <input
                   type="tel"
                   value={telefonoEdit}
                   onChange={(e) => setTelefonoEdit(e.target.value)}
+                  placeholder="+52 55 1234 5678"
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                 />
               </div>

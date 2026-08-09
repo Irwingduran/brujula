@@ -133,6 +133,7 @@ export const EvidenceItemSchema = z.object({
 export type EvidenceItem = z.infer<typeof EvidenceItemSchema>
 
 export const WizardStep1Schema = z.object({
+  nombre: z.string().trim().min(1),
   industria: z.string().min(1),
   industria_otra: z.string().trim().min(1).optional(),
   tamano_empresa: z.enum(["solo", "2_5", "6_15", "16_50", "50_plus"]),
@@ -158,8 +159,12 @@ export const WizardStep2Schema = z.object({
   respuestas_branch: z.record(z.string()).default({}),
   presupuesto: z.enum(["menos_500", "500_1500", "1500_3000", "3000_plus", "no_definido"]),
   urgencia: z.enum(["inmediata", "1_3_meses", "3_6_meses", "solo_explorando"]),
-  nombre: z.string().trim().min(1),
   email: z.string().trim().email(),
+})
+
+// DATA-012: el teléfono se captura de forma opcional después de mostrar el
+// resultado (DEC-004), no dentro de ningún WizardStepNSchema numerado.
+export const WizardTelefonoSchema = z.object({
   telefono: z.string().trim().min(1),
 })
 

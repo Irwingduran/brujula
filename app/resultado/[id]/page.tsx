@@ -238,7 +238,7 @@ interface V2Diagnostico {
   redaccion: V2Redaccion
 }
 
-function V2Resultado({ diagnostico, score, leadId, email, telefono, nombre }: { diagnostico: V2Diagnostico; score: ScoreBreakdown; leadId: string; email: string; telefono: string; nombre: string }) {
+function V2Resultado({ diagnostico, score, leadId, email, telefono, nombre }: { diagnostico: V2Diagnostico; score: ScoreBreakdown; leadId: string; email: string; telefono?: string | null; nombre: string }) {
   const PRIORIDAD_ICONOS = [RocketLaunch, Target, Lightbulb]
   const PRIORIDAD_LABELS = ["Prioridad 1 — Más urgente", "Prioridad 2 — Siguiente paso", "Prioridad 3 — A futuro"]
 
@@ -389,7 +389,7 @@ async function LegacyResultado({
   businessName,
   id,
 }: {
-  lead: { diagnostico: unknown; diagnostico_ia: unknown; nombre: string; score: unknown; segmento: string; email: string; telefono: string }
+  lead: { diagnostico: unknown; diagnostico_ia: unknown; nombre: string; score: unknown; segmento: string; email: string; telefono: string | null }
   score: ScoreBreakdown
   businessName?: string
   id: string
