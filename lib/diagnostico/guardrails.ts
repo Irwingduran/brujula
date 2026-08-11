@@ -2,7 +2,7 @@ import type { ClasificacionResult } from "./schemas"
 import type { SintomaResult } from "./schemas"
 import type { AccionResult } from "./schemas"
 import { isValidSintomaId } from "./symptoms-catalog"
-import { getAccionById } from "./actions-catalog"
+import { getAccionById, getCompatibleActionSegments } from "./actions-catalog"
 import { getKnowledgePack } from "./knowledge"
 
 interface CoherenciaError {
@@ -11,8 +11,8 @@ interface CoherenciaError {
 }
 
 function actionAppliesToSegment(actionSegments: string[], segmento: string): boolean {
-  const genericServicesSegment = segmento.replace(/_profesionales$/, "")
-  return actionSegments.includes(segmento) || actionSegments.includes(genericServicesSegment)
+  const compatibleSegments = getCompatibleActionSegments(segmento)
+  return actionSegments.some((segment) => compatibleSegments.includes(segment))
 }
 
 export function validarCoherencia(

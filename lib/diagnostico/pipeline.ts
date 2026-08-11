@@ -5,7 +5,7 @@ import { SintomasOutputSchema, FindingsDraftOutputSchema, DiagnosticFindingSchem
 import { clasificarNegocio } from "./classifier"
 import { validarCoherencia, validarGenericity } from "./guardrails"
 import { SYMPTOMS_CATALOG } from "./symptoms-catalog"
-import { ACTIONS_CATALOG } from "./actions-catalog"
+import { ACTIONS_CATALOG, getCompatibleActionSegments } from "./actions-catalog"
 import { getKnowledgePack, getPromptGuidance } from "./knowledge"
 import { buildDiagnosticEvidence, formatEvidenceValue, getPublicEvidenceLabel } from "./evidence"
 import { deriveDiagnosticRoute } from "./capabilities-catalog"
@@ -385,11 +385,6 @@ ${erroresPrevios.length ? `LA REDACCIÓN ANTERIOR FUE RECHAZADA. Corrige todos e
   throw new Error(`Redacción genérica o incompatible tras ${MAX_RETRIES} reintentos: ${genericity.errores.join("; ")}`)
 }
 
-function getCompatibleActionSegments(segmento: string): string[] {
-  const genericServicesSegment = segmento.replace(/_profesionales$/, "")
-  return genericServicesSegment === segmento ? [segmento] : [segmento, genericServicesSegment]
-}
-
 function buildWebsiteContext(campos: FormularioCampos) {
   if (!campos.url_sitio) {
     return {
@@ -409,16 +404,35 @@ function buildWebsiteContext(campos: FormularioCampos) {
   }
 }
 
+// DEBT-008: AccionesOutputSchema exige exactamente 3 acciones (.length(3)),
+// así que el fallback no puede devolver menos. `getCompatibleActionSegments`
+// ya incluye alias de industria y cascada de tamaño hacia "micro" (donde el
+// catálogo cubre las 6 categorías), así que en la práctica siempre hay al
+// menos 3 acciones coherentes con el segmento real. Si el filtro de
+// madurez es demasiado estricto se relaja primero dentro del mismo
+// conjunto de segmentos compatibles, sin llegar a ignorar el segmento —
+// eso mantendría la coherencia que exige validarCoherencia() más adelante.
 function generarAccionesFallback(clasificacion: ClasificacionResult): AccionResult[] {
   const compatibleSegments = getCompatibleActionSegments(clasificacion.segmento)
-  const compatibles = ACTIONS_CATALOG.filter(
+
+  const bySegmentAndMadurez = ACTIONS_CATALOG.filter(
     (accion) => accion.segmentosAplica.some((segmento) => compatibleSegments.includes(segmento))
       && clasificacion.madurezDigital >= accion.madurezMinima
       && clasificacion.madurezDigital <= accion.madurezMaxima,
-  ).slice(0, 3)
+  )
+
+  const bySegmentOnly = ACTIONS_CATALOG.filter(
+    (accion) => accion.segmentosAplica.some((segmento) => compatibleSegments.includes(segmento)),
+  )
+
+  const compatibles = (bySegmentAndMadurez.length >= 3 ? bySegmentAndMadurez : bySegmentOnly).slice(0, 3)
 
   if (compatibles.length !== 3) {
-    throw new Error(`No existen tres acciones fallback compatibles para el segmento ${clasificacion.segmento}`)
+    // No debería alcanzarse: getCompatibleActionSegments cae en cascada
+    // hasta "micro", que el catálogo cubre para toda industria conocida.
+    // Si esto se dispara, es una brecha nueva de cobertura del catálogo,
+    // no un problema del segmento actual — se registra para revisión.
+    throw new Error(`No existen tres acciones fallback compatibles para el segmento ${clasificacion.segmento} (posible brecha nueva de cobertura en actions-catalog.ts)`)
   }
 
   return compatibles.map((accion, index) => ({

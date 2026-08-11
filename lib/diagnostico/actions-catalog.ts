@@ -212,6 +212,71 @@ export const ACTIONS_CATALOG: CatalogoAccion[] = [
   },
 ]
 
+// DEBT-008: el clasificador (lib/diagnostico/classifier.ts) y este catálogo
+// usan vocabularios de industria distintos (p. ej. "restaurante" vs.
+// "food"). Sin este alias, esos segmentos no encontraban ninguna acción
+// compatible. "logistica", "manufactura", "inmobiliaria" y "tecnologia"
+// todavía no tienen acciones propias en el catálogo; se mapean a "otro"
+// como aproximación hasta que se redacte contenido específico para ellas.
+// Fuente única de verdad: reutilizada por pipeline.ts y guardrails.ts para
+// evitar que ambos archivos diverjan sobre qué segmentos son compatibles.
+const ACTION_CATALOG_INDUSTRY_ALIAS: Record<string, string> = {
+  restaurante: "food",
+  logistica: "otro",
+  manufactura: "otro",
+  inmobiliaria: "otro",
+  tecnologia: "otro",
+  // "educacion" tiene una sola acción propia en el catálogo (insuficiente
+  // para completar el mínimo de 3); se trata como servicios, que es el
+  // modelo de negocio más cercano (relación recurrente con el cliente,
+  // sin inventario físico) y tiene la mayor cobertura del catálogo.
+  educacion: "servicios",
+}
+
+// El catálogo no cubre todos los tamaños por igual: "mediana" sólo tiene
+// retail/servicios/food, mientras que "micro" cubre las 6 categorías de
+// industria (retail, servicios, food, salud, educacion, otro). Cuando el
+// tamaño real no tiene cobertura para su industria, se cae en cascada
+// hacia el tamaño inmediatamente menor, que sí la tiene garantizada en
+// "micro". Esto evita depender de un escape "ignorar segmento por
+// completo", que produciría acciones incoherentes con el negocio real.
+const TAMANO_CASCADE: Record<string, string[]> = {
+  mediana: ["mediana", "pequena", "micro"],
+  pequena: ["pequena", "micro"],
+  micro: ["micro"],
+}
+
+function splitSegmento(segmento: string): { tamano: string; industria: string } | null {
+  for (const tamano of Object.keys(TAMANO_CASCADE)) {
+    if (segmento.startsWith(`${tamano}_`)) {
+      return { tamano, industria: segmento.slice(tamano.length + 1) }
+    }
+  }
+  return null
+}
+
+export function getCompatibleActionSegments(segmento: string): string[] {
+  const parsed = splitSegmento(segmento)
+  if (!parsed) return [segmento]
+
+  const { tamano, industria } = parsed
+
+  const industriaCandidates = new Set<string>([industria])
+  const genericServices = industria.replace(/_profesionales$/, "")
+  industriaCandidates.add(genericServices)
+  const alias = ACTION_CATALOG_INDUSTRY_ALIAS[industria] ?? ACTION_CATALOG_INDUSTRY_ALIAS[genericServices]
+  if (alias) industriaCandidates.add(alias)
+
+  const segments = new Set<string>([segmento])
+  for (const t of TAMANO_CASCADE[tamano] ?? [tamano]) {
+    for (const ind of industriaCandidates) {
+      segments.add(`${t}_${ind}`)
+    }
+  }
+
+  return [...segments]
+}
+
 export function getAccionesBySegmento(segmento: string): CatalogoAccion[] {
   return ACTIONS_CATALOG.filter((a) => a.segmentosAplica.includes(segmento))
 }
