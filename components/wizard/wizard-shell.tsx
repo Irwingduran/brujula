@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, useCallback } from "react"
+import { useState, useCallback, useEffect, useRef } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import { Logo } from "@/components/shared/logo"
 import { Step1Business } from "./step-1-business"
@@ -54,9 +54,25 @@ export function WizardShell() {
   const [wizardData, setWizardData] = useState<WizardData>(
     () => initialDraft?.wizardData ?? { step1: null, step2: null, step3: null }
   )
-  const [diagnosis, setDiagnosis] = useState<DiagnosisResult | null>(null)
-  const [score, setScore] = useState<ScoreBreakdown | null>(null)
+  // BUG-008 — Reanudar en el paso 4: si el usuario recargó después de que
+  // el paso 3 avanzó currentStep pero antes de que /api/leads confirmara
+  // éxito, wizardDraft.clear() nunca corrió y el draft sigue teniendo
+  // pasoActual:3 con los tres pasos completos. diagnosis/score son estado
+  // de React puro (no se restauran de localStorage), así que se recalculan
+  // de forma síncrona y determinística a partir del draft restaurado —son
+  // funciones puras sobre WizardData— para no dejar la pantalla en blanco
+  // mientras el efecto de abajo reintenta crear el Lead.
+  const [diagnosis, setDiagnosis] = useState<DiagnosisResult | null>(() => {
+    const d = initialDraft?.wizardData
+    return d?.step1 && d.step2 && d.step3 ? generateDiagnosis(d) : null
+  })
+  const [score, setScore] = useState<ScoreBreakdown | null>(() => {
+    const d = initialDraft?.wizardData
+    return d?.step1 && d.step2 && d.step3 ? calculateScore(d) : null
+  })
   const [leadId, setLeadId] = useState<string | null>(null)
+  const [leadSubmitError, setLeadSubmitError] = useState(false)
+  const attemptedResumeSubmitRef = useRef(false)
   const [v2Diagnosis, setV2Diagnosis] = useState<DiagnosticoResult | null>(null)
   const [v2Loading, setV2Loading] = useState(false)
   const [v2Failed, setV2Failed] = useState(false)
@@ -99,18 +115,14 @@ export function WizardShell() {
     window.scrollTo({ top: 0, behavior: "smooth" })
   }, [wizardDraft])
 
-  const handleStep3Complete = useCallback(async (data: WizardStep3Data) => {
-    const updatedData: WizardData = { ...wizardData, step3: data }
-    setWizardData(updatedData)
-    wizardDraft.saveProgress(3, updatedData)
-
-    const s = calculateScore(updatedData)
-    const d = generateDiagnosis(updatedData)
-    setScore(s)
-    setDiagnosis(d)
-    setV2Loading(true) // Must be before setCurrentStep so Step4 sees loading state
-    setCurrentStep(3)
-    window.scrollTo({ top: 0, behavior: "smooth" })
+  // BUG-008 — Extraído de handleStep3Complete para poder reintentarlo al
+  // reanudar en el paso 4 sin un Lead creado (ver efecto de reanudación
+  // más abajo). Ya no falla en silencio: si POST /api/leads no responde
+  // ok, se refleja en leadSubmitError para que la UI ofrezca reintentar
+  // en vez de dejar una pantalla en blanco sin explicación.
+  const submitLeadAndDiagnose = useCallback(async (updatedData: WizardData) => {
+    setLeadSubmitError(false)
+    setV2Loading(true)
 
     try {
       const res = await fetch("/api/leads", {
@@ -118,105 +130,153 @@ export function WizardShell() {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ wizardData: updatedData }),
       })
-      if (res.ok) {
-        const lead = await res.json()
-        setLeadId(lead.id)
-        // El Lead ya quedó creado y la WizardSession (si existía) fue
-        // promovida en /api/leads; el borrador local ya no es necesario.
-        wizardDraft.clear()
+      if (!res.ok) {
+        throw new Error(`POST /api/leads respondió ${res.status}`)
+      }
 
-        // Trigger pipeline v2 via SSE (structured diagnosis with RAG)
-        const formData = {
-          industria: updatedData.step1!.industria,
-          industria_otra: updatedData.step1!.industria_otra,
-          tamano_empresa: updatedData.step1!.tamano_empresa,
-          dolores_principales: updatedData.step1!.dolores_principales,
-          dolor_otro: updatedData.step1!.dolor_otro,
-          herramientas_actuales: updatedData.step1!.herramientas_actuales,
-          herramienta_otra: updatedData.step1!.herramienta_otra,
-          presupuesto: updatedData.step2!.presupuesto,
-          urgencia: updatedData.step2!.urgencia,
-          respuestas_branch: updatedData.step2!.respuestas_branch,
-          respuestas_ia: updatedData.step3?.respuestas_ia,
-          respuestas_normalizadas: updatedData.step3?.respuestas_normalizadas,
-          url_sitio: updatedData.step1!.url_sitio,
-          website_analysis: updatedData.step1!.website_analysis,
-        }
+      const lead = await res.json()
+      setLeadId(lead.id)
+      // El Lead ya quedó creado y la WizardSession (si existía) fue
+      // promovida en /api/leads; el borrador local ya no es necesario.
+      wizardDraft.clear()
 
-        try {
-          setV2Failed(false)
-          const response = await fetch("/api/diagnostico/stream", {
-            method: "POST",
-            headers: { "Content-Type": "application/json" },
-            body: JSON.stringify({ formData, leadId: lead.id }),
-          })
+      // Trigger pipeline v2 via SSE (structured diagnosis with RAG)
+      const formData = {
+        industria: updatedData.step1!.industria,
+        industria_otra: updatedData.step1!.industria_otra,
+        tamano_empresa: updatedData.step1!.tamano_empresa,
+        dolores_principales: updatedData.step1!.dolores_principales,
+        dolor_otro: updatedData.step1!.dolor_otro,
+        herramientas_actuales: updatedData.step1!.herramientas_actuales,
+        herramienta_otra: updatedData.step1!.herramienta_otra,
+        presupuesto: updatedData.step2!.presupuesto,
+        urgencia: updatedData.step2!.urgencia,
+        respuestas_branch: updatedData.step2!.respuestas_branch,
+        respuestas_ia: updatedData.step3?.respuestas_ia,
+        respuestas_normalizadas: updatedData.step3?.respuestas_normalizadas,
+        url_sitio: updatedData.step1!.url_sitio,
+        website_analysis: updatedData.step1!.website_analysis,
+      }
 
-          if (!response.ok) throw new Error("Stream failed")
+      try {
+        setV2Failed(false)
+        const response = await fetch("/api/diagnostico/stream", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ formData, leadId: lead.id }),
+        })
 
-          const reader = response.body?.getReader()
-          if (!reader) throw new Error("No reader")
+        if (!response.ok) throw new Error("Stream failed")
 
-          const decoder = new TextDecoder()
-          let buffer = ""
+        const reader = response.body?.getReader()
+        if (!reader) throw new Error("No reader")
 
-          while (true) {
-            const { done, value } = await reader.read()
-            if (done) break
+        const decoder = new TextDecoder()
+        let buffer = ""
 
-            buffer += decoder.decode(value, { stream: true })
-            const lines = buffer.split("\n")
-            buffer = lines.pop() || ""
+        while (true) {
+          const { done, value } = await reader.read()
+          if (done) break
 
-            for (const line of lines) {
-              if (line.startsWith("data: ")) {
-                try {
-                  const event = JSON.parse(line.slice(6))
-                  if (event.tipo === "progreso") {
-                    setV2Progress({ paso: event.paso, total: event.total, descripcion: event.descripcion })
-                  } else if (event.tipo === "completado") {
-                    setV2Diagnosis({
-                      clasificacion: event.clasificacion,
-                      websiteContext: event.websiteContext,
-                      evidence: event.evidence ?? [],
-                      sintomas: event.sintomas,
-                      findings: event.findings ?? [],
-                      capabilities: event.capabilities ?? [],
-                      recommendations: event.recommendations ?? [],
-                      metrics: event.metrics ?? [],
-                      acciones: event.acciones,
-                      redaccion: event.redaccion,
-                    })
-                    setV2Loading(false)
-                    setV2Progress(null)
-                    // Trigger briefing after v2 completes (fire-and-forget)
-                    if (lead.id) {
-                      fetch("/api/ai/briefing", {
-                        method: "POST",
-                        headers: { "Content-Type": "application/json" },
-                        body: JSON.stringify({ leadId: lead.id }),
-                      }).catch(() => {})
-                    }
-                  } else if (event.tipo === "error") {
-                    console.warn("[Wizard] Pipeline v2 error:", event.mensaje)
-                    setV2Loading(false)
-                    setV2Failed(true)
-                    setV2Progress(null)
+          buffer += decoder.decode(value, { stream: true })
+          const lines = buffer.split("\n")
+          buffer = lines.pop() || ""
+
+          for (const line of lines) {
+            if (line.startsWith("data: ")) {
+              try {
+                const event = JSON.parse(line.slice(6))
+                if (event.tipo === "progreso") {
+                  setV2Progress({ paso: event.paso, total: event.total, descripcion: event.descripcion })
+                } else if (event.tipo === "completado") {
+                  setV2Diagnosis({
+                    clasificacion: event.clasificacion,
+                    websiteContext: event.websiteContext,
+                    evidence: event.evidence ?? [],
+                    sintomas: event.sintomas,
+                    findings: event.findings ?? [],
+                    capabilities: event.capabilities ?? [],
+                    recommendations: event.recommendations ?? [],
+                    metrics: event.metrics ?? [],
+                    acciones: event.acciones,
+                    redaccion: event.redaccion,
+                  })
+                  setV2Loading(false)
+                  setV2Progress(null)
+                  // Trigger briefing after v2 completes (fire-and-forget)
+                  if (lead.id) {
+                    fetch("/api/ai/briefing", {
+                      method: "POST",
+                      headers: { "Content-Type": "application/json" },
+                      body: JSON.stringify({ leadId: lead.id }),
+                    }).catch(() => {})
                   }
-                } catch {}
-              }
+                } else if (event.tipo === "error") {
+                  console.warn("[Wizard] Pipeline v2 error:", event.mensaje)
+                  setV2Loading(false)
+                  setV2Failed(true)
+                  setV2Progress(null)
+                }
+              } catch {}
             }
           }
-        } catch (error) {
-          console.warn("[Wizard] SSE connection failed:", error)
-          setV2Loading(false)
-          setV2Failed(true)
-          setV2Progress(null)
         }
+      } catch (error) {
+        console.warn("[Wizard] SSE connection failed:", error)
+        setV2Loading(false)
+        setV2Failed(true)
+        setV2Progress(null)
       }
-    } catch {
-      // Silent fail
+    } catch (error) {
+      console.warn("[Wizard] No se pudo crear el Lead:", error)
+      setLeadSubmitError(true)
+      setV2Loading(false)
     }
-  }, [wizardData, wizardDraft])
+  }, [wizardDraft])
+
+  const handleStep3Complete = useCallback((data: WizardStep3Data) => {
+    const updatedData: WizardData = { ...wizardData, step3: data }
+    setWizardData(updatedData)
+    wizardDraft.saveProgress(3, updatedData)
+
+    setScore(calculateScore(updatedData))
+    setDiagnosis(generateDiagnosis(updatedData))
+    setCurrentStep(3)
+    window.scrollTo({ top: 0, behavior: "smooth" })
+
+    submitLeadAndDiagnose(updatedData)
+  }, [wizardData, wizardDraft, submitLeadAndDiagnose])
+
+  // BUG-008 — Reanudar en el paso 4 sin Lead creado: si el draft restaurado
+  // al montar ya tenía los tres pasos completos y pasoActual:3 (el intento
+  // anterior nunca confirmó éxito, por ejemplo por una recarga a mitad de
+  // la petición), se reintenta la creación una sola vez. Se evalúa contra
+  // `initialDraft` (fijo desde el montaje), no contra `currentStep` en
+  // vivo — así no se dispara de nuevo cuando handleStep3Complete avanza
+  // currentStep a 3 durante el flujo normal, que ya llama a
+  // submitLeadAndDiagnose directamente y duplicaría el envío.
+  useEffect(() => {
+    if (attemptedResumeSubmitRef.current) return
+    attemptedResumeSubmitRef.current = true
+
+    const d = initialDraft?.wizardData
+    const isResumingAtStep4 = initialDraft?.pasoActual === 3
+    if (!isResumingAtStep4 || !d?.step1 || !d.step2 || !d.step3) return
+
+    // Diferido a microtask: submitLeadAndDiagnose actualiza estado en su
+    // primera línea, y el linter de reglas de effects marca como riesgo de
+    // cascada llamar directo a algo que hace setState en el cuerpo síncrono
+    // del efecto. No cambia el comportamiento (sigue corriendo antes del
+    // siguiente paint), sólo evita que sea la llamada síncrona inicial.
+    Promise.resolve().then(() => submitLeadAndDiagnose(d))
+    // Sólo debe evaluarse una vez, con el estado capturado al montar.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  const retryLeadSubmit = useCallback(() => {
+    if (!wizardData.step1 || !wizardData.step2 || !wizardData.step3) return
+    submitLeadAndDiagnose(wizardData)
+  }, [wizardData, submitLeadAndDiagnose])
 
   const goBack = useCallback(() => {
     setCurrentStep((s) => Math.max(0, s - 1))
@@ -396,7 +456,24 @@ export function WizardShell() {
                     onBack={goBack}
                   />
                 )}
-                {currentStep === 3 && diagnosis && score && wizardData.step1 && wizardData.step2 && (
+                {currentStep === 3 && leadSubmitError && !leadId && (
+                  <div className="flex flex-col items-center gap-4 py-20 text-center">
+                    <p className="text-lg font-semibold text-foreground">
+                      No pudimos guardar tu diagnóstico
+                    </p>
+                    <p className="max-w-sm text-sm text-muted-foreground">
+                      Parece que hubo un problema de conexión. Tus respuestas siguen aquí, sólo hace falta reintentar.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={retryLeadSubmit}
+                      className="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90"
+                    >
+                      Reintentar
+                    </button>
+                  </div>
+                )}
+                {currentStep === 3 && !(leadSubmitError && !leadId) && diagnosis && score && wizardData.step1 && wizardData.step2 && (
                   <Step4Results
                     diagnosis={diagnosis}
                     score={score}
