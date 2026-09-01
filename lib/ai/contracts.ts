@@ -156,7 +156,10 @@ export const WizardStep1Schema = z.object({
 })
 
 export const WizardStep2Schema = z.object({
+  // Proyección de compatibilidad para consumidores legacy. Las respuestas
+  // múltiples se preservan sin pérdida en respuestas_normalizadas.
   respuestas_branch: z.record(z.string()).default({}),
+  respuestas_normalizadas: z.array(NormalizedAnswerSchema).default([]),
   presupuesto: z.enum(["menos_500", "500_1500", "1500_3000", "3000_plus", "no_definido"]),
   urgencia: z.enum(["inmediata", "1_3_meses", "3_6_meses", "solo_explorando"]),
   email: z.string().trim().email(),
@@ -188,6 +191,19 @@ export const AdaptiveQuestionSchema = z.object({
   id: z.string().min(1),
   question: z.string().min(1),
   options: z.array(AdaptiveQuestionOptionSchema).min(2),
+  answerMode: z.enum(["single", "multiple"]).default("single"),
+  exclusiveOptions: z.array(z.string().min(1)).default([]),
+}).superRefine((question, context) => {
+  const optionValues = new Set(question.options.map((option) => option.value))
+  question.exclusiveOptions.forEach((value, index) => {
+    if (!optionValues.has(value)) {
+      context.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["exclusiveOptions", index],
+        message: "La opción excluyente debe existir entre las opciones de la pregunta",
+      })
+    }
+  })
 })
 
 export const AdaptiveQuestionsResponseSchema = z.object({

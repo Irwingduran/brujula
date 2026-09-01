@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { createPublicResultAccess } from "@/lib/public-result-access"
 import { sendDiagnosisViaWhatsApp } from "@/lib/whatsapp"
 
 export async function POST(
@@ -34,6 +35,7 @@ export async function POST(
     const score_total = scoreData?.total ?? 0
 
     const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000"
+    const publicResultToken = await createPublicResultAccess(lead.id)
 
     const result = await sendDiagnosisViaWhatsApp({
       nombre: lead.nombre,
@@ -41,7 +43,7 @@ export async function POST(
       diagnostico_texto,
       score_total,
       segmento: lead.segmento,
-      url_resultado: `${baseUrl}/resultado/${lead.id}`,
+      url_resultado: `${baseUrl}/resultado/${encodeURIComponent(publicResultToken)}`,
     })
 
     if (!result.ok) {

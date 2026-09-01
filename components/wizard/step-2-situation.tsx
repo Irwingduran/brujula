@@ -4,6 +4,8 @@ import { useState } from "react"
 import { motion } from "framer-motion"
 import { getBranchesForPains } from "@/lib/branching"
 import { BUDGET_RANGES, URGENCY_OPTIONS } from "@/lib/constants"
+import { MAX_BRANCH_QUESTIONS } from "@/lib/wizard/question-budget"
+import type { NormalizedAnswer } from "@/lib/ai/contracts"
 import type { WizardStep1Data, WizardStep2Data, BudgetRange, Urgency } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { CaretDown, CurrencyDollar, Clock, Envelope, ArrowLeft, ArrowRight, Shield } from "@phosphor-icons/react"
@@ -29,11 +31,24 @@ const itemVariants = {
 }
 
 export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Props) {
-  const branches = getBranchesForPains(step1Data.dolores_principales, step1Data.industria)
+  const branches = getBranchesForPains(
+    step1Data.dolores_principales,
+    step1Data.industria,
+    MAX_BRANCH_QUESTIONS,
+  )
 
   const [branchAnswers, setBranchAnswers] = useState<Record<string, string>>(
     data?.respuestas_branch ?? {}
   )
+  const [branchSelections, setBranchSelections] = useState<Record<string, string[]>>(() => {
+    const selections: Record<string, string[]> = {}
+    for (const answer of data?.respuestas_normalizadas ?? []) {
+      if (answer.source === "questionnaire" && answer.answerMode === "multiple" && Array.isArray(answer.values)) {
+        selections[answer.questionId] = answer.values
+      }
+    }
+    return selections
+  })
   const [presupuesto, setPresupuesto] = useState<BudgetRange | "">(data?.presupuesto ?? "")
   const [urgencia, setUrgencia] = useState<Urgency | "">(data?.urgencia ?? "")
   const [email, setEmail] = useState(data?.email ?? "")
@@ -41,6 +56,55 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
 
   function updateBranch(fieldId: string, value: string) {
     setBranchAnswers((prev) => ({ ...prev, [fieldId]: value }))
+  }
+
+  function toggleBranchSelection(fieldId: string, value: string, exclusiveOptions: string[] = []) {
+    const current = branchSelections[fieldId] ?? []
+    const isExclusive = exclusiveOptions.includes(value)
+    const next = isExclusive
+      ? (current.includes(value) ? [] : [value])
+      : current.includes(value)
+        ? current.filter((selected) => selected !== value)
+        : [...current.filter((selected) => !exclusiveOptions.includes(selected)), value]
+
+    setBranchSelections((prev) => ({ ...prev, [fieldId]: next }))
+    setBranchAnswers((prev) => {
+      const updated = { ...prev }
+      if (next.length) updated[fieldId] = next.join(", ")
+      else delete updated[fieldId]
+      return updated
+    })
+  }
+
+  function buildBranchNormalizedAnswers(): NormalizedAnswer[] {
+    const collectedAt = new Date().toISOString()
+    const multipleAnswers = branches.flatMap((branch) => branch.fields)
+      .filter((field) => field.type === "multiselect")
+      .flatMap((field) => {
+        const values = branchSelections[field.id] ?? []
+        if (!values.length) return []
+
+        const answers: NormalizedAnswer[] = [{
+          questionId: field.id,
+          values,
+          source: "questionnaire",
+          answerMode: "multiple",
+          collectedAt,
+        }]
+        const otherText = branchAnswers[`${field.id}_otro`]?.trim()
+        if (values.includes("otro") && otherText) {
+          answers.push({
+            questionId: `${field.id}_otro`,
+            values: otherText,
+            source: "questionnaire",
+            answerMode: "text",
+            collectedAt,
+          })
+        }
+        return answers
+      })
+
+    return multipleAnswers
   }
 
   function validate(): boolean {
@@ -56,6 +120,7 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
     if (!validate()) return
     onComplete({
       respuestas_branch: branchAnswers,
+      respuestas_normalizadas: buildBranchNormalizedAnswers(),
       presupuesto: presupuesto as BudgetRange,
       urgencia: urgencia as Urgency,
       email: email.trim(),
@@ -117,6 +182,42 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
                       <CaretDown className="absolute right-4 top-1/2 h-5 w-5 -translate-y-1/2 text-muted-foreground pointer-events-none" />
                     </div>
                     {branchAnswers[field.id] === "otro" && (
+                      <motion.input
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: "auto" }}
+                        type="text"
+                        value={branchAnswers[`${field.id}_otro`] ?? ""}
+                        onChange={(e) => updateBranch(`${field.id}_otro`, e.target.value)}
+                        placeholder="Especifica tu respuesta..."
+                        className="mt-3 w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+                      />
+                    )}
+                  </div>
+                ) : field.type === "multiselect" ? (
+                  <div>
+                    <p className="mb-2 text-xs text-muted-foreground">Puedes seleccionar todas las opciones que apliquen.</p>
+                    <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+                      {field.options?.map((option) => {
+                        const selected = (branchSelections[field.id] ?? []).includes(option.value)
+                        return (
+                          <button
+                            key={option.value}
+                            type="button"
+                            aria-pressed={selected}
+                            onClick={() => toggleBranchSelection(field.id, option.value, field.exclusiveOptions)}
+                            className={cn(
+                              "rounded-xl border-2 px-4 py-3 text-left text-sm font-medium transition-all",
+                              selected
+                                ? "border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/25"
+                                : "border-border bg-white text-foreground hover:border-primary/50"
+                            )}
+                          >
+                            {option.label}
+                          </button>
+                        )
+                      })}
+                    </div>
+                    {(branchSelections[field.id] ?? []).includes("otro") && (
                       <motion.input
                         initial={{ opacity: 0, height: 0 }}
                         animate={{ opacity: 1, height: "auto" }}

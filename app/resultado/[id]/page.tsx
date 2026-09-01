@@ -1,15 +1,17 @@
 import { prisma } from "@/lib/prisma"
+import { createPublicResultAccess, resolvePublicResultAccess } from "@/lib/public-result-access"
 import { Logo } from "@/components/shared/logo"
 import { Footer } from "@/components/landing/footer"
 import { TrackingPixel } from "@/components/shared/tracking-pixel"
 import { DiagnosisSummary } from "@/components/diagnosis/diagnosis-summary"
 import { CheckCircle, Lightbulb, Target, RocketLaunch, Star } from "@phosphor-icons/react/dist/ssr"
 import type { Metadata } from "next"
-import { notFound } from "next/navigation"
+import { notFound, redirect } from "next/navigation"
 import type { DiagnosisResult, ScoreBreakdown } from "@/lib/types"
 import { ResultadoCTAs } from "@/components/diagnosis/resultado-ctas"
 import { ServiciosRecomendados } from "@/components/diagnosis/servicios-recomendados"
 import { getPublicSymptomLabel } from "@/lib/diagnostico/symptoms-catalog"
+import { ResultAccessInitializer } from "@/components/diagnosis/result-access-initializer"
 
 export const metadata: Metadata = {
   title: "Tu diagnóstico",
@@ -90,9 +92,23 @@ export default async function ResultadoPage({
   params: Promise<{ id: string }>
 }) {
   const { id } = await params
-  const lead = await prisma.lead.findUnique({ where: { id } })
+  const publicAccess = await resolvePublicResultAccess(id)
 
-  if (!lead || (!lead.diagnostico && !lead.diagnostico_v2) || !lead.score) {
+  // Compatibilidad segura para enlaces históricos: el CUID anterior sólo da
+  // acceso al resultado básico una vez; se canjea inmediatamente por una
+  // capacidad opaca nueva. Nunca se usa como autoridad para la Fase 2A.
+  if (!publicAccess) {
+    const legacyLead = await prisma.lead.findUnique({ where: { id } })
+    if (!legacyLead || (!legacyLead.diagnostico && !legacyLead.diagnostico_v2) || !legacyLead.score) {
+      notFound()
+    }
+    const token = await createPublicResultAccess(legacyLead.id)
+    redirect(`/resultado/${token}`)
+  }
+
+  const lead = publicAccess.lead
+
+  if ((!lead.diagnostico && !lead.diagnostico_v2) || !lead.score) {
     notFound()
   }
 
@@ -104,7 +120,8 @@ export default async function ResultadoPage({
 
   return (
     <div className="min-h-screen bg-background">
-      <TrackingPixel leadId={id} />
+      <ResultAccessInitializer token={id} />
+      <TrackingPixel leadId={lead.id} />
 
       <header className="border-b border-border bg-card">
         <div className="mx-auto flex max-w-3xl items-center justify-center px-4 py-4">
@@ -126,9 +143,9 @@ export default async function ResultadoPage({
         </div>
 
         {isV2 && lead.diagnostico_v2 ? (
-          <V2Resultado diagnostico={lead.diagnostico_v2 as unknown as V2Diagnostico} score={score} leadId={id} email={lead.email} telefono={lead.telefono} nombre={lead.nombre} />
+          <V2Resultado diagnostico={lead.diagnostico_v2 as unknown as V2Diagnostico} score={score} leadId={lead.id} resultToken={id} email={lead.email} telefono={lead.telefono} nombre={lead.nombre} />
         ) : (
-          <LegacyResultado lead={lead} score={score} businessName={businessName} id={id} />
+          <LegacyResultado lead={lead} score={score} businessName={businessName} id={lead.id} resultToken={id} />
         )}
       </main>
 
@@ -238,7 +255,7 @@ interface V2Diagnostico {
   redaccion: V2Redaccion
 }
 
-function V2Resultado({ diagnostico, score, leadId, email, telefono, nombre }: { diagnostico: V2Diagnostico; score: ScoreBreakdown; leadId: string; email: string; telefono?: string | null; nombre: string }) {
+function V2Resultado({ diagnostico, score, leadId, resultToken, email, telefono, nombre }: { diagnostico: V2Diagnostico; score: ScoreBreakdown; leadId: string; resultToken: string; email: string; telefono?: string | null; nombre: string }) {
   const PRIORIDAD_ICONOS = [RocketLaunch, Target, Lightbulb]
   const PRIORIDAD_LABELS = ["Prioridad 1 — Más urgente", "Prioridad 2 — Siguiente paso", "Prioridad 3 — A futuro"]
 
@@ -375,9 +392,9 @@ function V2Resultado({ diagnostico, score, leadId, email, telefono, nombre }: { 
         leadId={leadId}
         email={email}
         telefono={telefono}
-        nombre={nombre}
         segmento={score.segmento}
         ctaMessages={ctaMessages}
+        resultToken={resultToken}
       />
     </div>
   )
@@ -388,11 +405,13 @@ async function LegacyResultado({
   score,
   businessName,
   id,
+  resultToken,
 }: {
   lead: { diagnostico: unknown; diagnostico_ia: unknown; nombre: string; score: unknown; segmento: string; email: string; telefono: string | null }
   score: ScoreBreakdown
   businessName?: string
   id: string
+  resultToken: string
 }) {
   const raw = lead.diagnostico_ia as Record<string, unknown> | null
   const diagnosis = lead.diagnostico as unknown as DiagnosisResult
@@ -425,9 +444,9 @@ async function LegacyResultado({
         leadId={id}
         email={lead.email}
         telefono={lead.telefono}
-        nombre={lead.nombre}
         segmento={score.segmento}
         ctaMessages={ctaMessages}
+        resultToken={resultToken}
       />
     </div>
   )

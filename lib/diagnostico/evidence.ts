@@ -35,14 +35,22 @@ export function buildDiagnosticEvidence(
   if (campos.dolor_otro) evidence.push(declaredEvidence("business.pain_other", "dolor_otro", campos.dolor_otro, collectedAt))
   if (campos.herramienta_otra) evidence.push(declaredEvidence("business.tool_other", "herramienta_otra", campos.herramienta_otra, collectedAt))
 
+  const normalizedBranchIds = new Set(
+    (campos.respuestas_normalizadas ?? [])
+      .filter((answer) => answer.source === "questionnaire")
+      .map((answer) => answer.questionId),
+  )
   for (const [field, value] of Object.entries(campos.respuestas_branch ?? {})) {
-    if (value.trim()) evidence.push(declaredEvidence(`branch.${field}`, field, value, collectedAt))
+    if (value.trim() && !normalizedBranchIds.has(field)) {
+      evidence.push(declaredEvidence(`branch.${field}`, field, value, collectedAt))
+    }
   }
 
   for (const answer of campos.respuestas_normalizadas ?? []) {
+    const prefix = answer.source === "questionnaire" ? "branch" : "adaptive"
     evidence.push({
-      id: `adaptive.${answer.questionId}`,
-      source: "adaptive_answer",
+      id: `${prefix}.${answer.questionId}`,
+      source: answer.source === "questionnaire" ? "questionnaire" : "adaptive_answer",
       field: answer.questionId,
       rawValue: answer.values,
       normalizedValue: answer.values,

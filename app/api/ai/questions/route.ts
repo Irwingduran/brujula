@@ -6,6 +6,7 @@ import {
   AdaptiveQuestionsResponseSchema,
   WizardQuestionRequestSchema,
 } from "@/lib/ai/contracts"
+import { MAX_ADAPTIVE_QUESTIONS_BY_ROUND } from "@/lib/wizard/question-budget"
 
 export async function POST(request: Request) {
   let round: 1 | 2 = 1
@@ -27,12 +28,12 @@ export async function POST(request: Request) {
 
   try {
     const { step1, step2, previousAnswers } = input
-    const maxQuestions = round === 1 ? 3 : 2
+    const maxQuestions = MAX_ADAPTIVE_QUESTIONS_BY_ROUND[round]
 
     // Si no hay API key, retornar preguntas de fallback
     if (!process.env.OPENAI_API_KEY) {
       console.warn("OPENAI_API_KEY no configurada, usando preguntas de fallback")
-      return NextResponse.json(buildQuestionsResponse(getFallbackQuestions(round), round))
+      return NextResponse.json(buildQuestionsResponse(getFallbackQuestions(round), round, maxQuestions))
     }
 
     const client = new OpenAI({
@@ -182,9 +183,9 @@ Genera ${maxQuestions} preguntas que:
 IMPORTANTE: Las preguntas de ronda 2 deben ser IMPOSIBLES de generar sin conocer las respuestas de ronda 1. Si se ven genéricas, están mal.`}
 
 REGLAS:
-- Cada pregunta debe tener 4-6 opciones de respuesta + una opción "Otro" al final
-- Las opciones deben ser ESPECÍFICAS y REALISTAS para un negocio de "${step1.industria}" con ${step1.tamano_empresa} personas
-- Las opciones deben cubrir el rango completo de posibles respuestas
+- Cada pregunta debe declarar answerMode: usa "multiple" sólo cuando varias opciones puedan ser ciertas al mismo tiempo; de lo contrario usa "single".
+- Para preguntas múltiples, declara exclusiveOptions con los valores que no pueden coexistir con otra selección (por ejemplo, "ninguna" o "todo"). Para preguntas simples usa un arreglo vacío.
+- Las opciones deben incluir "Otro" sólo si una respuesta libre aporta información útil.
 - Lenguaje conversacional, en español LATAM, sin jerga técnica
 - PROHIBIDO preguntar cosas genéricas como "¿cuántas horas pierdes en tareas repetitivas?" a todos — eso ya lo preguntamos en el paso anterior
 - Las preguntas deben sentirse como una conversación con un consultor que YA LEYÓ sus respuestas previas y, si aplica, revisó su sitio web
@@ -198,7 +199,9 @@ Responde ÚNICAMENTE con un JSON válido en este formato exacto, sin texto adici
       "options": [
         { "value": "clave_corta", "label": "Texto visible de la opción" },
         { "value": "otro", "label": "Otro" }
-      ]
+      ],
+      "answerMode": "single",
+      "exclusiveOptions": []
     }
   ],
   "hasMoreQuestions": ${round < 2 ? "true" : "false"}
@@ -219,24 +222,26 @@ Responde ÚNICAMENTE con un JSON válido en este formato exacto, sin texto adici
     if (!text) throw new Error("Respuesta vacía")
 
     const parsed = JSON.parse(text)
-    return NextResponse.json(buildQuestionsResponse(parsed, round))
+    return NextResponse.json(buildQuestionsResponse(parsed, round, maxQuestions))
   } catch (error) {
     console.error("Error generando preguntas:", error)
-    return NextResponse.json(buildQuestionsResponse(getFallbackQuestions(round), round))
+    return NextResponse.json(
+      buildQuestionsResponse(getFallbackQuestions(round), round, MAX_ADAPTIVE_QUESTIONS_BY_ROUND[round]),
+    )
   }
 }
 
-function buildQuestionsResponse(response: unknown, round: 1 | 2) {
+function buildQuestionsResponse(response: unknown, round: 1 | 2, maxQuestions: number) {
   const candidate = response as {
     questions?: unknown[]
     hasMoreQuestions?: unknown
   }
   const withStableIds = {
-    questions: candidate.questions?.map((question, index) => ({
+    questions: candidate.questions?.slice(0, maxQuestions).map((question, index) => ({
       ...(typeof question === "object" && question !== null ? question : {}),
       id: `adaptive_r${round}_q${index + 1}`,
     })),
-    hasMoreQuestions: candidate.hasMoreQuestions,
+    hasMoreQuestions: round < 2 && candidate.hasMoreQuestions === true,
   }
   const parsed = AdaptiveQuestionsResponseSchema.safeParse(withStableIds)
 
@@ -264,6 +269,8 @@ function getFallbackQuestions(round: 1 | 2) {
         },
         {
           question: "¿Cuál es el mayor impacto que estos problemas tienen en tu negocio hoy?",
+          answerMode: "multiple",
+          exclusiveOptions: ["todo"],
           options: [
             { value: "perdida_clientes", label: "Estoy perdiendo clientes" },
             { value: "perdida_dinero", label: "Me cuesta dinero innecesario" },

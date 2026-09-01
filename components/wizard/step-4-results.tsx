@@ -15,6 +15,7 @@ interface Step4Props {
   nombre: string
   email: string
   leadId: string | null
+  resultToken: string | null
   wizardData: WizardData
   v2Diagnosis?: DiagnosticoResult | null
   v2Loading?: boolean
@@ -113,7 +114,7 @@ function AnimatedNumber({ value, suffix }: { value: number; suffix?: string }) {
   return <span>{count}{suffix}</span>
 }
 
-export function Step4Results({ diagnosis, score, nombre, email, leadId, wizardData, v2Diagnosis, v2Loading, v2Progress, v2Failed }: Step4Props) {
+export function Step4Results({ diagnosis, score, nombre, email, leadId, resultToken, wizardData, v2Diagnosis, v2Loading, v2Progress, v2Failed }: Step4Props) {
   const readiness = getReadinessLevel(score.total)
   const [aiDiagnosis, setAiDiagnosis] = useState<AIDiagnosisResult | null>(null)
   const [aiLoading, setAiLoading] = useState(false)
@@ -210,13 +211,13 @@ export function Step4Results({ diagnosis, score, nombre, email, leadId, wizardDa
         />
       )}
 
-      {/* CTAs */}
-      {leadId && (
+      {/* El CTA aparece sólo después de mostrar un diagnóstico, no durante el análisis. */}
+      {leadId && !v2Loading && (
         <ResultadoCTAs
           leadId={leadId}
           email={email}
-          nombre={nombre}
           segmento={score.segmento}
+          resultToken={resultToken}
           ctaMessages={{
             HOT: "Tu negocio tiene oportunidades inmediatas. Un especialista puede ayudarte a priorizarlas.",
             WARM: "Hay puntos claros donde mejorar. Un especialista puede armar un plan contigo.",

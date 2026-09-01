@@ -15,9 +15,10 @@ interface Props {
   telefono?: string | null
   open: boolean
   onClose: () => void
+  source?: "extension_choice"
 }
 
-export function SolicitarLlamadaModal({ leadId, telefono, open, onClose }: Props) {
+export function SolicitarLlamadaModal({ leadId, telefono, open, onClose, source }: Props) {
   const [preferencia, setPreferencia] = useState("")
   const [telefonoEdit, setTelefonoEdit] = useState(telefono ?? "")
   const [enviando, setEnviando] = useState(false)
@@ -36,6 +37,7 @@ export function SolicitarLlamadaModal({ leadId, telefono, open, onClose }: Props
         body: JSON.stringify({
           preferencia_horaria: preferencia.trim(),
           telefono: telefonoEdit.trim() || undefined,
+          source,
         }),
       })
 

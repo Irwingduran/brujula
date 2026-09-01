@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback, useRef } from "react"
 import { motion } from "framer-motion"
 import { ANALYSIS_MESSAGES } from "@/lib/constants"
+import { MAX_ADAPTIVE_QUESTIONS_BY_ROUND } from "@/lib/wizard/question-budget"
 import type { WizardStep1Data, WizardStep2Data, WizardStep3Data, AIQuestion, AIQuestionsResponse } from "@/lib/types"
 import type { NormalizedAnswer } from "@/lib/ai/contracts"
 import { SpinnerGap, Sparkle, ArrowLeft, ArrowRight, Check, ChatCircle, Brain, Lightbulb, Eye, TrendUp, Target } from "@phosphor-icons/react"
@@ -22,7 +23,8 @@ interface AdaptiveAnswer {
   questionId: string
   question: string
   answer: string
-  value: string
+  values: string | string[]
+  answerMode: "single" | "multiple"
 }
 
 interface AnsweredRound {
@@ -44,17 +46,17 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
   const [phase, setPhase] = useState<Phase>(data ? "questions" : "analyzing")
   const [analysisIndex, setAnalysisIndex] = useState(0)
 
-  const [currentRound, setCurrentRound] = useState(1)
+  const [currentRound, setCurrentRound] = useState<1 | 2>(1)
   const [completedRounds, setCompletedRounds] = useState<AnsweredRound[]>([])
   const [hasMoreQuestions, setHasMoreQuestions] = useState(true)
 
   const [questions, setQuestions] = useState<AIQuestion[]>([])
-  const [answers, setAnswers] = useState<Record<number, string>>({})
+  const [answers, setAnswers] = useState<Record<number, string[]>>({})
   const [otherTexts, setOtherTexts] = useState<Record<number, string>>({})
   const [errors, setErrors] = useState<Record<number, string>>({})
   const fetchedRoundRef = useRef(0)
 
-  const fetchQuestions = useCallback(async (round: number, previousAnswers: { question: string; answer: string }[]) => {
+  const fetchQuestions = useCallback(async (round: 1 | 2, previousAnswers: { question: string; answer: string }[]) => {
     try {
       const res = await fetch("/api/ai/questions", {
         method: "POST",
@@ -90,8 +92,8 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
 
     fetchQuestions(currentRound, getAllPreviousAnswers()).then((result) => {
       if (result?.questions?.length) {
-        setQuestions(result.questions)
-        setHasMoreQuestions(result.hasMoreQuestions)
+        setQuestions(result.questions.slice(0, MAX_ADAPTIVE_QUESTIONS_BY_ROUND[currentRound]))
+        setHasMoreQuestions(result.hasMoreQuestions && currentRound < 2)
       } else {
         setPhase("done")
         setTimeout(() => onComplete({ respuestas_ia: [], respuestas_normalizadas: [] }), 1500)
@@ -105,8 +107,20 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
     return completedRounds.flatMap((r) => r.answers)
   }
 
-  function selectAnswer(qIndex: number, value: string) {
-    setAnswers((prev) => ({ ...prev, [qIndex]: value }))
+  function selectAnswer(qIndex: number, value: string, question: AIQuestion) {
+    setAnswers((prev) => {
+      const current = prev[qIndex] ?? []
+      const isMultiple = question.answerMode === "multiple"
+      const isExclusive = question.exclusiveOptions.includes(value)
+      const next = !isMultiple
+        ? [value]
+        : isExclusive
+          ? (current.includes(value) ? [] : [value])
+          : current.includes(value)
+            ? current.filter((selected) => selected !== value)
+            : [...current.filter((selected) => !question.exclusiveOptions.includes(selected)), value]
+      return { ...prev, [qIndex]: next }
+    })
     if (value !== "otro") {
       setOtherTexts((prev) => {
         const next = { ...prev }
@@ -127,10 +141,11 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
 
   function validate(): boolean {
     const e: Record<number, string> = {}
-    questions.forEach((_, i) => {
-      if (!answers[i]) {
-        e[i] = "Selecciona una opción"
-      } else if (answers[i] === "otro" && (!otherTexts[i] || !otherTexts[i].trim())) {
+    questions.forEach((question, i) => {
+      const selected = answers[i] ?? []
+      if (!selected.length) {
+        e[i] = "Selecciona al menos una opción"
+      } else if (selected.includes("otro") && (!otherTexts[i] || !otherTexts[i].trim())) {
         e[i] = "Especifica tu respuesta"
       }
     })
@@ -139,11 +154,21 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
   }
 
   function getCurrentRoundAnswers(): AdaptiveAnswer[] {
-    return questions.map((q, i) => {
-      const value = answers[i] === "otro" ? otherTexts[i]?.trim() ?? "" : answers[i] ?? ""
-      const option = q.options.find((candidate) => candidate.value === answers[i])
-      const answer = answers[i] === "otro" ? value : option?.label ?? value
-      return { questionId: q.id, question: q.question, answer, value }
+    return questions.map((question, i) => {
+      const selected = answers[i] ?? []
+      const normalizedSelected = selected.map((value) => value === "otro" ? otherTexts[i]?.trim() ?? "otro" : value)
+      const values = question.answerMode === "multiple" ? normalizedSelected : normalizedSelected[0] ?? ""
+      const visibleValues = selected.map((value) => {
+        if (value === "otro") return otherTexts[i]?.trim() ?? ""
+        return question.options.find((candidate) => candidate.value === value)?.label ?? value
+      }).filter(Boolean)
+      return {
+        questionId: question.id,
+        question: question.question,
+        answer: visibleValues.join(", "),
+        values,
+        answerMode: question.answerMode,
+      }
     })
   }
 
@@ -163,16 +188,15 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
       await new Promise((r) => setTimeout(r, 2000))
 
       setPhase("loading-next")
-      const nextRound = currentRound + 1
+      const nextRound = currentRound + 1 as 2
       setCurrentRound(nextRound)
       fetchedRoundRef.current = nextRound
 
       const allPrevAnswers = updatedRounds.flatMap((r) => r.answers)
       const result = await fetchQuestions(nextRound, allPrevAnswers)
-
       if (result?.questions?.length) {
-        setQuestions(result.questions)
-        setHasMoreQuestions(result.hasMoreQuestions)
+        setQuestions(result.questions.slice(0, MAX_ADAPTIVE_QUESTIONS_BY_ROUND[nextRound]))
+        setHasMoreQuestions(result.hasMoreQuestions && nextRound < 2)
         setPhase("questions")
         window.scrollTo({ top: 0, behavior: "smooth" })
       } else {
@@ -187,13 +211,16 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
   function finishWithAnswers(allAnswers: AdaptiveAnswer[]) {
     setPhase("done")
     const collectedAt = new Date().toISOString()
-    const respuestas_normalizadas: NormalizedAnswer[] = allAnswers.map((answer) => ({
-      questionId: answer.questionId,
-      values: answer.value,
-      source: "adaptive_question",
-      answerMode: "single",
-      collectedAt,
-    }))
+    const respuestas_normalizadas: NormalizedAnswer[] = allAnswers.flatMap((answer) => {
+      const base: NormalizedAnswer = {
+        questionId: answer.questionId,
+        values: answer.values,
+        source: "adaptive_question",
+        answerMode: answer.answerMode,
+        collectedAt,
+      }
+      return [base]
+    })
     const respuestas_ia = allAnswers.map((answer) => `${answer.question}: ${answer.answer}`)
     setTimeout(() => onComplete({ respuestas_ia, respuestas_normalizadas }), 1500)
   }
@@ -364,7 +391,7 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
         </div>
         <p className="text-lg text-muted-foreground">
           {currentRound === 1
-            ? "Selecciona la opción que mejor describa tu situación."
+            ? "Selecciona todas las opciones que apliquen cuando corresponda."
             : "Basándonos en tus respuestas anteriores, necesitamos algunos detalles más."}
         </p>
         <div className="mt-3 flex items-center justify-center gap-2 lg:justify-start">
@@ -422,12 +449,12 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
               <motion.button
                 key={opt.value}
                 type="button"
-                onClick={() => selectAnswer(qIndex, opt.value)}
+                onClick={() => selectAnswer(qIndex, opt.value, q)}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
                 className={cn(
                   "rounded-xl border-2 px-4 py-3.5 text-left text-sm font-semibold transition-all duration-200",
-                  answers[qIndex] === opt.value
+                  (answers[qIndex] ?? []).includes(opt.value)
                     ? "border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/25"
                     : "border-border bg-white text-foreground hover:border-primary/50 hover:shadow-md"
                 )}
@@ -436,7 +463,7 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
               </motion.button>
             ))}
           </div>
-          {answers[qIndex] === "otro" && (
+          {(answers[qIndex] ?? []).includes("otro") && (
             <motion.input
               initial={{ opacity: 0, height: 0 }}
               animate={{ opacity: 1, height: "auto" }}

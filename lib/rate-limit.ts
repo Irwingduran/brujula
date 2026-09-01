@@ -39,6 +39,8 @@ function createLimiter(prefix: string, tokens: number, window: `${number} ${"s" 
 
 const wizardSessionCreateLimiter = createLimiter("wizard-session-create", 5, "10 m")
 const wizardSessionPatchLimiter = createLimiter("wizard-session-patch", 30, "10 m")
+const diagnosisExtensionCreateLimiter = createLimiter("diagnosis-extension-create", 5, "10 m")
+const diagnosisExtensionPatchLimiter = createLimiter("diagnosis-extension-patch", 30, "10 m")
 const adminLoginLimiter = createLimiter("admin-login", 10, "1 m")
 
 async function limit(limiter: Ratelimit | null, identifier: string) {
@@ -59,4 +61,14 @@ export function limitWizardSessionPatch(sessionId: string) {
 /** Intento de login de admin. Identificador: IP. */
 export function limitAdminLogin(ip: string) {
   return limit(adminLoginLimiter, ip)
+}
+
+/** Creación o reanudación de diagnóstico extendido. Identificador: IP. */
+export function limitDiagnosisExtensionCreate(ip: string) {
+  return limit(diagnosisExtensionCreateLimiter, ip)
+}
+
+/** Escritura de una respuesta del diagnóstico extendido. Identificador: sesión. */
+export function limitDiagnosisExtensionPatch(sessionId: string) {
+  return limit(diagnosisExtensionPatchLimiter, sessionId)
 }

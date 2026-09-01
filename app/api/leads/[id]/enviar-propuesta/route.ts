@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { createPublicResultAccess } from "@/lib/public-result-access"
 import { sendPropuestaEmail, EmailSendError } from "@/lib/email"
 import { DiagnosticoFinalSchema } from "@/lib/diagnostico/schemas"
 
@@ -9,6 +10,8 @@ export async function POST(
 ) {
   try {
     const { id } = await params
+    const body = await request.json().catch(() => ({}))
+    const source = body?.source === "result_primary_cta" ? body.source : undefined
 
     const lead = await prisma.lead.findUnique({ where: { id } })
     if (!lead) {
@@ -82,10 +85,12 @@ export async function POST(
     const nombre = lead.nombre || ""
 
     try {
+      const publicResultToken = await createPublicResultAccess(lead.id)
       await sendPropuestaEmail({
         nombre,
         email: lead.email,
         id: lead.id,
+        publicResultToken,
         industria: lead.industria,
         tamano_empresa: lead.tamano_empresa,
         diagnostico_texto,
@@ -123,9 +128,24 @@ export async function POST(
     }
 
     const ahora = new Date()
-    await prisma.lead.update({
-      where: { id },
-      data: { propuesta_enviada_at: ahora },
+    await prisma.$transaction(async (tx) => {
+      await tx.lead.update({
+        where: { id },
+        data: { propuesta_enviada_at: ahora },
+      })
+      if (source) {
+        const extension = await tx.diagnosisExtensionSession.findUnique({
+          where: { lead_id: id },
+          select: { id: true },
+        })
+        await tx.diagnosisExtensionEvent.create({
+          data: {
+            lead_id: id,
+            session_id: extension?.id,
+            event_type: "extension_proposal_requested",
+          },
+        })
+      }
     })
 
     return NextResponse.json({

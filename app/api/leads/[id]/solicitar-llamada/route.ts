@@ -9,7 +9,7 @@ export async function POST(
   try {
     const { id } = await params
     const body = await request.json()
-    const { preferencia_horaria, telefono } = body
+    const { preferencia_horaria, telefono, source } = body
 
     if (!preferencia_horaria || typeof preferencia_horaria !== "string") {
       return NextResponse.json(
@@ -30,14 +30,29 @@ export async function POST(
 
     const ahora = new Date()
 
-    await prisma.lead.update({
-      where: { id },
-      data: {
-        llamada_agendada_at: ahora,
-        notas_llamada: preferencia_horaria,
-        estado_pipeline: "llamada_agendada",
-        ...(telefonoTrim ? { telefono: telefonoTrim } : {}),
-      },
+    await prisma.$transaction(async (tx) => {
+      await tx.lead.update({
+        where: { id },
+        data: {
+          llamada_agendada_at: ahora,
+          notas_llamada: preferencia_horaria,
+          estado_pipeline: "llamada_agendada",
+          ...(telefonoTrim ? { telefono: telefonoTrim } : {}),
+        },
+      })
+      if (source === "extension_choice") {
+        const extension = await tx.diagnosisExtensionSession.findUnique({
+          where: { lead_id: id },
+          select: { id: true },
+        })
+        await tx.diagnosisExtensionEvent.create({
+          data: {
+            lead_id: id,
+            session_id: extension?.id,
+            event_type: "extension_call_requested",
+          },
+        })
+      }
     })
 
     sendSolicitudLlamadaNotification({

@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { createPublicResultAccess } from "@/lib/public-result-access"
 import { calculateScore } from "@/lib/scoring"
 import { generateDiagnosis } from "@/lib/diagnosis"
 import { sendHotLeadNotification } from "@/lib/email"
@@ -123,7 +124,15 @@ export async function POST(request: Request) {
       console.error("Error enviando notificación interna:", emailError)
     }
 
-    return NextResponse.json(lead, { status: 201 })
+    let publicResultToken: string | null = null
+    try {
+      publicResultToken = await createPublicResultAccess(lead.id)
+    } catch (accessError) {
+      // El formulario y Lead ya son válidos: fallar al emitir la nueva URL no
+      // debe convertir una creación exitosa en 500 ni provocar duplicados.
+      console.error("Error creando acceso público de resultado:", accessError)
+    }
+    return NextResponse.json({ ...lead, publicResultToken }, { status: 201 })
   } catch (error) {
     console.error("Error creando lead:", error)
     return NextResponse.json(

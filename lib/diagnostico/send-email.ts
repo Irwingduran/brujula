@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma"
+import { createPublicResultAccess } from "@/lib/public-result-access"
 import { sendDiagnosticoEmail } from "@/lib/email"
 import type { DiagnosticoResult } from "@/lib/diagnostico/schemas"
 
@@ -29,10 +30,12 @@ export async function sendDiagnosticoEmailOnce(
   if (claim.count !== 1) return "already_sent"
 
   try {
+    const publicResultToken = await createPublicResultAccess(leadId)
     const status = await sendDiagnosticoEmail({
       id: leadId,
       nombre: lead.nombre,
       email: lead.email,
+      publicResultToken,
       diagnostico,
     })
 

@@ -84,6 +84,7 @@ interface LeadEmailData {
   nombre: string
   email: string
   id: string
+  publicResultToken: string
   diagnostico: DiagnosticoResult
 }
 
@@ -106,7 +107,7 @@ export async function sendDiagnosticoEmail(lead: LeadEmailData): Promise<Diagnos
   }
 
   const baseUrl = (process.env.NEXTAUTH_URL || "http://localhost:3000").replace(/\/$/, "")
-  const resultadoUrl = `${baseUrl}/resultado/${encodeURIComponent(lead.id)}`
+  const resultadoUrl = `${baseUrl}/resultado/${encodeURIComponent(lead.publicResultToken)}`
   const fromEmail = process.env.FROM_EMAIL || "hola@brujula.digital"
   const fromName = process.env.FROM_NAME || "Brújula"
   const resumen = escapeHtml(lead.diagnostico.redaccion.resumen)
@@ -169,6 +170,7 @@ interface PropuestaData {
   nombre: string
   email: string
   id: string
+  publicResultToken: string
   industria: string
   tamano_empresa: string
   diagnostico_texto: string
@@ -233,7 +235,7 @@ export async function sendPropuestaEmail(lead: PropuestaData): Promise<"sent"> {
   }
 
   const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000"
-  const propuestaUrl = `${baseUrl}/resultado/${lead.id}`
+  const propuestaUrl = `${baseUrl}/resultado/${encodeURIComponent(lead.publicResultToken)}`
   const fromEmail = process.env.FROM_EMAIL || "hola@brujula.digital"
   const fromName = process.env.FROM_NAME || "Brújula"
 

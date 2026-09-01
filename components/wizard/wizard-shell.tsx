@@ -71,6 +71,7 @@ export function WizardShell() {
     return d?.step1 && d.step2 && d.step3 ? calculateScore(d) : null
   })
   const [leadId, setLeadId] = useState<string | null>(null)
+  const [resultToken, setResultToken] = useState<string | null>(null)
   const [leadSubmitError, setLeadSubmitError] = useState(false)
   const attemptedResumeSubmitRef = useRef(false)
   const [v2Diagnosis, setV2Diagnosis] = useState<DiagnosticoResult | null>(null)
@@ -136,6 +137,7 @@ export function WizardShell() {
 
       const lead = await res.json()
       setLeadId(lead.id)
+      setResultToken(typeof lead.publicResultToken === "string" ? lead.publicResultToken : null)
       // El Lead ya quedó creado y la WizardSession (si existía) fue
       // promovida en /api/leads; el borrador local ya no es necesario.
       wizardDraft.clear()
@@ -153,7 +155,10 @@ export function WizardShell() {
         urgencia: updatedData.step2!.urgencia,
         respuestas_branch: updatedData.step2!.respuestas_branch,
         respuestas_ia: updatedData.step3?.respuestas_ia,
-        respuestas_normalizadas: updatedData.step3?.respuestas_normalizadas,
+        respuestas_normalizadas: [
+          ...(updatedData.step2!.respuestas_normalizadas ?? []),
+          ...(updatedData.step3?.respuestas_normalizadas ?? []),
+        ],
         url_sitio: updatedData.step1!.url_sitio,
         website_analysis: updatedData.step1!.website_analysis,
       }
@@ -480,6 +485,7 @@ export function WizardShell() {
                     nombre={wizardData.step1.nombre}
                     email={wizardData.step2.email}
                     leadId={leadId}
+                    resultToken={resultToken}
                     wizardData={wizardData}
                     v2Diagnosis={v2Diagnosis}
                     v2Loading={v2Loading}

@@ -66,7 +66,10 @@ export interface WizardStep1Data {
 }
 
 export interface WizardStep2Data {
+  // Proyección de texto para consumidores legacy; las respuestas múltiples
+  // completas se guardan en respuestas_normalizadas.
   respuestas_branch: Record<string, string>
+  respuestas_normalizadas: NormalizedAnswer[]
   presupuesto: BudgetRange
   urgencia: Urgency
   email: string
@@ -85,6 +88,8 @@ export interface AIQuestion {
   id: string
   question: string
   options: AIQuestionOption[]
+  answerMode: "single" | "multiple"
+  exclusiveOptions: string[]
 }
 
 export interface AIQuestionsResponse {
@@ -268,9 +273,11 @@ export interface Lead {
 export interface BranchField {
   id: string
   label: string
-  type: "text" | "textarea" | "select"
+  type: "text" | "textarea" | "select" | "multiselect"
   placeholder?: string
   options?: { value: string; label: string }[]
+  // Se declara por value para no depender de copy o etiquetas traducibles.
+  exclusiveOptions?: string[]
 }
 
 export interface BranchConfig {

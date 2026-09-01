@@ -466,7 +466,8 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
       {
         id: "metricas_actuales",
         label: "Que metricas monitoreas actualmente?",
-        type: "select",
+        type: "multiselect",
+        exclusiveOptions: ["ninguna"],
         options: [
           { value: "ventas", label: "Ventas mensuales" },
           { value: "inventario", label: "Inventario" },
@@ -540,7 +541,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
       {
         id: "objetivo_online",
         label: "Que te gustaria lograr con tu presencia online?",
-        type: "select",
+        type: "multiselect",
         options: [
           { value: "mas_clientes", label: "Conseguir más clientes" },
           { value: "mejor_imagen", label: "Mejorar imagen de marca" },
@@ -571,7 +572,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
       {
         id: "perdida_trazabilidad",
         label: "Que problemas te ha causado no tener trazabilidad?",
-        type: "select",
+        type: "multiselect",
         options: [
           { value: "pedidos_perdidos", label: "Pedidos perdidos" },
           { value: "clientes_insatisfechos", label: "Clientes insatisfechos" },
@@ -590,7 +591,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
       {
         id: "canales_atencion",
         label: "Por que canales atiendes a tus clientes?",
-        type: "select",
+        type: "multiselect",
         options: [
           { value: "whatsapp_solo", label: "Solo WhatsApp" },
           { value: "telefono", label: "Telefono" },
@@ -622,7 +623,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
       {
         id: "como_captas_clientes",
         label: "Cómo captas nuevos clientes actualmente?",
-        type: "select",
+        type: "multiselect",
         options: [
           { value: "referidos", label: "Solo referidos / boca a boca" },
           { value: "linkedin", label: "LinkedIn / redes profesionales" },

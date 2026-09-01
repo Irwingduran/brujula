@@ -79,6 +79,9 @@ model Lead {
 
   // Servicios (recomendaciones)
   servicios             LeadService[]
+  public_result_access  PublicResultAccess[]
+  diagnosis_extension   DiagnosisExtensionSession?
+  diagnosis_extension_events DiagnosisExtensionEvent[]
 }
 
 model Service {
@@ -182,4 +185,69 @@ model KnowledgeChunk {
   @@index([activo])
   @@index([revisadoEn])
   @@index([leadId])
+}
+
+// Enlaces públicos de resultado con capacidad opaca. Sólo se almacena el hash
+// SHA-256 del token; el valor que aparece en un URL o correo no puede extraerse
+// desde la base de datos. Se mantienen múltiples grants para no invalidar un
+// enlace anterior cuando se reenvía un correo.
+model PublicResultAccess {
+  id          String    @id @default(cuid())
+  token_hash  String    @unique
+  lead_id     String
+  created_at  DateTime  @default(now())
+  last_used_at DateTime?
+  revoked_at  DateTime?
+  lead        Lead      @relation(fields: [lead_id], references: [id], onDelete: Cascade)
+
+  @@index([lead_id])
+  @@index([revoked_at])
+}
+
+// DATA-013 / Fase 2A — progreso reanudable del diagnóstico extendido.
+// La sesión se identifica exclusivamente por una capacidad pública opaca
+// transferida a una cookie httpOnly; nunca por `lead_id` enviado por el cliente.
+model DiagnosisExtensionSession {
+  id                  String    @id @default(cuid())
+  lead_id             String    @unique
+  created_at          DateTime  @default(now())
+  updated_at          DateTime  @updatedAt
+  started_at          DateTime  @default(now())
+  last_activity_at    DateTime  @default(now())
+  completed_at        DateTime?
+  expires_at          DateTime
+  purge_at            DateTime
+  estado              String    @default("iniciada")
+  version             Int       @default(0)
+  pregunta_actual     Int       @default(0)
+  preguntas_totales   Int       @default(0)
+  question_plan_json  Json
+  respuestas_json     Json      @default("[]")
+  evidencia_json      Json      @default("[]")
+  resultado_extendido Json?
+  result_version      String?
+  lead                Lead      @relation(fields: [lead_id], references: [id], onDelete: Cascade)
+  events              DiagnosisExtensionEvent[]
+
+  @@index([estado, expires_at])
+  @@index([purge_at])
+}
+
+// QA-006 — eventos privados del embudo de diagnóstico extendido. La metadata
+// nunca contiene valores de respuesta ni identificadores personales.
+model DiagnosisExtensionEvent {
+  id             String                     @id @default(cuid())
+  lead_id        String
+  session_id     String?
+  event_type     String
+  question_index Int?
+  question_id    String?
+  metadata_json  Json?
+  occurred_at    DateTime                   @default(now())
+  lead           Lead                       @relation(fields: [lead_id], references: [id], onDelete: Cascade)
+  session        DiagnosisExtensionSession? @relation(fields: [session_id], references: [id], onDelete: SetNull)
+
+  @@index([session_id, occurred_at])
+  @@index([lead_id, occurred_at])
+  @@index([event_type, occurred_at])
 }
