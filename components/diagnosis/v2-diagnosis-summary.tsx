@@ -2,12 +2,14 @@
 
 import { useState } from "react"
 import { MagnifyingGlass, Warning, Compass, Target, Gauge, ThumbsUp, ThumbsDown } from "@phosphor-icons/react"
-import type { DiagnosticoResult } from "@/lib/diagnostico/schemas"
+import type { DiagnosticoDisplay } from "@/lib/diagnostico/compat"
 import { getPublicSymptomLabel } from "@/lib/diagnostico/symptoms-catalog"
 
-export type CompatibleDiagnosticoResult = Omit<DiagnosticoResult, "websiteContext"> & {
-  websiteContext?: DiagnosticoResult["websiteContext"]
-}
+/**
+ * Acepta tanto el resultado fresco del pipeline como un `diagnostico_v2`
+ * histórico ya normalizado por `parseDiagnosticoForDisplay`.
+ */
+export type CompatibleDiagnosticoResult = DiagnosticoDisplay
 
 interface V2DiagnosisSummaryProps {
   diagnostico: CompatibleDiagnosticoResult
@@ -139,7 +141,9 @@ export function V2DiagnosisSummary({ diagnostico, isLoading = false, leadId, sho
                   <div key={sintoma.sintomaId} className="rounded-xl border border-rose-100 bg-rose-50/40 p-3">
                     <div className="flex items-center justify-between gap-3">
                       <span className="text-xs font-semibold text-rose-800">{getPublicSymptomLabel(sintoma.sintomaId)}</span>
-                      <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-rose-700">Confianza {sintoma.confidence}</span>
+                      {sintoma.confidence && (
+                        <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-rose-700">Confianza {sintoma.confidence}</span>
+                      )}
                     </div>
                     <p className="mt-1 text-xs leading-relaxed text-foreground">{sintoma.evidencia}</p>
                     <ul className="mt-2 space-y-1">

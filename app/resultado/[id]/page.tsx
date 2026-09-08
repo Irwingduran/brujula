@@ -5,7 +5,7 @@ import { Footer } from "@/components/landing/footer"
 import { TrackingPixel } from "@/components/shared/tracking-pixel"
 import { DiagnosisSummary } from "@/components/diagnosis/diagnosis-summary"
 import { DiagnosisV2Renderer, DIAGNOSIS_CTA_MESSAGES } from "@/components/diagnosis/diagnosis-v2-renderer"
-import type { CompatibleDiagnosticoResult } from "@/components/diagnosis/v2-diagnosis-summary"
+import { parseDiagnosticoForDisplay } from "@/lib/diagnostico/compat"
 import { ResultadoCTAs } from "@/components/diagnosis/resultado-ctas"
 import { ServiciosRecomendados } from "@/components/diagnosis/servicios-recomendados"
 import { ResultAccessInitializer } from "@/components/diagnosis/result-access-initializer"
@@ -17,6 +17,15 @@ import type { DiagnosisResult, ScoreBreakdown } from "@/lib/types"
 export const metadata: Metadata = {
   title: "Tu diagnóstico",
   description: "Resultados de tu diagnóstico digital personalizado.",
+  /**
+   * Estas páginas contienen el diagnóstico de una persona junto con información
+   * de su negocio, así que no deben aparecer en buscadores.
+   *
+   * Se usa `noindex` en la propia página y no un bloqueo en `robots.txt`: si la
+   * ruta estuviera bloqueada, el rastreador no podría leer esta directiva y la
+   * URL podría seguir listándose sin contenido. Permitir el rastreo es lo que
+   * garantiza que la instrucción de no indexar se reciba y se respete.
+   */
   robots: {
     index: false,
     follow: false,
@@ -48,7 +57,14 @@ export default async function ResultadoPage({
   if ((!lead.diagnostico && !lead.diagnostico_v2) || !lead.score) notFound()
 
   const score = lead.score as unknown as ScoreBreakdown
-  const isV2 = lead.pipeline_version === "v2" && lead.diagnostico_v2
+
+  // El JSON viene tal cual de la BD y puede ser de una versión anterior del
+  // pipeline; se normaliza antes de renderizar para no romper enlaces viejos.
+  const diagnosticoV2 =
+    lead.pipeline_version === "v2" && lead.diagnostico_v2
+      ? parseDiagnosticoForDisplay(lead.diagnostico_v2, lead.id)
+      : null
+  const canRenderLegacy = Boolean(lead.diagnostico)
 
   return (
     <div className="min-h-screen bg-background">
@@ -72,10 +88,10 @@ export default async function ResultadoPage({
           <p className="mt-2 text-muted-foreground">Esto es lo que encontramos después de analizar tu negocio.</p>
         </div>
 
-        {isV2 ? (
+        {diagnosticoV2 ? (
           <DiagnosisV2Renderer
             className="mt-10"
-            diagnostico={lead.diagnostico_v2 as unknown as CompatibleDiagnosticoResult}
+            diagnostico={diagnosticoV2}
             leadId={lead.id}
             email={lead.email}
             telefono={lead.telefono}
@@ -84,8 +100,10 @@ export default async function ResultadoPage({
             showServices
             showCtas
           />
-        ) : (
+        ) : canRenderLegacy ? (
           <LegacyResultado lead={lead} score={score} resultToken={id} />
+        ) : (
+          <UnavailableResultado lead={lead} score={score} resultToken={id} />
         )}
       </main>
 
@@ -94,22 +112,47 @@ export default async function ResultadoPage({
   )
 }
 
-function LegacyResultado({
-  lead,
-  score,
-  resultToken,
-}: {
-  lead: {
-    id: string
-    diagnostico: unknown
-    diagnostico_ia: unknown
-    email: string
-    telefono: string | null
-    segmento: string
-  }
+type ResultadoLead = {
+  id: string
+  diagnostico: unknown
+  diagnostico_ia: unknown
+  email: string
+  telefono: string | null
+  segmento: string
+}
+
+type ResultadoProps = {
+  lead: ResultadoLead
   score: ScoreBreakdown
   resultToken: string
-}) {
+}
+
+/**
+ * Último recurso: el lead existe pero ningún diagnóstico guardado se puede
+ * mostrar. Se conservan las acciones para que el contacto no se pierda.
+ */
+function UnavailableResultado({ lead, score, resultToken }: ResultadoProps) {
+  return (
+    <div className="mt-10 flex flex-col gap-6">
+      <div className="rounded-xl border border-border bg-muted/30 p-6 text-center">
+        <p className="font-semibold text-foreground">No pudimos cargar el detalle de tu diagnóstico.</p>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Tu información está guardada. Agenda una llamada y lo revisamos contigo.
+        </p>
+      </div>
+      <ResultadoCTAs
+        leadId={lead.id}
+        email={lead.email}
+        telefono={lead.telefono}
+        segmento={score.segmento}
+        resultToken={resultToken}
+        ctaMessages={DIAGNOSIS_CTA_MESSAGES}
+      />
+    </div>
+  )
+}
+
+function LegacyResultado({ lead, score, resultToken }: ResultadoProps) {
   const raw = lead.diagnostico_ia as Record<string, unknown> | null
   const diagnosis = lead.diagnostico as DiagnosisResult
   const result = raw ?? {}
