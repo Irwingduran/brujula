@@ -5,7 +5,7 @@ import { MagnifyingGlass, Warning, Compass, Target, Gauge, ThumbsUp, ThumbsDown 
 import type { DiagnosticoResult } from "@/lib/diagnostico/schemas"
 import { getPublicSymptomLabel } from "@/lib/diagnostico/symptoms-catalog"
 
-type CompatibleDiagnosticoResult = Omit<DiagnosticoResult, "websiteContext"> & {
+export type CompatibleDiagnosticoResult = Omit<DiagnosticoResult, "websiteContext"> & {
   websiteContext?: DiagnosticoResult["websiteContext"]
 }
 
@@ -13,6 +13,7 @@ interface V2DiagnosisSummaryProps {
   diagnostico: CompatibleDiagnosticoResult
   isLoading?: boolean
   leadId?: string | null
+  showFeedback?: boolean
 }
 
 const urgenciaColors: Record<string, string> = {
@@ -30,7 +31,7 @@ function getUrgenciaColor(urgencia: string): string {
   return "bg-muted text-muted-foreground border-border"
 }
 
-export function V2DiagnosisSummary({ diagnostico, isLoading = false, leadId }: V2DiagnosisSummaryProps) {
+export function V2DiagnosisSummary({ diagnostico, isLoading = false, leadId, showFeedback = true }: V2DiagnosisSummaryProps) {
   const [feedback, setFeedback] = useState<"positivo" | "negativo" | null>(null)
 
   async function enviarFeedback(valor: "positivo" | "negativo") {
@@ -262,7 +263,7 @@ export function V2DiagnosisSummary({ diagnostico, isLoading = false, leadId }: V
       </div>
 
       {/* Feedback */}
-      {leadId && (
+      {showFeedback && leadId && (
         <div className="flex items-center gap-3 px-6 pb-6 sm:px-8">
           {feedback ? (
             <p className="text-sm text-muted-foreground">Gracias por tu retroalimentación.</p>

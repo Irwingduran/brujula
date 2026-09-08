@@ -6,7 +6,7 @@ import type { DiagnosisResult, ScoreBreakdown, WizardData, AIDiagnosisResult } f
 import type { DiagnosticoResult } from "@/lib/diagnostico/schemas"
 import { CheckCircle } from "@phosphor-icons/react"
 import { DiagnosisSummary } from "@/components/diagnosis/diagnosis-summary"
-import { V2DiagnosisSummary } from "@/components/diagnosis/v2-diagnosis-summary"
+import { DiagnosisV2Renderer, DIAGNOSIS_CTA_MESSAGES } from "@/components/diagnosis/diagnosis-v2-renderer"
 import { ResultadoCTAs } from "@/components/diagnosis/resultado-ctas"
 
 interface Step4Props {
@@ -172,7 +172,15 @@ export function Step4Results({ diagnosis, score, nombre, email, leadId, resultTo
 
       {/* Diagnosis Summary — v2 or v1 */}
       {hasV2 ? (
-        <V2DiagnosisSummary diagnostico={v2Diagnosis!} leadId={leadId} />
+        <DiagnosisV2Renderer
+          diagnostico={v2Diagnosis!}
+          leadId={leadId!}
+          email={email}
+          segmento={score.segmento}
+          resultToken={resultToken}
+          showFeedback
+          showCtas={Boolean(leadId) && !v2Loading}
+        />
       ) : v2Loading ? (
         <section className="glass-card rounded-2xl overflow-hidden">
           <div className="p-6 sm:p-8 space-y-4">
@@ -212,17 +220,13 @@ export function Step4Results({ diagnosis, score, nombre, email, leadId, resultTo
       )}
 
       {/* El CTA aparece sólo después de mostrar un diagnóstico, no durante el análisis. */}
-      {leadId && !v2Loading && (
+      {leadId && !v2Loading && !hasV2 && (
         <ResultadoCTAs
           leadId={leadId}
           email={email}
           segmento={score.segmento}
           resultToken={resultToken}
-          ctaMessages={{
-            HOT: "Tu negocio tiene oportunidades inmediatas. Un especialista puede ayudarte a priorizarlas.",
-            WARM: "Hay puntos claros donde mejorar. Un especialista puede armar un plan contigo.",
-            COLD: "Tienes una base sólida. Un especialista puede identificar oportunidades que la IA no alcanza a ver.",
-          }}
+          ctaMessages={DIAGNOSIS_CTA_MESSAGES}
         />
       )}
     </div>
