@@ -1,4 +1,5 @@
 import OpenAI from "openai"
+import { LLM_MODEL, completionParams } from "@/lib/ai/llm"
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { AIDiagnosisContextSchema, BriefingSchema, LeadIdRequestSchema, ScoreBreakdownSchema, WebsiteAnalysisSchema } from "@/lib/ai/contracts"
@@ -179,9 +180,7 @@ Responde ÚNICAMENTE con JSON válido:
     })
 
     const completion = await client.chat.completions.create({
-      model: "gpt-4o",
-      max_tokens: 1800,
-      temperature: 0.5,
+      ...completionParams(LLM_MODEL, { maxTokens: 1800, temperature: 0.5 }),
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: "Eres un asistente de preparación de meetings. Generas briefings concisos y accionables para freelancers. Responde siempre con JSON válido." },

@@ -1,4 +1,5 @@
 import OpenAI from "openai"
+import { LLM_MODEL, completionParams } from "@/lib/ai/llm"
 import { NextResponse } from "next/server"
 import { getPromptGuidance } from "@/lib/diagnostico/knowledge"
 import { mapIndustria } from "@/lib/diagnostico/classifier"
@@ -208,9 +209,7 @@ Responde ÚNICAMENTE con un JSON válido en este formato exacto, sin texto adici
 }`
 
     const completion = await client.chat.completions.create({
-      model: "gpt-4o",
-      max_tokens: 1200, // Aumentado para acomodar contexto web adicional
-      temperature: 0.7,
+      ...completionParams(LLM_MODEL, { maxTokens: 1200, temperature: 0.7 }),
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: "Responde siempre con JSON válido. No incluyas texto fuera del JSON." },

@@ -1,4 +1,5 @@
 import OpenAI from "openai"
+import { LLM_MODEL, completionParams } from "@/lib/ai/llm"
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { AIDiagnosisContextSchema, BranchAnswersSchema, DevelopmentPlanSchema, LeadIdRequestSchema, WebsiteAnalysisSchema } from "@/lib/ai/contracts"
@@ -94,9 +95,7 @@ REGLAS:
 - El plan de seguimiento debe ser específico para este lead, no genérico.`
 
     const completion = await client.chat.completions.create({
-      model: "gpt-4o",
-      max_tokens: 1500,
-      temperature: 0.4,
+      ...completionParams(LLM_MODEL, { maxTokens: 1500, temperature: 0.4 }),
       response_format: { type: "json_object" },
       messages: [
         {

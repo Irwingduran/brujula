@@ -1,4 +1,5 @@
 import OpenAI from "openai"
+import { LLM_MODEL, completionParams } from "@/lib/ai/llm"
 import { NextResponse } from "next/server"
 import { getKnowledgePack, getIndustryBenchmarks, getPromptGuidance } from "@/lib/diagnostico/knowledge"
 import { mapIndustria } from "@/lib/diagnostico/classifier"
@@ -88,9 +89,7 @@ Responde SOLO con este JSON exacto:
 REGLAS: No menciones "transformación digital", "optimización", "mejora continua", "sinergia". No inventes datos que el usuario no dio. No recomiendes herramientas específicas a menos que el plan lo requiera y siempre conectado a un hecho del usuario.`
 
   const completion = await client.chat.completions.create({
-      model: "gpt-4o",
-      max_tokens: 1000,
-      temperature: 0.4,
+      ...completionParams(LLM_MODEL, { maxTokens: 1000, temperature: 0.4 }),
       response_format: { type: "json_object" },
       messages: [
         {

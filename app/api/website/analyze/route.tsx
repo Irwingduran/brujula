@@ -3,6 +3,7 @@ import { request as httpsRequest } from "node:https"
 import { lookup } from "node:dns/promises"
 import { isIP } from "node:net"
 import OpenAI from "openai"
+import { LLM_MODEL_LIGHT, completionParams } from "@/lib/ai/llm"
 import { NextResponse } from "next/server"
 import { WebsiteAnalysisSchema } from "@/lib/ai/contracts"
 
@@ -46,9 +47,7 @@ export async function POST(request: Request) {
 
     const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
     const completion = await client.chat.completions.create({
-      model: "gpt-4o-mini",
-      max_tokens: 800,
-      temperature: 0.3,
+      ...completionParams(LLM_MODEL_LIGHT, { maxTokens: 800, temperature: 0.3 }),
       response_format: { type: "json_object" },
       messages: [
         {

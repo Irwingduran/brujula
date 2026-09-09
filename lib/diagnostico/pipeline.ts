@@ -9,8 +9,8 @@ import { ACTIONS_CATALOG, getCompatibleActionSegments } from "./actions-catalog"
 import { getKnowledgePack, getPromptGuidance } from "./knowledge"
 import { buildDiagnosticEvidence, formatEvidenceValue, getPublicEvidenceLabel } from "./evidence"
 import { deriveDiagnosticRoute } from "./capabilities-catalog"
+import { LLM_MODEL as MODEL, completionParams } from "@/lib/ai/llm"
 
-const MODEL = process.env.DIAGNOSTICO_MODEL || "gpt-4o"
 const MAX_RETRIES = Number(process.env.DIAGNOSTICO_MAX_RETRIES) || 2
 const TIMEOUT_MS = Number(process.env.DIAGNOSTICO_TIMEOUT_MS) || 15000
 const TEMPERATURES = {
@@ -33,9 +33,7 @@ async function llamarLLM(
 ): Promise<string> {
   const client = getClient()
   const response = await client.chat.completions.create({
-    model: MODEL,
-    max_tokens: 1000,
-    temperature,
+    ...completionParams(MODEL, { maxTokens: 1000, temperature }),
     messages: [
       { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt },
@@ -45,6 +43,10 @@ async function llamarLLM(
   })
 
   const content = response.choices[0]?.message?.content
+  if (process.env.DIAGNOSTICO_DEBUG) {
+    const usage = response.usage
+    console.error(`[pipeline:${MODEL}] finish=${response.choices[0]?.finish_reason} in=${usage?.prompt_tokens} out=${usage?.completion_tokens} reasoning=${usage?.completion_tokens_details?.reasoning_tokens ?? 0}\n${content}`)
+  }
   if (!content) {
     throw new Error("LLM response is empty")
   }
@@ -102,8 +104,12 @@ async function llamarLLMSintomas(
     etapa: "pipeline_sintomas",
   })
 
+  // Misma cascada de alias que las acciones: el catálogo de síntomas sólo
+  // conoce food/retail/servicios/salud/educacion/otro, no los industryCode
+  // del clasificador (manufactura, restaurante, servicios_profesionales...).
+  const symptomSegments = getCompatibleActionSegments(clasificacion.segmento)
   const combinedSymptoms = [
-    ...SYMPTOMS_CATALOG.filter((s) => s.segmentosAplica.includes(clasificacion.segmento)),
+    ...SYMPTOMS_CATALOG.filter((s) => s.segmentosAplica.some((seg) => symptomSegments.includes(seg))),
     ...industrySymptoms,
   ]
   const respuestasBranch = Object.entries(campos.respuestas_branch ?? {})

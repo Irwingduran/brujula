@@ -1,4 +1,5 @@
 import OpenAI from "openai"
+import { LLM_MODEL_LIGHT, completionParams } from "@/lib/ai/llm"
 import { NextResponse } from "next/server"
 import { PAIN_POINTS, INDUSTRY_PAIN_OVERRIDES, INDUSTRY_PAIN_HINTS } from "@/lib/constants"
 import type { PainPoint } from "@/lib/types"
@@ -83,9 +84,7 @@ Responde ÚNICAMENTE con JSON válido:
     })
 
     const completion = await client.chat.completions.create({
-      model: "gpt-4o-mini",
-      max_tokens: 600,
-      temperature: 0.7,
+      ...completionParams(LLM_MODEL_LIGHT, { maxTokens: 600, temperature: 0.7 }),
       response_format: { type: "json_object" },
       messages: [
         { role: "system", content: "Responde siempre con JSON válido. No incluyas texto fuera del JSON." },
