@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma"
+import { CUPONES } from "@/lib/origen"
 import { VideoCamera, Bell, Users, CaretRight } from "@phosphor-icons/react/dist/ssr"
 import Link from "next/link"
 
@@ -48,6 +49,11 @@ export default async function AdminDashboardPage() {
     where: { segmento: "HOT", estado_pipeline: { notIn: ["cerrado", "archivado"] } },
   })
 
+  // Leads que llegaron con el cupón de la Expo PyME (ver lib/origen.ts)
+  const expoCount = await prisma.lead.count({
+    where: { origen: CUPONES.EXPOPYME.origen },
+  })
+
   const llamadasHoy = leadsConReunion.filter((l) => {
     if (!l.llamada_agendada_at) return false
     const hoy = new Date()
@@ -59,7 +65,7 @@ export default async function AdminDashboardPage() {
       <div className="mb-6">
         <h1 className="font-sans text-2xl font-bold text-foreground">Panel de Control</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {totalLeads} leads activos · {hotCount} HOT · {llamadasHoy.length} reuniones hoy
+          {totalLeads} leads activos · {hotCount} HOT · {llamadasHoy.length} reuniones hoy · {expoCount} de Expo PyME
         </p>
       </div>
 

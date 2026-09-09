@@ -10,6 +10,7 @@ import { Step4Results } from "./step-4-results"
 import { calculateScore } from "@/lib/scoring"
 import { generateDiagnosis } from "@/lib/diagnosis"
 import { useWizardDraft, createWizardSession, loadWizardDraft } from "@/lib/wizard/use-wizard-draft"
+import { loadOrigen } from "@/lib/origen"
 import type { DiagnosticoResult } from "@/lib/diagnostico/schemas"
 import type {
   WizardData,
@@ -129,7 +130,7 @@ export function WizardShell() {
       const res = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ wizardData: updatedData }),
+        body: JSON.stringify({ wizardData: updatedData, origen: loadOrigen() }),
       })
       if (!res.ok) {
         throw new Error(`POST /api/leads respondió ${res.status}`)

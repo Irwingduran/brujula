@@ -63,6 +63,7 @@ export async function POST(
       preferencia_horaria,
       id: lead.id,
       score_total: (lead.score as { total?: number } | null)?.total,
+      cupon: lead.cupon,
     }).catch((e) => console.error("Error enviando notificación de llamada:", e))
 
     return NextResponse.json({

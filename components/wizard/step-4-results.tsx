@@ -8,6 +8,7 @@ import { CheckCircle } from "@phosphor-icons/react"
 import { DiagnosisSummary } from "@/components/diagnosis/diagnosis-summary"
 import { DiagnosisV2Renderer, DIAGNOSIS_CTA_MESSAGES } from "@/components/diagnosis/diagnosis-v2-renderer"
 import { ResultadoCTAs } from "@/components/diagnosis/resultado-ctas"
+import { getCuponActivo, loadOrigen, type Cupon } from "@/lib/origen"
 
 interface Step4Props {
   diagnosis: DiagnosisResult
@@ -115,6 +116,10 @@ function AnimatedNumber({ value, suffix }: { value: number; suffix?: string }) {
 }
 
 export function Step4Results({ diagnosis, score, nombre, email, leadId, resultToken, wizardData, v2Diagnosis, v2Loading, v2Progress, v2Failed }: Step4Props) {
+  // El cupón con el que entró (?cupon=) ya viajó a /api/leads; aquí sólo se muestra.
+  // Se lee en efecto (localStorage) para no divergir del render del servidor.
+  const [cupon, setCupon] = useState<Cupon | null>(null)
+  useEffect(() => { setCupon(getCuponActivo(loadOrigen()?.cupon)) }, [])
   const readiness = getReadinessLevel(score.total)
   const [aiDiagnosis, setAiDiagnosis] = useState<AIDiagnosisResult | null>(null)
   const [aiLoading, setAiLoading] = useState(false)
@@ -178,6 +183,7 @@ export function Step4Results({ diagnosis, score, nombre, email, leadId, resultTo
           email={email}
           segmento={score.segmento}
           resultToken={resultToken}
+          cupon={cupon}
           showFeedback
           showCtas={Boolean(leadId) && !v2Loading}
         />
@@ -226,6 +232,7 @@ export function Step4Results({ diagnosis, score, nombre, email, leadId, resultTo
           email={email}
           segmento={score.segmento}
           resultToken={resultToken}
+          cupon={cupon}
           ctaMessages={DIAGNOSIS_CTA_MESSAGES}
         />
       )}

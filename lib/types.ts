@@ -256,6 +256,10 @@ export interface Lead {
   score: ScoreBreakdown | null
   url_sitio?: string
   website_analisis?: WebsiteAnalysis | null
+  // Origen / atribución (?cupon=, ?v=, ?ref=)
+  origen?: string | null
+  cupon?: string | null
+  visita_codigo?: string | null
   // Pipeline
   segmento: LeadSegment
   estado_pipeline: PipelineStage

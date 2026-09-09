@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma"
+import { getCuponActivo } from "@/lib/origen"
 import { createPublicResultAccess, resolvePublicResultAccess } from "@/lib/public-result-access"
 import { Logo } from "@/components/shared/logo"
 import { Footer } from "@/components/landing/footer"
@@ -65,6 +66,7 @@ export default async function ResultadoPage({
       ? parseDiagnosticoForDisplay(lead.diagnostico_v2, lead.id)
       : null
   const canRenderLegacy = Boolean(lead.diagnostico)
+  const cupon = getCuponActivo(lead.cupon)
 
   return (
     <div className="min-h-screen bg-background">
@@ -97,6 +99,7 @@ export default async function ResultadoPage({
             telefono={lead.telefono}
             segmento={score.segmento}
             resultToken={id}
+            cupon={cupon}
             showServices
             showCtas
           />
@@ -119,6 +122,7 @@ type ResultadoLead = {
   email: string
   telefono: string | null
   segmento: string
+  cupon?: string | null
 }
 
 type ResultadoProps = {
@@ -146,6 +150,7 @@ function UnavailableResultado({ lead, score, resultToken }: ResultadoProps) {
         telefono={lead.telefono}
         segmento={score.segmento}
         resultToken={resultToken}
+        cupon={getCuponActivo(lead.cupon)}
         ctaMessages={DIAGNOSIS_CTA_MESSAGES}
       />
     </div>
@@ -179,6 +184,7 @@ function LegacyResultado({ lead, score, resultToken }: ResultadoProps) {
         telefono={lead.telefono}
         segmento={score.segmento}
         resultToken={resultToken}
+        cupon={getCuponActivo(lead.cupon)}
         ctaMessages={DIAGNOSIS_CTA_MESSAGES}
       />
     </div>

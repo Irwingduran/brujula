@@ -5,6 +5,7 @@ import type { CompatibleDiagnosticoResult } from "./v2-diagnosis-summary"
 import { V2DiagnosisSummary } from "./v2-diagnosis-summary"
 import { ServiciosRecomendados } from "./servicios-recomendados"
 import { ResultadoCTAs } from "./resultado-ctas"
+import type { Cupon } from "@/lib/origen"
 
 export const DIAGNOSIS_CTA_MESSAGES: Record<string, string> = {
   HOT: "Tu negocio tiene oportunidades inmediatas. Un especialista puede ayudarte a priorizarlas.",
@@ -19,6 +20,7 @@ type DiagnosisV2RendererProps = {
   telefono?: string | null
   segmento: ScoreBreakdown["segmento"]
   resultToken?: string | null
+  cupon?: Cupon | null
   showFeedback?: boolean
   showServices?: boolean
   showCtas?: boolean
@@ -37,6 +39,7 @@ export function DiagnosisV2Renderer({
   telefono,
   segmento,
   resultToken,
+  cupon,
   showFeedback = false,
   showServices = false,
   showCtas = false,
@@ -57,6 +60,7 @@ export function DiagnosisV2Renderer({
           telefono={telefono}
           segmento={segmento}
           resultToken={resultToken}
+          cupon={cupon}
           ctaMessages={DIAGNOSIS_CTA_MESSAGES}
         />
       )}

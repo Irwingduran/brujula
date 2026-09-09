@@ -4,10 +4,11 @@ import { useState } from "react"
 import type { Lead, PipelineStage } from "@/lib/types"
 import { PIPELINE_STAGES, INDUSTRIES, PAIN_POINTS, COMPANY_SIZES, BUDGET_RANGES, URGENCY_OPTIONS, BRANCH_CONFIGS } from "@/lib/constants"
 import { getBranchFieldLabel, getBranchOptionLabel } from "@/lib/branching"
+import { CUPONES } from "@/lib/origen"
 import { ScoreBadge } from "./score-badge"
 import { LeadServices } from "./lead-services"
 import { cn } from "@/lib/utils"
-import { ArrowLeft, Envelope, Phone, Buildings, Calendar, FloppyDisk, Target, WarningCircle, ChatCircleText, TrendUp, Clock, Lightbulb, Globe, VideoCamera, PaperPlaneTilt, MagnifyingGlass, Compass, CalendarBlank, ListChecks } from "@phosphor-icons/react"
+import { ArrowLeft, Envelope, Phone, Buildings, Calendar, FloppyDisk, Target, WarningCircle, ChatCircleText, TrendUp, Clock, Lightbulb, Globe, VideoCamera, PaperPlaneTilt, MagnifyingGlass, Compass, CalendarBlank, ListChecks, Ticket } from "@phosphor-icons/react"
 import Link from "next/link"
 import useSWR, { mutate } from "swr"
 
@@ -210,6 +211,25 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
               {getLabel(lead.industria, [...INDUSTRIES])}
             </span>
           </div>
+          {(lead.cupon || lead.origen || lead.visita_codigo) && (
+            <div className="mt-2 flex flex-wrap items-center gap-2 text-xs">
+              {lead.cupon && (
+                <span className="flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 font-medium text-accent">
+                  <Ticket className="h-3 w-3" />
+                  Cupón {lead.cupon}
+                  {CUPONES[lead.cupon] ? ` · ${CUPONES[lead.cupon].campana}` : ""}
+                </span>
+              )}
+              {lead.origen && !CUPONES[lead.cupon ?? ""] && (
+                <span className="rounded-full bg-muted px-2 py-0.5 text-muted-foreground">Origen: {lead.origen}</span>
+              )}
+              {lead.visita_codigo && (
+                <span className="rounded-full bg-muted px-2 py-0.5 font-mono text-muted-foreground">
+                  Visita {lead.visita_codigo}
+                </span>
+              )}
+            </div>
+          )}
         </div>
         {lead.score && <ScoreBadge score={lead.score.total} segment={lead.segmento} />}
       </div>

@@ -1,6 +1,7 @@
 import { BrevoClient, BrevoError, BrevoTimeoutError } from "@getbrevo/brevo"
 import type { DiagnosticoResult } from "@/lib/diagnostico/schemas"
 import { getPublicSymptomLabel } from "@/lib/diagnostico/symptoms-catalog"
+import { CUPONES } from "@/lib/origen"
 
 // Inicializar cliente solo si la API key está disponible
 function getBrevoClient() {
@@ -164,6 +165,7 @@ interface LlamadaRequestData {
   preferencia_horaria: string
   id: string
   score_total?: number
+  cupon?: string | null
 }
 
 interface PropuestaData {
@@ -205,6 +207,7 @@ export async function sendSolicitudLlamadaNotification(lead: LlamadaRequestData)
         <tr><td style="padding: 8px; color: #94A3B8;">Industria</td><td style="padding: 8px;">${lead.industria}</td></tr>
         ${lead.score_total ? `<tr><td style="padding: 8px; color: #94A3B8;">Score</td><td style="padding: 8px; font-weight: bold;">${lead.score_total}/100</td></tr>` : ""}
         <tr><td style="padding: 8px; color: #94A3B8;">Disponibilidad</td><td style="padding: 8px; font-style: italic;">${lead.preferencia_horaria}</td></tr>
+        ${lead.cupon ? `<tr><td style="padding: 8px; color: #94A3B8;">Cupón</td><td style="padding: 8px; font-weight: bold; color: #7C3AED;">${escapeHtml(lead.cupon)}${CUPONES[lead.cupon]?.beneficio ? ` · ${CUPONES[lead.cupon].beneficio}` : ""}</td></tr>` : ""}
       </table>
       <a href="${baseUrl}/admin" 
          style="display: inline-block; background: #1E40AF; color: white; padding: 14px 28px; 

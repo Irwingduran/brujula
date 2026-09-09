@@ -36,6 +36,11 @@ model Lead {
   formulario_version    String?
   contexto_externo_json Json?
 
+  // Origen / atribución (leído de la URL con la que llegó al wizard)
+  origen                String?   // "expo_pyme_2026" | "organico" | valor de ?ref=
+  cupon                 String?   // código canjeado, normalizado en mayúsculas (?cupon=)
+  visita_codigo         String?   // código de la tarjeta "Brújula te visitó" (?v=), para cruzar con la investigación previa
+
   // Calificación
   presupuesto           String
   urgencia              String
@@ -82,6 +87,8 @@ model Lead {
   public_result_access  PublicResultAccess[]
   diagnosis_extension   DiagnosisExtensionSession?
   diagnosis_extension_events DiagnosisExtensionEvent[]
+
+  @@index([origen])
 }
 
 model Service {

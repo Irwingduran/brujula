@@ -9,6 +9,7 @@ import { WizardSubmissionSchema } from "@/lib/ai/contracts"
 import { buildExternalContextSnapshot, buildWizardEvidence } from "@/lib/formulario/evidence"
 import type { WizardData, ScoreBreakdown } from "@/lib/types"
 import { clearWizardSessionCookie, getWizardSessionId } from "@/lib/wizard/session-cookie"
+import { OrigenSchema, leadOrigenFields } from "@/lib/origen"
  
 // GET /api/leads 
 export async function GET() {
@@ -32,6 +33,10 @@ export async function POST(request: Request) {
     if (!parsedSubmission.success) {
       return NextResponse.json({ error: "Datos del wizard inválidos" }, { status: 400 })
     }
+
+    // Atribución (?cupon=, ?v=, ?ref=): opcional y nunca bloquea la creación.
+    const parsedOrigen = OrigenSchema.safeParse(body.origen ?? {})
+    const origenFields = leadOrigenFields(parsedOrigen.success ? parsedOrigen.data : null)
 
     const { step1, step2, step3 } = parsedSubmission.data
     const wizardData: WizardData = {
@@ -72,6 +77,7 @@ export async function POST(request: Request) {
         evidencia_json: evidence as object,
         formulario_version: "v2",
         contexto_externo_json: externalContext as object,
+        ...origenFields,
       },
     })
 

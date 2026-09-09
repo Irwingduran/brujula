@@ -6,7 +6,7 @@ import { PIPELINE_STAGES, INDUSTRIES } from "@/lib/constants"
 import { ScoreBadge } from "./score-badge"
 import { cn } from "@/lib/utils"
 import Link from "next/link"
-import { DotsSixVertical, Funnel } from "@phosphor-icons/react"
+import { DotsSixVertical, Funnel, Ticket } from "@phosphor-icons/react"
 import useSWR, { mutate } from "swr"
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
@@ -32,8 +32,14 @@ function LeadCard({ lead }: { lead: Lead }) {
         <DotsSixVertical className="h-4 w-4 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
       </div>
       {lead.score && <ScoreBadge score={lead.score.total} segment={lead.segmento} />}
-      <div className="text-xs text-muted-foreground">
-        {new Date(lead.created_at).toLocaleDateString("es-MX", { month: "short", day: "numeric" })}
+      <div className="flex items-center justify-between gap-2 text-xs text-muted-foreground">
+        <span>{new Date(lead.created_at).toLocaleDateString("es-MX", { month: "short", day: "numeric" })}</span>
+        {lead.cupon && (
+          <span className="flex items-center gap-1 rounded-full bg-accent/15 px-2 py-0.5 font-medium text-accent">
+            <Ticket className="h-3 w-3" />
+            {lead.cupon}
+          </span>
+        )}
       </div>
     </Link>
   )
