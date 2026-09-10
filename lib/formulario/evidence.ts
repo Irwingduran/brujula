@@ -58,7 +58,7 @@ export function buildWizardEvidence(data: WizardData, collectedAt = new Date().t
       normalizedValue: answer.values,
       reliability: "declared",
       collectedAt: answer.collectedAt,
-      metadata: { answerMode: answer.answerMode },
+      metadata: { answerMode: answer.answerMode, display: answer.display },
     })
   }
 

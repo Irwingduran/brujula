@@ -215,6 +215,7 @@ export const FormularioCamposSchema = z.object({
   respuestas_normalizadas: z.array(z.object({
     questionId: z.string().min(1),
     values: z.union([z.string(), z.array(z.string()).min(1), z.number(), z.boolean()]),
+    display: z.string().max(400).optional(),
     source: z.enum(["questionnaire", "adaptive_question"]),
     answerMode: z.enum(["single", "multiple", "number", "text", "boolean"]),
     collectedAt: z.string().datetime(),

@@ -180,6 +180,8 @@ export const EvidenceSourceSchema = z.enum([
 export const NormalizedAnswerSchema = z.object({
   questionId: z.string().min(1),
   values: z.union([z.string(), z.array(z.string()).min(1), z.number(), z.boolean()]),
+  /** Texto de la opción tal como la vio la persona; `values` guarda los códigos. */
+  display: z.string().max(400).optional(),
   source: AnswerSourceSchema,
   answerMode: AnswerModeSchema,
   collectedAt: z.string().datetime(),

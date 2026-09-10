@@ -215,6 +215,7 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
       const base: NormalizedAnswer = {
         questionId: answer.questionId,
         values: answer.values,
+        display: answer.answer,
         source: "adaptive_question",
         answerMode: answer.answerMode,
         collectedAt,

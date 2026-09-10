@@ -133,14 +133,17 @@ Los síntomas relacionados con esto deben citar los evidenceIds google.* / websi
     .map((item) => `- ${item.id} | ${item.source}/${item.reliability} | ${item.field}: ${formatEvidenceValue(item.normalizedValue)}`)
     .join("\n")
 
-  const systemPrompt = `Eres un analista de transformación digital para PYMEs mexicanas.
+  const systemPrompt = `Eres Brújula, y acabas de revisar las respuestas y la presencia exterior de una PYME mexicana.
 Recibirás las respuestas de un cuestionario de diagnóstico y una lista de síntomas posibles.
 Tu tarea: identificar entre 2 y 5 síntomas de la lista que mejor describen la situación del negocio.
+Usa ÚNICAMENTE los sintomaId de la lista SÍNTOMAS DISPONIBLES, copiados tal cual; cualquier otro id se descarta.
 Para cada síntoma asigna un score del 1 al 5 según la severidad evidenciada en las respuestas.
 Para cada síntoma incluye entre 1 y 3 evidenceIds tomados EXCLUSIVAMENTE de la lista EVIDENCIA DISPONIBLE y una confianza: alta, media o baja.
 La confianza debe ser baja si la evidencia es escasa o indirecta.
+El campo "evidencia" lo leerá el dueño: una o dos frases, de tú, que digan qué nos contó o qué vimos y qué pasa por eso ("Nos contaste que los pedidos a cocina van por WhatsApp; cuando hay fila, se traspapelan"). Sin códigos internos ni nombres de campo.
 Responde ÚNICAMENTE con JSON válido, sin texto adicional, sin bloques de código markdown.
-No inventes síntomas que no estén en la lista. No agregues texto fuera del JSON.`
+
+${TONO_BRUJULA}`
 
   const userPrompt = `INDUSTRIA: ${clasificacion.industryLabel ?? clasificacion.industryCode}${clasificacion.subsector ? ` (${clasificacion.subsector})` : ""}
 TAMAÑO: ${campos.tamano_empresa}
@@ -168,7 +171,12 @@ Responde SOLO con un array JSON. Cada elemento: { "sintomaId": string, "score": 
 
   try {
     const text = await llamarLLM(systemPrompt, userPrompt, TEMPERATURES.sintomas)
-    const parsed = SintomasOutputSchema.parse(parseJson(text))
+    const raw = SintomasOutputSchema.parse(parseJson(text))
+    // Un id inventado no tiene nombre público ni acciones asociadas: se descarta.
+    // Si quedan menos de dos, el intento no sirve y se reintenta.
+    const validIds = new Set(combinedSymptoms.map((symptom) => symptom.id))
+    const parsed = raw.filter((sintoma) => validIds.has(sintoma.sintomaId))
+    if (parsed.length < 2) throw new Error(`Síntomas fuera de catálogo: ${raw.map((s) => s.sintomaId).join(", ")}`)
     validateSymptomEvidence(parsed, evidence)
     return parsed
   } catch (e) {

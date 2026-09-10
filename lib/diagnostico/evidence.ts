@@ -1,6 +1,59 @@
 import type { EvidenceItem } from "@/lib/ai/contracts"
 import type { FormularioCampos } from "./schemas"
 import { buildPresenciaEvidence, PRESENCIA_EVIDENCE_LABELS } from "@/lib/presencia/evidence"
+import {
+  BRANCH_CONFIGS,
+  BUDGET_RANGES,
+  COMPANY_SIZES,
+  CURRENT_TOOLS,
+  INDUSTRIES,
+  PAIN_POINTS,
+  URGENCY_OPTIONS,
+} from "@/lib/constants"
+
+/**
+ * Valor interno → texto que eligió la persona. Lo que el dueño ve en
+ * "Por qué detectamos esto" tiene que ser lo que él marcó, nunca el código
+ * (`compras_urgentes`, `whatsapp, excel`).
+ */
+const OPTION_LABELS: Record<string, Record<string, string>> = (() => {
+  const toMap = (options: readonly { value: string; label: string }[]) =>
+    Object.fromEntries(options.map((option) => [option.value, option.label]))
+  const labels: Record<string, Record<string, string>> = {
+    industria: toMap(INDUSTRIES),
+    tamano_empresa: toMap(COMPANY_SIZES),
+    dolores_principales: toMap(PAIN_POINTS),
+    herramientas_actuales: toMap(CURRENT_TOOLS),
+    presupuesto: toMap(BUDGET_RANGES),
+    urgencia: toMap(URGENCY_OPTIONS),
+  }
+  for (const branch of BRANCH_CONFIGS) {
+    for (const field of branch.fields) {
+      if (field.options) labels[field.id] = { ...(labels[field.id] ?? {}), ...toMap(field.options) }
+    }
+  }
+  return labels
+})()
+
+/** Último recurso para un código sin catálogo: "faltantes_ingredientes" → "Faltantes ingredientes". */
+function humanizeCode(value: string): string {
+  if (!/^[a-z0-9]+(_[a-z0-9]+)+$/i.test(value)) return value
+  const text = value.replaceAll("_", " ")
+  return text.charAt(0).toUpperCase() + text.slice(1)
+}
+
+function labelValue(field: string, value: unknown): string {
+  if (Array.isArray(value)) return value.map((item) => labelValue(field, item)).join(", ")
+  if (typeof value === "string") return OPTION_LABELS[field]?.[value] ?? humanizeCode(value)
+  return formatEvidenceValue(value)
+}
+
+/** Texto para mostrar de una evidencia: lo que la persona eligió, en sus palabras. */
+export function formatEvidenceDisplay(evidence: EvidenceItem): string {
+  const display = evidence.metadata?.display
+  if (typeof display === "string" && display.trim()) return display.trim()
+  return labelValue(evidence.field, evidence.normalizedValue)
+}
 
 function declaredEvidence(
   id: string,
@@ -57,7 +110,7 @@ export function buildDiagnosticEvidence(
       normalizedValue: answer.values,
       reliability: "declared",
       collectedAt: answer.collectedAt,
-      metadata: { answerMode: answer.answerMode },
+      metadata: { answerMode: answer.answerMode, display: answer.display },
     })
   }
 
@@ -111,14 +164,11 @@ export function getPublicEvidenceLabel(evidence: EvidenceItem): string {
     descripcion: "Descripción observada en el sitio",
     ...PRESENCIA_EVIDENCE_LABELS,
   }
-  if (evidence.source === "adaptive_answer") {
-    return `Respuesta adicional del cuestionario: ${formatEvidenceValue(evidence.normalizedValue)}`
-  }
-  if (evidence.field.startsWith("qa_") || evidence.field.startsWith("adaptive_")) {
-    return `Respuesta adicional del cuestionario: ${formatEvidenceValue(evidence.normalizedValue)}`
+  if (evidence.source === "adaptive_answer" || evidence.field.startsWith("qa_") || evidence.field.startsWith("adaptive_")) {
+    return `Nos contaste: ${formatEvidenceDisplay(evidence)}`
   }
   if (evidence.source === "google_business" || evidence.source === "website") {
-    return `${labels[evidence.field] ?? "Observado desde fuera"}: ${formatEvidenceValue(evidence.normalizedValue)}`
+    return `${labels[evidence.field] ?? "Observado desde fuera"}: ${formatEvidenceDisplay(evidence)}`
   }
-  return `${labels[evidence.field] ?? "Respuesta del cuestionario"}: ${formatEvidenceValue(evidence.normalizedValue)}`
+  return `${labels[evidence.field] ?? "Nos contaste"}: ${formatEvidenceDisplay(evidence)}`
 }

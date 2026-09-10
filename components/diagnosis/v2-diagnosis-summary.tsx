@@ -152,7 +152,7 @@ export function V2DiagnosisSummary({ diagnostico, isLoading = false, leadId, sho
                     <p className="mt-1 text-xs leading-relaxed text-foreground">{sintoma.evidencia}</p>
                     <ul className="mt-2 space-y-1">
                       {references.map((evidence) => (
-                        <li key={evidence.id} className="text-xs text-muted-foreground">• {evidence.label}</li>
+                        <li key={evidence.id} className="text-xs text-muted-foreground">• {evidence.label.replaceAll("_", " ")}</li>
                       ))}
                     </ul>
                   </div>

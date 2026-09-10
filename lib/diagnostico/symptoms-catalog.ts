@@ -1,3 +1,5 @@
+import { getAllKnowledgePacks } from "./knowledge"
+
 export interface CatalogoSintoma {
   id: string
   nombre: string
@@ -137,5 +139,15 @@ const PUBLIC_SYMPTOM_LABELS: Record<string, string> = {
 export function getPublicSymptomLabel(id: string): string {
   return PUBLIC_SYMPTOM_LABELS[id]
     ?? getSintomaById(id)?.nombre
+    ?? getKnowledgeSymptomById(id)?.nombre
     ?? "Señal detectada en tus respuestas"
+}
+
+/** Síntomas propios de cada industria (rs_*, ps_*, …) viven en los knowledge packs. */
+function getKnowledgeSymptomById(id: string) {
+  for (const pack of Object.values(getAllKnowledgePacks())) {
+    const symptom = pack.symptoms.find((s) => s.id === id)
+    if (symptom) return symptom
+  }
+  return undefined
 }
