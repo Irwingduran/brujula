@@ -7,6 +7,7 @@ import { motion } from "framer-motion"
 import { Check, CaretDown, Buildings, UsersThree, Warning, Wrench, ArrowRight, SpinnerGap, Sparkle, CheckCircle, Globe, User, MapPin } from "@phosphor-icons/react"
 import { cn } from "@/lib/utils"
 import { StepNavTop, scrollToFirstError } from "./step-nav-top"
+import { CuponField } from "./cupon-field"
 
 interface Step1Props {
   data: WizardStep1Data | null
@@ -653,6 +654,11 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
         {errors.herramientaOtra && <p className="mt-2 text-sm text-destructive font-medium">{errors.herramientaOtra}</p>}
         {errors.herramientas && <p className="mt-2 text-sm text-destructive font-medium">{errors.herramientas}</p>}
       </motion.fieldset>
+
+      {/* Código de campaña (para quien no llegó por el QR) */}
+      <motion.div variants={itemVariants}>
+        <CuponField />
+      </motion.div>
 
       {/* Submit */}
       <motion.div variants={itemVariants} className="flex justify-center lg:justify-start">

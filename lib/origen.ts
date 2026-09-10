@@ -117,6 +117,23 @@ export function loadOrigen(): Origen | null {
   }
 }
 
+/**
+ * Fija o quita el cupón escrito a mano en el formulario, conservando el resto
+ * de la atribución (tarjeta de visita, ref). El campo manda sobre la URL:
+ * si el usuario lo borra, ya no se canjea.
+ */
+export function setCuponOrigen(codigo: string | null): void {
+  try {
+    const { cupon: _cupon, ...rest } = loadOrigen() ?? {}
+    const next: Origen = codigo ? { ...rest, cupon: codigo } : rest
+    if (!Object.keys(next).length) {
+      localStorage.removeItem(ORIGEN_STORAGE_KEY)
+      return
+    }
+    localStorage.setItem(ORIGEN_STORAGE_KEY, JSON.stringify({ ...next, capturado: new Date().toISOString() }))
+  } catch {}
+}
+
 export function clearOrigen(): void {
   try {
     localStorage.removeItem(ORIGEN_STORAGE_KEY)
