@@ -1,8 +1,9 @@
 "use client"
 
-import { Binoculars, XCircle, WarningCircle, CheckCircle, MapPin } from "@phosphor-icons/react"
+import { Binoculars, XCircle, WarningCircle, CheckCircle, MapPin, Storefront } from "@phosphor-icons/react"
 import type { PresenciaResumen } from "@/lib/diagnostico/schemas"
 import { EJE_LABEL } from "@/lib/presencia/veredicto"
+import { campanaLabel, fechaVisitaLarga } from "@/lib/presencia/visita"
 import { cn } from "@/lib/utils"
 
 const TONO = {
@@ -27,10 +28,13 @@ function barColor(pct: number) {
 
 /**
  * "Cómo te ve un cliente nuevo": la misma lectura que Brújula hizo a mano en
- * la expo (visita.html), ahora calculada desde Google Maps y el sitio.
+ * la expo (visita.html), ahora calculada desde Google Maps y el sitio. Si el
+ * negocio sí fue visitado (`presencia.visita`), lo que se muestra es esa
+ * tarjeta, con sus notas en concreto.
  */
 export function PresenciaExterior({ presencia }: { presencia: PresenciaResumen }) {
   if (presencia.key === "sin_datos") return null
+  const visita = presencia.visita
   const malos = presencia.hallazgos.filter((h) => h.tono !== "good")
   // Lo que está bien se muestra, pero acotado: el valor está en lo que falla.
   const buenos = presencia.hallazgos.filter((h) => h.tono === "good").slice(0, 6)
@@ -40,20 +44,26 @@ export function PresenciaExterior({ presencia }: { presencia: PresenciaResumen }
     <div className={cn("glass-card rounded-2xl overflow-hidden border-l-4", BORDE[presencia.key])}>
       <div className="p-6 sm:p-8">
         <div className="flex items-center gap-2 mb-4">
-          <Binoculars className="h-5 w-5 text-primary" />
+          {visita ? <Storefront className="h-5 w-5 text-primary" /> : <Binoculars className="h-5 w-5 text-primary" />}
           <span className="text-xs font-bold text-primary uppercase tracking-wider">
-            Cómo te ve un cliente nuevo
+            {visita ? "Lo que vimos antes de conocerte" : "Cómo te ve un cliente nuevo"}
           </span>
         </div>
 
         <h3 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">{presencia.titulo}</h3>
         <p className="mt-2 text-sm sm:text-base text-foreground/90 leading-relaxed">{presencia.frase}</p>
-        {presencia.ejes.enc === null && (
+        {visita && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Esto lo revisamos a mano el {fechaVisitaLarga(visita.fecha)} en {campanaLabel(visita.campana)}
+            {visita.stand ? ` (stand ${visita.stand})` : ""}, como lo haría un cliente que no te conoce. Es la misma tarjeta que te entregamos.
+          </p>
+        )}
+        {!visita && presencia.ejes.enc === null && (
           <p className="mt-2 text-xs text-muted-foreground">
             Esta lectura es de tu sitio web; la búsqueda en Google Maps se activará más adelante.
           </p>
         )}
-        {presencia.ejes.enc !== null && (presencia.nombre_negocio || presencia.ciudad) && (
+        {!visita && presencia.ejes.enc !== null && (presencia.nombre_negocio || presencia.ciudad) && (
           <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
             <MapPin className="h-3.5 w-3.5" />
             Buscamos «{presencia.nombre_negocio}» en {presencia.ciudad} como lo haría alguien que no te conoce.
@@ -112,6 +122,13 @@ export function PresenciaExterior({ presencia }: { presencia: PresenciaResumen }
               )
             })}
           </ul>
+        )}
+
+        {visita?.evidencia && (
+          <div className="mt-5 rounded-xl bg-white/60 border border-border px-4 py-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">En concreto</p>
+            <p className="mt-1 text-sm text-foreground leading-relaxed">{visita.evidencia}</p>
+          </div>
         )}
 
         {presencia.no && (

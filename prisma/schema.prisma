@@ -87,8 +87,53 @@ model Lead {
   public_result_access  PublicResultAccess[]
   diagnosis_extension   DiagnosisExtensionSession?
   diagnosis_extension_events DiagnosisExtensionEvent[]
+  visita                VisitaExterna?
 
   @@index([origen])
+}
+
+/// Revisión hecha a mano fuera de Brújula (brujula-expo/visita.html) antes
+/// de que el negocio entre al diagnóstico. Se importa desde el CSV que
+/// exporta esa herramienta y se cruza con el Lead para que el diagnóstico
+/// retome la conversación de la tarjeta en vez de empezar de cero.
+model VisitaExterna {
+  id               String    @id @default(cuid())
+  codigo           String    @unique // id de visita.html (ej. "mtuczkl1")
+  codigo_corto     String    // últimos 5 en mayúsculas: lo que imprime la tarjeta (?v=)
+  campana          String    @default("expo_pyme_2026")
+  fecha            DateTime
+  importado_at     DateTime  @default(now())
+
+  negocio          String
+  stand            String?
+  vende            String?
+  ciudad           String?
+  giro             String?
+  url              String?
+  host             String?   // dominio normalizado de `url`, para cruzar con el lead
+  red              String?
+  competidor       String?
+
+  veredicto        String    // invisible | dificil | pero | bien
+  veredicto_titulo String
+  enc              Int       // % por eje, 0–100
+  web              Int
+  red_pct          Int
+  mensaje          String?   // resultado de la prueba de WhatsApp (MSG_OPTS)
+  criterios        Json      // { itemId: índice de opción } tal como lo guardó visita.html
+  evidencia        String    @default("") // notas en concreto escritas durante la visita
+  hallazgos        String[]  // líneas de la tarjeta, malas primero
+  sintomas         String[]  // ids del catálogo sugeridos desde fuera
+  raw_json         Json      // fila original del CSV, por si cambia el formato
+
+  lead_id          String?   @unique
+  lead             Lead?     @relation(fields: [lead_id], references: [id], onDelete: SetNull)
+  vinculo          String?   // "codigo" | "dominio" | "email" | "manual"
+  vinculado_at     DateTime?
+
+  @@index([campana])
+  @@index([codigo_corto])
+  @@index([host])
 }
 
 model Service {

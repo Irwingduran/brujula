@@ -167,6 +167,9 @@ export function getPublicEvidenceLabel(evidence: EvidenceItem): string {
   if (evidence.source === "adaptive_answer" || evidence.field.startsWith("qa_") || evidence.field.startsWith("adaptive_")) {
     return `Nos contaste: ${formatEvidenceDisplay(evidence)}`
   }
+  if (evidence.source === "visita") {
+    return `Vimos en la visita: ${formatEvidenceDisplay(evidence)}`
+  }
   if (evidence.source === "google_business" || evidence.source === "website") {
     return `${labels[evidence.field] ?? "Observado desde fuera"}: ${formatEvidenceDisplay(evidence)}`
   }

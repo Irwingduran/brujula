@@ -12,6 +12,7 @@ import { buildDiagnosticEvidence, formatEvidenceValue, getPublicEvidenceLabel } 
 import { deriveDiagnosticRoute } from "./capabilities-catalog"
 import { LLM_MODEL as MODEL, completionParams } from "@/lib/ai/llm"
 import { calcularVeredicto, resumirVeredicto } from "@/lib/presencia/veredicto"
+import { presenciaDesdeVisita, resumirVisita } from "@/lib/presencia/visita"
 
 const MAX_RETRIES = Number(process.env.DIAGNOSTICO_MAX_RETRIES) || 2
 const TIMEOUT_MS = Number(process.env.DIAGNOSTICO_TIMEOUT_MS) || 15000
@@ -120,7 +121,11 @@ async function llamarLLMSintomas(
   const respuestasProfundas = campos.respuestas_ia?.map((respuesta) => `- ${respuesta}`).join("\n")
     || "- Sin respuestas profundas adicionales"
   const presenciaResumen = buildPresenciaResumen(campos)
-  const presenciaBloque = presenciaResumen && presenciaResumen.key !== "sin_datos"
+  const presenciaBloque = campos.visita
+    ? `LO QUE VIMOS DESDE FUERA, A MANO:
+${resumirVisita(campos.visita)}
+Los síntomas relacionados con esto deben citar los evidenceIds visita.* correspondientes; visita.notas es la evidencia más concreta que tenemos.`
+    : presenciaResumen && presenciaResumen.key !== "sin_datos"
     ? `LO QUE VIMOS DESDE FUERA (Google Maps y el sitio, verificado por sistema, no declarado por el negocio):
 ${resumirVeredicto(presenciaResumen)}
 Los síntomas relacionados con esto deben citar los evidenceIds google.* / website.* correspondientes.`
@@ -227,6 +232,7 @@ function deriveFindings(drafts: FindingDraft[], sintomas: SintomaResult[]): Diag
 export async function llamarLLMHallazgos(
   sintomas: SintomaResult[],
   intento: number = 0,
+  visita?: FormularioCampos["visita"],
 ): Promise<DiagnosticFinding[]> {
   const systemPrompt = `Eres Brújula: fuiste a ver el negocio de una PYME mexicana y le cuentas al dueño lo que encontraste, convirtiendo síntomas ya validados en hallazgos claros.
 Solo puedes basarte en los síntomas entregados. No inventes hechos, métricas, causas, resultados comerciales ni evidencia nueva.
@@ -236,7 +242,7 @@ Responde ÚNICAMENTE con JSON válido, sin texto adicional ni bloques markdown.
 
 ${TONO_BRUJULA}`
 
-  const userPrompt = `SÍNTOMAS VALIDADOS (usa exclusivamente estos sintomaId):
+  const userPrompt = `${visita ? `${bloqueVisitaBreve(visita)}\n\n` : ""}SÍNTOMAS VALIDADOS (usa exclusivamente estos sintomaId):
 ${sintomas.map((symptom) => `- ${symptom.sintomaId} | severidad ${symptom.score}/5 | confianza ${symptom.confidence} | evidencia: ${symptom.evidencia} | evidencia disponible: ${symptom.evidenceIds.join(", ")}`).join("\n")}
 
 Responde SOLO con un array JSON de 2 a 3 objetos con esta forma:
@@ -256,7 +262,7 @@ Responde SOLO con un array JSON de 2 a 3 objetos con esta forma:
     return deriveFindings(drafts, sintomas)
   } catch (error) {
     if (intento < MAX_RETRIES) {
-      return llamarLLMHallazgos(sintomas, intento + 1)
+      return llamarLLMHallazgos(sintomas, intento + 1, visita)
     }
     throw new Error(`Error al generar hallazgos tras ${MAX_RETRIES} reintentos: ${error}`)
   }
@@ -356,6 +362,7 @@ export async function llamarLLMRedaccion(
   acciones: AccionResult[],
   intento: number = 0,
   erroresPrevios: string[] = [],
+  visita?: FormularioCampos["visita"],
 ): Promise<RedaccionResult> {
 
   const systemPrompt = `Eres Brújula: fuiste a ver el negocio de una PYME mexicana y ahora le cuentas al dueño, en su mesa, lo que encontraste.
@@ -368,7 +375,7 @@ El resumen no repite el nivel de madurez ni el riesgo con esas palabras: arranca
 ${TONO_BRUJULA}`
 
   const userPrompt = `Convierte este diagnóstico estructurado en un diagnóstico narrativo en español sencillo:
-
+${visita ? `\n${bloqueVisitaBreve(visita)}\nEl resumen abre con UNA frase que retome la tarjeta ("Cuando te visitamos en la expo…", "Como te dijimos en tu stand…") y luego conecta con lo que nos contó; sigue valiendo el límite de 60 palabras.\n` : ""}
 INDUSTRIA: ${clasificacion.industryLabel ?? clasificacion.industryCode}${clasificacion.subsector ? ` (${clasificacion.subsector})` : ""}
 
 CLASIFICACIÓN:
@@ -383,8 +390,8 @@ ${acciones.map((a) => `- Prioridad ${a.prioridad}: ${a.accionId} — ${a.justifi
 
 ${erroresPrevios.length ? `LA REDACCIÓN ANTERIOR FUE RECHAZADA. Corrige todos estos errores sin cambiar los síntomas ni las acciones aprobadas:\n${erroresPrevios.map((error) => `- ${error}`).join("\n")}\n\n` : ""}Responde SOLO con JSON con este formato:
 {
-  "resumen": "máx 80 palabras, en la voz de Brújula",
-  "sintomasPrincipales": ["frase corta que diga qué pasa, no el nombre del síntoma", "frase 2", "frase 3"],
+  "resumen": "máx 60 palabras y nunca más de 400 caracteres, en la voz de Brújula",
+  "sintomasPrincipales": ["exactamente 3 frases cortas que digan qué pasa, no el nombre del síntoma", "frase 2", "frase 3"],
   "planDeAccion": [
     { "paso": "título en imperativo, de 3 a 8 palabras", "descripcion": "qué hacer exactamente y por qué primero, en dos o tres frases", "urgencia": "inmediata/corto/largo" }
   ],
@@ -397,7 +404,7 @@ ${erroresPrevios.length ? `LA REDACCIÓN ANTERIOR FUE RECHAZADA. Corrige todos e
     redaccion = RedaccionSchema.parse(parseJson(text))
   } catch (e) {
     if (intento < MAX_RETRIES) {
-      return llamarLLMRedaccion(clasificacion, sintomas, acciones, intento + 1, erroresPrevios)
+      return llamarLLMRedaccion(clasificacion, sintomas, acciones, intento + 1, erroresPrevios, visita)
     }
     throw new Error(`Error en redacción tras ${MAX_RETRIES} reintentos: ${e}`)
   }
@@ -407,12 +414,22 @@ ${erroresPrevios.length ? `LA REDACCIÓN ANTERIOR FUE RECHAZADA. Corrige todos e
     return redaccion
   }
   if (intento < MAX_RETRIES) {
-    return llamarLLMRedaccion(clasificacion, sintomas, acciones, intento + 1, genericity.errores)
+    return llamarLLMRedaccion(clasificacion, sintomas, acciones, intento + 1, genericity.errores, visita)
   }
   throw new Error(`Redacción genérica o incompatible tras ${MAX_RETRIES} reintentos: ${genericity.errores.join("; ")}`)
 }
 
+/**
+ * Recordatorio corto para los prompts que no reciben el cuestionario completo
+ * (hallazgos y redacción): que ya hablamos con este dueño en persona.
+ */
+function bloqueVisitaBreve(visita: NonNullable<FormularioCampos["visita"]>): string {
+  return `CONTEXTO: Brújula ya visitó este negocio («${visita.negocio}») en persona y le entregó una tarjeta con el veredicto "${visita.veredicto_titulo}" y estos puntos: ${visita.hallazgos.slice(0, 4).join(" / ")}. Retoma esa conversación: no presentes lo de la tarjeta como novedad, conéctalo con lo que ahora nos contó desde dentro.`
+}
+
 function buildPresenciaResumen(campos: FormularioCampos): PresenciaResumen | undefined {
+  // La revisión a mano manda: es más rica y ya está en manos del dueño.
+  if (campos.visita) return presenciaDesdeVisita(campos.visita)
   const veredicto = calcularVeredicto({
     presencia: campos.presencia,
     website: campos.website_analysis,
@@ -569,7 +586,7 @@ export async function ejecutarPipelineDiagnostico(
     const sintomas = await llamarLLMSintomas(campos, clasificacion, evidence)
 
     onProgress?.(3, 7, "Identificando hallazgos prioritarios")
-    const findings = await llamarLLMHallazgos(sintomas)
+    const findings = await llamarLLMHallazgos(sintomas, 0, campos.visita)
 
     onProgress?.(4, 7, "Definiendo tu ruta de mejora")
     const route = deriveDiagnosticRoute(findings, clasificacion)
@@ -584,7 +601,7 @@ export async function ejecutarPipelineDiagnostico(
     }
 
     onProgress?.(7, 7, "Redactando tu diagnóstico personalizado")
-    const redaccion = await llamarLLMRedaccion(clasificacion, sintomas, acciones)
+    const redaccion = await llamarLLMRedaccion(clasificacion, sintomas, acciones, 0, [], campos.visita)
 
     const duration = Date.now() - startTime
     console.log(`Pipeline completado en ${duration}ms`)

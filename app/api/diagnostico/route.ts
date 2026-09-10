@@ -2,8 +2,7 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { ejecutarPipelineDiagnostico } from "@/lib/diagnostico/pipeline"
 import { FormularioCamposSchema } from "@/lib/diagnostico/schemas"
-import { EvidenceItemSchema } from "@/lib/ai/contracts"
-import { buildDiagnosticEvidence } from "@/lib/diagnostico/evidence"
+import { prepararEntradaPipeline } from "@/lib/diagnostico/entrada"
 import { sendDiagnosticoEmailOnce } from "@/lib/diagnostico/send-email"
 import { assignSuggestedServices } from "@/lib/servicios/suggester"
 
@@ -21,20 +20,10 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Datos inválidos", detalles: parsed.error.flatten() }, { status: 400 })
     }
 
-    const fallbackEvidence = buildDiagnosticEvidence(parsed.data)
-    let evidence = fallbackEvidence
-    if (leadId) {
-      const lead = await prisma.lead.findUnique({
-        where: { id: leadId },
-        select: { evidencia_json: true },
-      })
-      const storedEvidence = EvidenceItemSchema.array().safeParse(lead?.evidencia_json)
-      if (storedEvidence.success && storedEvidence.data.length > 0) {
-        evidence = storedEvidence.data
-      }
-    }
+    // Evidencia guardada al crear el lead + visita de expo si la hubo.
+    const { campos, evidence } = await prepararEntradaPipeline(parsed.data, leadId)
 
-    const resultado = await ejecutarPipelineDiagnostico(parsed.data, undefined, evidence)
+    const resultado = await ejecutarPipelineDiagnostico(campos, undefined, evidence)
     const durationMs = Date.now() - (body._startTime || Date.now())
 
     if (leadId) {

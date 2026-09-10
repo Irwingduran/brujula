@@ -17,7 +17,7 @@ export const ConfidenceSchema = z.enum(["alta", "media", "baja"])
 export const PublicEvidenceSchema = z.object({
   id: z.string().min(1),
   label: z.string().min(1),
-  source: z.enum(["questionnaire", "adaptive_answer", "website", "google_business", "admin"]),
+  source: z.enum(["questionnaire", "adaptive_answer", "website", "google_business", "visita", "admin"]),
   reliability: z.enum(["declared", "observed", "inferred"]),
 })
 
@@ -55,9 +55,50 @@ export const PresenciaResumenSchema = z.object({
   ciudad: z.string().optional(),
   maps_url: z.string().optional(),
   consultado_at: z.string().optional(),
+  /** Presente cuando la lectura no la hizo el sistema sino Brújula a mano (visita de expo). */
+  visita: z.object({
+    codigo_corto: z.string(),
+    campana: z.string(),
+    fecha: z.string(),
+    stand: z.string().nullish(),
+    competidor: z.string().nullish(),
+    evidencia: z.string(),
+  }).optional(),
 })
 
 export type PresenciaResumen = z.infer<typeof PresenciaResumenSchema>
+
+/**
+ * Revisión hecha a mano fuera de Brújula (VisitaExterna ya vinculada al lead),
+ * tal como entra al pipeline. Sustituye a la lectura automática de presencia
+ * cuando existe: es más rica y ya se la entregamos al dueño en una tarjeta.
+ */
+export const VisitaExternaInputSchema = z.object({
+  codigo: z.string().min(1),
+  codigo_corto: z.string().min(1),
+  campana: z.string().min(1),
+  fecha: z.string().min(1),
+  negocio: z.string().min(1),
+  stand: z.string().nullish(),
+  vende: z.string().nullish(),
+  ciudad: z.string().nullish(),
+  giro: z.string().nullish(),
+  url: z.string().nullish(),
+  red: z.string().nullish(),
+  competidor: z.string().nullish(),
+  veredicto: z.enum(["invisible", "dificil", "pero", "bien"]),
+  veredicto_titulo: z.string().min(1),
+  enc: z.number().int().min(0).max(100),
+  web: z.number().int().min(0).max(100),
+  red_pct: z.number().int().min(0).max(100),
+  mensaje: z.string().nullish(),
+  criterios: z.record(z.number().int().min(0)),
+  evidencia: z.string(),
+  hallazgos: z.array(z.string()),
+  sintomas: z.array(z.string()),
+})
+
+export type VisitaExternaInput = z.infer<typeof VisitaExternaInputSchema>
 
 export const SintomaSchema = z.object({
   sintomaId: z.string().min(1),
@@ -226,6 +267,8 @@ export const FormularioCamposSchema = z.object({
   ciudad: z.string().optional(),
   que_vende: z.string().optional(),
   presencia: PresenciaAnalysisSchema.optional(),
+  /** Lo inyecta el servidor desde el lead vinculado; el cliente no lo manda. */
+  visita: VisitaExternaInputSchema.optional(),
 })
 
 export type FormularioCampos = z.infer<typeof FormularioCamposSchema>

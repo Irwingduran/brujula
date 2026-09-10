@@ -10,6 +10,7 @@ import { buildExternalContextSnapshot, buildWizardEvidence } from "@/lib/formula
 import type { WizardData, ScoreBreakdown } from "@/lib/types"
 import { clearWizardSessionCookie, getWizardSessionId } from "@/lib/wizard/session-cookie"
 import { OrigenSchema, leadOrigenFields } from "@/lib/origen"
+import { vincularVisitaParaLead } from "@/lib/visitas/vincular"
  
 // GET /api/leads 
 export async function GET() {
@@ -80,6 +81,16 @@ export async function POST(request: Request) {
         ...origenFields,
       },
     })
+
+    // Si Brújula ya visitó este negocio (expo), se reconoce aquí para que el
+    // diagnóstico que arranca enseguida retome esa tarjeta. Antes de responder
+    // porque el stream se dispara en cuanto el cliente recibe el id.
+    try {
+      const vinculo = await vincularVisitaParaLead(lead.id)
+      if (vinculo) console.log(`Lead ${lead.id} vinculado a visita externa por ${vinculo}`)
+    } catch (visitaError) {
+      console.error("Error cruzando lead con visita externa:", visitaError)
+    }
 
     // DATA-011 — Promover la WizardSession de esta sesión, si existe, al
     // Lead recién creado. Marca lead_id (congela futuras escrituras a la

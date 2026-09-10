@@ -2,8 +2,9 @@ import Link from "next/link"
 import { prisma } from "@/lib/prisma"
 import { CUPONES } from "@/lib/origen"
 import { INDUSTRIES } from "@/lib/constants"
-import { Phone, EnvelopeSimple, CheckCircle, VideoCamera, CaretRight } from "@phosphor-icons/react/dist/ssr"
+import { Phone, EnvelopeSimple, CheckCircle, VideoCamera, CaretRight, Storefront } from "@phosphor-icons/react/dist/ssr"
 import { cn } from "@/lib/utils"
+import { VisitasExpo, type VisitaFila } from "@/components/admin/visitas-expo"
 
 export const dynamic = "force-dynamic"
 
@@ -31,7 +32,13 @@ function diaClave(d: Date) {
  * grupo de trabajo: qué tan lejos llegaron y si ya pidieron la sesión que se
  * les prometió. Sustituye a filtrar el pipeline a mano durante el seguimiento.
  */
-export default async function ExpoLeadsPage() {
+export default async function ExpoLeadsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  const params = await searchParams
+  const aviso = {
+    ok: typeof params.ok === "string" ? params.ok : typeof params.importado === "string" ? `Importado: ${params.importado}.` : null,
+    error: typeof params.error === "string" ? params.error : null,
+  }
+
   const leads = await prisma.lead.findMany({
     where: { origen: CAMPANA.origen },
     orderBy: { created_at: "desc" },
@@ -56,7 +63,37 @@ export default async function ExpoLeadsPage() {
         select: { event_type: true },
         where: { event_type: { in: ["extension_email_sent", "extension_call_requested", "extension_proposal_requested"] } },
       },
+      visita: { select: { negocio: true, vinculo: true } },
     },
+  })
+
+  // Visitas hechas a mano en la expo, con el lead al que ya se reconocieron.
+  // Un diagnóstico "retoma la tarjeta" si se generó con la visita ya vinculada
+  // (presencia.visita dentro de diagnostico_v2); si no, se ofrece regenerarlo.
+  const visitasDb = await prisma.visitaExterna.findMany({
+    where: { campana: CAMPANA.origen },
+    orderBy: { fecha: "desc" },
+    include: { lead: { select: { id: true, nombre: true, email: true, diagnostico_v2: true } } },
+  })
+  const visitas: VisitaFila[] = visitasDb.map(({ lead, ...v }) => ({
+    ...v,
+    lead: lead
+      ? {
+          id: lead.id,
+          nombre: lead.nombre,
+          email: lead.email,
+          tieneDiagnostico: !!lead.diagnostico_v2,
+          conVisitaEnDiagnostico: !!(lead.diagnostico_v2 as { presencia?: { visita?: unknown } } | null)?.presencia?.visita,
+        }
+      : null,
+  }))
+  // Cualquier lead sin visita puede vincularse a mano (no sólo los de la expo:
+  // el dueño pudo entrar sin cupón).
+  const candidatos = await prisma.lead.findMany({
+    where: { visita: null },
+    orderBy: { created_at: "desc" },
+    take: 100,
+    select: { id: true, nombre: true, email: true, created_at: true },
   })
 
   const rows = leads.map((lead) => {
@@ -88,6 +125,7 @@ export default async function ExpoLeadsPage() {
 
   const metricas = [
     ["Leads de la expo", rows.length],
+    ["Los visitamos", rows.filter((r) => r.visita).length],
     ["Con teléfono", rows.filter((r) => r.telefono).length],
     ["A fondo completado", rows.filter((r) => r.extendido === "completado").length],
     ["Pidieron la sesión", rows.filter((r) => r.pidioSesion).length],
@@ -107,7 +145,14 @@ export default async function ExpoLeadsPage() {
         </p>
       </div>
 
-      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      {(aviso.ok || aviso.error) && (
+        <div className="mb-6 space-y-2">
+          {aviso.ok && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{aviso.ok}</p>}
+          {aviso.error && <p className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-800">{aviso.error}</p>}
+        </div>
+      )}
+
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-6">
         {metricas.map(([label, value]) => (
           <section key={label} className="rounded-xl border border-border bg-card p-5">
             <p className="text-sm text-muted-foreground">{label}</p>
@@ -154,7 +199,13 @@ export default async function ExpoLeadsPage() {
                       Madurez {r.madurez_digital}/5{r.perfil_riesgo ? ` · riesgo ${r.perfil_riesgo}` : ""}
                     </div>
                   )}
-                  {r.visita_codigo && <div className="text-xs text-primary">Tarjeta {r.visita_codigo}</div>}
+                  {r.visita ? (
+                    <div className="mt-0.5 inline-flex items-center gap-1 text-xs text-primary">
+                      <Storefront className="h-3 w-3" weight="fill" /> Visitado: {r.visita.negocio}
+                    </div>
+                  ) : r.visita_codigo ? (
+                    <div className="text-xs text-primary">Tarjeta {r.visita_codigo}</div>
+                  ) : null}
                 </td>
                 <td className="px-4 py-3">
                   <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold",
@@ -215,6 +266,8 @@ export default async function ExpoLeadsPage() {
           </tbody>
         </table>
       </div>
+
+      <VisitasExpo visitas={visitas} candidatos={candidatos} />
     </div>
   )
 }

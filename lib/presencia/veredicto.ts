@@ -41,7 +41,7 @@ export const EJE_LABEL: Record<PresenciaEje, string> = {
   vivo: "¿Estás vivo?",
 }
 
-const VERDICTS: Record<Exclude<PresenciaVeredictoKey, "sin_datos">, { titulo: string; frase: string; no: string }> = {
+export const VERDICTS: Record<Exclude<PresenciaVeredictoKey, "sin_datos">, { titulo: string; frase: string; no: string }> = {
   invisible: {
     titulo: "No te encontramos.",
     frase:

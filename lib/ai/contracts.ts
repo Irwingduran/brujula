@@ -174,6 +174,7 @@ export const EvidenceSourceSchema = z.enum([
   "adaptive_answer",
   "website",
   "google_business",
+  "visita", // revisión hecha a mano fuera de Brújula (expo), importada después
   "admin",
 ])
 
