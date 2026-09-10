@@ -6,6 +6,7 @@ import { useState, useEffect, useRef, useCallback } from "react"
 import { motion } from "framer-motion"
 import { Check, CaretDown, Buildings, UsersThree, Warning, Wrench, ArrowRight, SpinnerGap, Sparkle, CheckCircle, Globe, User, MapPin } from "@phosphor-icons/react"
 import { cn } from "@/lib/utils"
+import { StepNavTop, scrollToFirstError } from "./step-nav-top"
 
 interface Step1Props {
   data: WizardStep1Data | null
@@ -234,7 +235,10 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
   }, [])
 
   async function handleSubmit() {
-    if (!validate()) return
+    if (!validate()) {
+      scrollToFirstError()
+      return
+    }
     setSubmitting(true)
 
     const tasks: Promise<void>[] = []
@@ -285,6 +289,10 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
       initial="hidden"
       animate="visible"
     >
+      <motion.div variants={itemVariants}>
+        <StepNavTop onNext={handleSubmit} busy={submitting} />
+      </motion.div>
+
       {/* Header */}
       <motion.div variants={itemVariants} className="text-center lg:text-left">
         <h2 className="font-sans text-3xl font-bold text-foreground tracking-tight">

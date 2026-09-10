@@ -8,6 +8,7 @@ import { MAX_BRANCH_QUESTIONS } from "@/lib/wizard/question-budget"
 import type { NormalizedAnswer } from "@/lib/ai/contracts"
 import type { WizardStep1Data, WizardStep2Data, BudgetRange, Urgency } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import { StepNavTop, scrollToFirstError } from "./step-nav-top"
 import { CaretDown, CurrencyDollar, Clock, Envelope, ArrowLeft, ArrowRight, Shield } from "@phosphor-icons/react"
 
 interface Step2Props {
@@ -117,7 +118,10 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
   }
 
   function handleSubmit() {
-    if (!validate()) return
+    if (!validate()) {
+      scrollToFirstError()
+      return
+    }
     onComplete({
       respuestas_branch: branchAnswers,
       respuestas_normalizadas: buildBranchNormalizedAnswers(),
@@ -134,6 +138,10 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
       initial="hidden"
       animate="visible"
     >
+      <motion.div variants={itemVariants}>
+        <StepNavTop onBack={onBack} onNext={handleSubmit} />
+      </motion.div>
+
       {/* Header */}
       <motion.div variants={itemVariants} className="text-center lg:text-left">
         <h2 className="font-sans text-3xl font-bold text-foreground tracking-tight">

@@ -8,6 +8,7 @@ import type { WizardStep1Data, WizardStep2Data, WizardStep3Data, AIQuestion, AIQ
 import type { NormalizedAnswer } from "@/lib/ai/contracts"
 import { SpinnerGap, Sparkle, ArrowLeft, ArrowRight, Check, ChatCircle, Brain, Lightbulb, Eye, TrendUp, Target } from "@phosphor-icons/react"
 import { cn } from "@/lib/utils"
+import { StepNavTop, scrollToFirstError } from "./step-nav-top"
 
 interface Step3Props {
   step1Data: WizardStep1Data
@@ -173,7 +174,10 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
   }
 
   async function handleContinue() {
-    if (!validate()) return
+    if (!validate()) {
+      scrollToFirstError()
+      return
+    }
 
     const roundAnswers = getCurrentRoundAnswers()
     const updatedRounds = [...completedRounds, { questions, answers: roundAnswers }]
@@ -379,6 +383,9 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
 
   return (
     <div className="flex flex-col gap-8">
+      <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
+        <StepNavTop onBack={onBack} onNext={handleContinue} nextLabel={hasMoreQuestions ? "Continuar" : "Ver mi diagnóstico"} />
+      </motion.div>
       <motion.div
         initial={{ opacity: 0, y: 20 }}
         animate={{ opacity: 1, y: 0 }}
