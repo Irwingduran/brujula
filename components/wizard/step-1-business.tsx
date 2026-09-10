@@ -29,6 +29,9 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 }
 
+// Ver next.config.mjs: sólo se pide el negocio cuando Google Places está configurado.
+const PRESENCIA_GOOGLE = process.env.NEXT_PUBLIC_PRESENCIA_GOOGLE === "1"
+
 const presenciaKey = (negocio?: string, ciudad?: string, vende?: string) =>
   [negocio ?? "", ciudad ?? "", vende ?? ""].map((v) => v.trim().toLowerCase()).join("|")
 
@@ -247,7 +250,7 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
     const city = ciudad.trim()
     const vende = queVende.trim()
     const key = presenciaKey(negocio, city, vende)
-    if (negocio && city && key !== lastPresenciaKey.current) {
+    if (PRESENCIA_GOOGLE && negocio && city && key !== lastPresenciaKey.current) {
       lastPresenciaKey.current = key
       presenciaRef.current = null
       tasks.push(analyzePresencia(negocio, city, vende))
@@ -492,6 +495,7 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
       </motion.fieldset>
 
       {/* Presencia exterior: se busca en Google como lo haría un cliente nuevo */}
+      {PRESENCIA_GOOGLE && (
       <motion.div variants={itemVariants} className="glass-card rounded-2xl p-6">
         <div className="flex items-center gap-3 mb-4">
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
@@ -548,6 +552,7 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
         </div>
         {errors.presencia && <p className="mt-2 text-sm text-destructive font-medium">{errors.presencia}</p>}
       </motion.div>
+      )}
 
       {/* Website */}
       <motion.div variants={itemVariants} className="glass-card rounded-2xl p-6">

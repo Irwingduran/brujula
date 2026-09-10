@@ -34,6 +34,7 @@ export function PresenciaExterior({ presencia }: { presencia: PresenciaResumen }
   const malos = presencia.hallazgos.filter((h) => h.tono !== "good")
   // Lo que está bien se muestra, pero acotado: el valor está en lo que falla.
   const buenos = presencia.hallazgos.filter((h) => h.tono === "good").slice(0, 6)
+  const ejes = (Object.keys(EJE_LABEL) as (keyof typeof EJE_LABEL)[]).filter((k) => presencia.ejes[k] !== null)
 
   return (
     <div className={cn("glass-card rounded-2xl overflow-hidden border-l-4", BORDE[presencia.key])}>
@@ -47,7 +48,12 @@ export function PresenciaExterior({ presencia }: { presencia: PresenciaResumen }
 
         <h3 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">{presencia.titulo}</h3>
         <p className="mt-2 text-sm sm:text-base text-foreground/90 leading-relaxed">{presencia.frase}</p>
-        {(presencia.nombre_negocio || presencia.ciudad) && (
+        {presencia.ejes.enc === null && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Esta lectura es de tu sitio web; la búsqueda en Google Maps se activará más adelante.
+          </p>
+        )}
+        {presencia.ejes.enc !== null && (presencia.nombre_negocio || presencia.ciudad) && (
           <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
             <MapPin className="h-3.5 w-3.5" />
             Buscamos «{presencia.nombre_negocio}» en {presencia.ciudad} como lo haría alguien que no te conoce.
@@ -62,9 +68,9 @@ export function PresenciaExterior({ presencia }: { presencia: PresenciaResumen }
           </p>
         )}
 
-        {/* Ejes */}
-        <div className="mt-5 grid gap-3 sm:grid-cols-3">
-          {(Object.keys(EJE_LABEL) as (keyof typeof EJE_LABEL)[]).map((k) => {
+        {/* Ejes: sólo los que se pudieron verificar (sin Google no hay "¿Te encuentran?") */}
+        <div className={cn("mt-5 grid gap-3", ejes.length === 3 ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+          {ejes.map((k) => {
             const pct = presencia.ejes[k]
             return (
               <div key={k} className="rounded-xl border border-border bg-white/60 px-4 py-3">
@@ -75,7 +81,6 @@ export function PresenciaExterior({ presencia }: { presencia: PresenciaResumen }
                 <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted">
                   {pct !== null && <div className={cn("h-full rounded-full", barColor(pct))} style={{ width: `${Math.max(4, pct)}%` }} />}
                 </div>
-                {pct === null && <p className="mt-1 text-[11px] text-muted-foreground">Sin datos para verificar</p>}
               </div>
             )
           })}
