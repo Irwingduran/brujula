@@ -1,5 +1,6 @@
 import type { EvidenceItem } from "@/lib/ai/contracts"
 import type { FormularioCampos } from "./schemas"
+import { buildPresenciaEvidence, PRESENCIA_EVIDENCE_LABELS } from "@/lib/presencia/evidence"
 
 function declaredEvidence(
   id: string,
@@ -83,6 +84,8 @@ export function buildDiagnosticEvidence(
     })
   }
 
+  evidence.push(...buildPresenciaEvidence(campos.presencia, website, collectedAt))
+
   return evidence
 }
 
@@ -106,12 +109,16 @@ export function getPublicEvidenceLabel(evidence: EvidenceItem): string {
     herramienta_otra: "Herramienta especificada",
     url_sitio: "Sitio web analizado",
     descripcion: "Descripción observada en el sitio",
+    ...PRESENCIA_EVIDENCE_LABELS,
   }
   if (evidence.source === "adaptive_answer") {
     return `Respuesta adicional del cuestionario: ${formatEvidenceValue(evidence.normalizedValue)}`
   }
   if (evidence.field.startsWith("qa_") || evidence.field.startsWith("adaptive_")) {
     return `Respuesta adicional del cuestionario: ${formatEvidenceValue(evidence.normalizedValue)}`
+  }
+  if (evidence.source === "google_business" || evidence.source === "website") {
+    return `${labels[evidence.field] ?? "Observado desde fuera"}: ${formatEvidenceValue(evidence.normalizedValue)}`
   }
   return `${labels[evidence.field] ?? "Respuesta del cuestionario"}: ${formatEvidenceValue(evidence.normalizedValue)}`
 }

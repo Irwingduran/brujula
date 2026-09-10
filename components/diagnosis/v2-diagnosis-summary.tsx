@@ -4,6 +4,7 @@ import { useState } from "react"
 import { MagnifyingGlass, Warning, Compass, Target, Gauge, ThumbsUp, ThumbsDown } from "@phosphor-icons/react"
 import type { DiagnosticoDisplay } from "@/lib/diagnostico/compat"
 import { getPublicSymptomLabel } from "@/lib/diagnostico/symptoms-catalog"
+import { PresenciaExterior } from "./presencia-exterior"
 
 /**
  * Acepta tanto el resultado fresco del pipeline como un `diagnostico_v2`
@@ -61,7 +62,7 @@ export function V2DiagnosisSummary({ diagnostico, isLoading = false, leadId, sho
     )
   }
 
-  const { redaccion, clasificacion, sintomas, findings, capabilities, recommendations, metrics, websiteContext } = diagnostico
+  const { redaccion, clasificacion, sintomas, findings, capabilities, recommendations, metrics, websiteContext, presencia } = diagnostico
 
   return (
     <section className="space-y-5">
@@ -85,6 +86,9 @@ export function V2DiagnosisSummary({ diagnostico, isLoading = false, leadId, sho
           {websiteContext.message}
         </div>
       )}
+
+      {/* Presencia exterior: lo que un cliente nuevo ve en Google y en el sitio */}
+      {presencia && <PresenciaExterior presencia={presencia} />}
 
       {/* Score de madurez */}
       <div className="glass-card rounded-2xl overflow-hidden border-l-4 border-l-primary">

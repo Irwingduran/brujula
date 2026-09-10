@@ -30,8 +30,26 @@ export const AIDiagnosisContextSchema = z.object({
   }).optional(),
 }).passthrough()
 
+/**
+ * Señales deterministas leídas del HTML del sitio (sin LLM). Son las que en
+ * la tarjeta de expo se verificaban a mano: contacto en un clic, móvil,
+ * medición, vigencia. `null` = no se pudo determinar.
+ */
+export const WebsiteSignalsSchema = z.object({
+  https: z.boolean().nullable(),
+  viewport_movil: z.boolean().nullable(),
+  contacto_inmediato: z.boolean().nullable(), // tel:, wa.me, mailto: o formulario
+  whatsapp: z.boolean().nullable(),
+  mide: z.boolean().nullable(), // gtag / googletagmanager / fbq
+  anio_visible: z.number().int().nullable(), // año más reciente en © o fechas
+  redes_enlazadas: z.array(z.string()),
+}).strict()
+
+export type WebsiteSignals = z.infer<typeof WebsiteSignalsSchema>
+
 export const WebsiteAnalysisSchema = z.object({
   url: z.string().url().optional(),
+  senales: WebsiteSignalsSchema.optional(),
   titulo: z.string().optional(),
   descripcion: z.string().optional(),
   resumen_contenido: z.string().optional(),
@@ -45,6 +63,56 @@ export const WebsiteAnalysisSchema = z.object({
 }).strict()
 
 export type WebsiteAnalysis = z.infer<typeof WebsiteAnalysisSchema>
+
+/**
+ * Presencia exterior: lo que un cliente nuevo ve al buscar el negocio en
+ * Google/Maps. Se obtiene de Places API y se guarda tal cual en
+ * `contexto_externo_json.presencia`; el veredicto se calcula aparte
+ * (lib/presencia/veredicto.ts) para poder re-evaluarlo sin volver a consultar.
+ */
+export const PresenciaGoogleSchema = z.object({
+  status: z.enum(["encontrado", "no_encontrado", "no_disponible"]),
+  place_id: z.string().optional(),
+  nombre_ficha: z.string().optional(),
+  maps_url: z.string().optional(),
+  rating: z.number().optional(),
+  total_resenas: z.number().int().optional(),
+  // De las reseñas que Google devuelve (máx. 5): ¿alguna en los últimos 90 días?
+  resena_reciente: z.boolean().nullable().optional(),
+  ultima_resena_at: z.string().optional(),
+  telefono: z.string().optional(),
+  sitio_ficha: z.string().optional(),
+  direccion: z.string().optional(),
+  tiene_horario: z.boolean().optional(),
+  tiene_fotos: z.boolean().optional(),
+  categoria: z.string().optional(),
+  abierto: z.boolean().optional(), // businessStatus OPERATIONAL
+}).strict()
+
+export const PresenciaBusquedaSchema = z.object({
+  // "lo que vende + ciudad", como buscaría alguien que no conoce el nombre
+  consulta: z.string(),
+  aparece: z.boolean().nullable(),
+  posicion: z.number().int().optional(),
+  competidores: z.array(z.object({
+    nombre: z.string(),
+    rating: z.number().optional(),
+    total_resenas: z.number().int().optional(),
+  })).max(5),
+}).strict()
+
+export const PresenciaAnalysisSchema = z.object({
+  consultado_at: z.string(),
+  nombre_negocio: z.string(),
+  ciudad: z.string(),
+  que_vende: z.string().optional(),
+  google: PresenciaGoogleSchema,
+  busqueda: PresenciaBusquedaSchema.optional(),
+  error: z.string().optional(),
+}).strict()
+
+export type PresenciaAnalysis = z.infer<typeof PresenciaAnalysisSchema>
+export type PresenciaGoogle = z.infer<typeof PresenciaGoogleSchema>
 
 export const BriefingSchema = z.object({
   resumen_rapido: z.string().min(1),
@@ -143,6 +211,11 @@ export const WizardStep1Schema = z.object({
   herramienta_otra: z.string().trim().min(1).optional(),
   url_sitio: z.string().url().optional(),
   website_analysis: WebsiteAnalysisSchema.optional(),
+  // Presencia exterior (opcional): cómo lo encuentra un cliente nuevo
+  nombre_negocio: z.string().trim().min(1).max(120).optional(),
+  ciudad: z.string().trim().min(1).max(80).optional(),
+  que_vende: z.string().trim().min(1).max(120).optional(),
+  presencia: PresenciaAnalysisSchema.optional(),
 }).superRefine((data, context) => {
   if (data.industria === "otra" && !data.industria_otra) {
     context.addIssue({ code: z.ZodIssueCode.custom, path: ["industria_otra"], message: "Especifica la industria" })

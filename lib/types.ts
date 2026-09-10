@@ -49,8 +49,8 @@ export type CurrentTool =
 // Wizard Data (form state)
 // ============================
 
-import type { NormalizedAnswer, WebsiteAnalysis } from "@/lib/ai/contracts"
-export type { NormalizedAnswer, WebsiteAnalysis } from "@/lib/ai/contracts"
+import type { NormalizedAnswer, WebsiteAnalysis, PresenciaAnalysis } from "@/lib/ai/contracts"
+export type { NormalizedAnswer, WebsiteAnalysis, PresenciaAnalysis } from "@/lib/ai/contracts"
 
 export interface WizardStep1Data {
   nombre: string
@@ -63,6 +63,11 @@ export interface WizardStep1Data {
   herramienta_otra?: string
   url_sitio?: string 
   website_analysis?: WebsiteAnalysis 
+  // Presencia exterior (opcional): cómo lo encuentra un cliente nuevo
+  nombre_negocio?: string
+  ciudad?: string
+  que_vende?: string
+  presencia?: PresenciaAnalysis
 }
 
 export interface WizardStep2Data {

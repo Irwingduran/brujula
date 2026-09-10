@@ -5,7 +5,7 @@ import { isIP } from "node:net"
 import OpenAI from "openai"
 import { LLM_MODEL_LIGHT, completionParams } from "@/lib/ai/llm"
 import { NextResponse } from "next/server"
-import { WebsiteAnalysisSchema } from "@/lib/ai/contracts"
+import { WebsiteAnalysisSchema, type WebsiteSignals } from "@/lib/ai/contracts"
 
 export const runtime = "nodejs"
 
@@ -39,10 +39,14 @@ export async function POST(request: Request) {
 
     const validatedUrl = await validatePublicUrl(rawUrl)
     normalizedUrl = validatedUrl.url.toString()
-    const htmlContent = await fetchWebsiteContent(validatedUrl)
+    const { html, finalUrl } = await fetchWebsiteContent(validatedUrl)
+    // Señales deterministas (no dependen del LLM): se calculan sobre el HTML
+    // crudo antes de limpiarlo, porque viven en <head>, hrefs y scripts.
+    const senales = extractSignals(html, finalUrl)
+    const htmlContent = cleanHtml(html)
 
     if (!process.env.OPENAI_API_KEY) {
-      return NextResponse.json(getFallbackAnalysis(normalizedUrl, "Análisis no disponible"))
+      return NextResponse.json({ ...getFallbackAnalysis(normalizedUrl, "Análisis no disponible"), senales })
     }
 
     const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
@@ -74,7 +78,7 @@ export async function POST(request: Request) {
     const text = completion.choices[0]?.message?.content
     if (!text) throw new Error("Respuesta vacía")
 
-    const analysis = WebsiteAnalysisSchema.safeParse({ url: normalizedUrl, ...JSON.parse(text) })
+    const analysis = WebsiteAnalysisSchema.safeParse({ url: normalizedUrl, ...JSON.parse(text), senales })
     if (!analysis.success) throw new Error("Respuesta de análisis web inválida")
 
     return NextResponse.json(analysis.data)
@@ -159,7 +163,7 @@ function isPrivateAddress(address: string): boolean {
     || first >= 224
 }
 
-async function fetchWebsiteContent(initialUrl: ValidatedPublicUrl): Promise<string> {
+async function fetchWebsiteContent(initialUrl: ValidatedPublicUrl): Promise<{ html: string; finalUrl: URL }> {
   let current = initialUrl
 
   for (let redirectCount = 0; redirectCount <= MAX_REDIRECTS; redirectCount += 1) {
@@ -186,7 +190,7 @@ async function fetchWebsiteContent(initialUrl: ValidatedPublicUrl): Promise<stri
         throw new UrlSafetyError("La URL debe devolver una página HTML")
       }
 
-      return cleanHtml(await readLimitedBody(response))
+      return { html: await readLimitedBody(response), finalUrl: current.url }
     } finally {
       clearTimeout(timeout)
     }
@@ -246,6 +250,52 @@ function cleanHtml(html: string): string {
     .replace(/\s+/g, " ")
     .trim()
     .slice(0, 6000)
+}
+
+const SOCIAL_HOSTS: Record<string, string> = {
+  "facebook.com": "facebook",
+  "fb.com": "facebook",
+  "instagram.com": "instagram",
+  "tiktok.com": "tiktok",
+  "linkedin.com": "linkedin",
+  "youtube.com": "youtube",
+  "x.com": "x",
+  "twitter.com": "x",
+}
+
+function extractSignals(html: string, finalUrl: URL): WebsiteSignals {
+  const head = html.slice(0, 200_000)
+  const hrefs = Array.from(head.matchAll(/href\s*=\s*["']([^"']+)["']/gi), (m) => m[1].toLowerCase())
+
+  const whatsapp = hrefs.some((h) => /wa\.me|api\.whatsapp\.com|whatsapp:\/\//.test(h))
+  const tel = hrefs.some((h) => h.startsWith("tel:"))
+  const mailto = hrefs.some((h) => h.startsWith("mailto:"))
+  const form = /<form[\s>]/i.test(head)
+
+  const redes = new Set<string>()
+  for (const h of hrefs) {
+    for (const [host, name] of Object.entries(SOCIAL_HOSTS)) {
+      if (h.includes(`${host}/`)) redes.add(name)
+    }
+  }
+
+  // Año visible: el más reciente que aparezca junto a ©/copyright o "derechos".
+  let anio: number | null = null
+  const text = head.replace(/<script[^>]*>[\s\S]*?<\/script>/gi, "").replace(/<[^>]+>/g, " ")
+  for (const m of text.matchAll(/(?:©|&copy;|copyright|derechos reservados)[^0-9]{0,40}((?:19|20)\d{2})|((?:19|20)\d{2})[^0-9]{0,40}(?:©|&copy;|derechos reservados)/gi)) {
+    const year = Number(m[1] ?? m[2])
+    if (year && (anio === null || year > anio)) anio = year
+  }
+
+  return {
+    https: finalUrl.protocol === "https:",
+    viewport_movil: /<meta[^>]+name\s*=\s*["']viewport["']/i.test(head),
+    contacto_inmediato: whatsapp || tel || mailto || form,
+    whatsapp,
+    mide: /gtag\(|googletagmanager\.com|google-analytics\.com|fbq\(|connect\.facebook\.net|clarity\.ms|hotjar/i.test(head),
+    anio_visible: anio,
+    redes_enlazadas: Array.from(redes),
+  }
 }
 
 function getFallbackAnalysis(url: string, error: string) {

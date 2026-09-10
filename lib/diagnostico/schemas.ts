@@ -1,5 +1,5 @@
 import { z } from "zod"
-import { WebsiteAnalysisSchema } from "@/lib/ai/contracts"
+import { PresenciaAnalysisSchema, WebsiteAnalysisSchema } from "@/lib/ai/contracts"
 
 export const ClasificacionSchema = z.object({
   segmento: z.string(),
@@ -25,6 +25,39 @@ export const WebsiteContextSchema = z.object({
   status: z.enum(["not_provided", "analyzed", "unavailable"]),
   message: z.string().min(1),
 })
+
+/**
+ * Presencia exterior ya evaluada (lib/presencia/veredicto.ts): cómo se ve el
+ * negocio para un cliente nuevo que lo busca en Google y entra a su sitio.
+ * Se guarda calculada dentro de diagnostico_v2 para que el resultado público
+ * y el correo no dependan de volver a consultar Places.
+ */
+export const PresenciaResumenSchema = z.object({
+  key: z.enum(["invisible", "dificil", "pero", "bien", "sin_datos"]),
+  titulo: z.string().min(1),
+  frase: z.string(),
+  no: z.string(),
+  ejes: z.object({
+    enc: z.number().int().min(0).max(100).nullable(),
+    web: z.number().int().min(0).max(100).nullable(),
+    vivo: z.number().int().min(0).max(100).nullable(),
+  }),
+  hallazgos: z.array(z.object({
+    id: z.string().min(1),
+    eje: z.enum(["enc", "web", "vivo", "coh"]),
+    texto: z.string().min(1),
+    tono: z.enum(["bad", "mid", "good"]),
+  })),
+  sintomaIds: z.array(z.string()),
+  alerta: z.boolean(),
+  verificados: z.number().int(),
+  nombre_negocio: z.string().optional(),
+  ciudad: z.string().optional(),
+  maps_url: z.string().optional(),
+  consultado_at: z.string().optional(),
+})
+
+export type PresenciaResumen = z.infer<typeof PresenciaResumenSchema>
 
 export const SintomaSchema = z.object({
   sintomaId: z.string().min(1),
@@ -154,6 +187,7 @@ export type RedaccionResult = z.infer<typeof RedaccionSchema>
 export const DiagnosticoFinalSchema = z.object({
   clasificacion: ClasificacionSchema,
   websiteContext: WebsiteContextSchema,
+  presencia: PresenciaResumenSchema.optional(),
   evidence: z.array(PublicEvidenceSchema),
   sintomas: SintomasOutputSchema,
   findings: z.array(DiagnosticFindingSchema).min(1).max(3),
@@ -187,6 +221,10 @@ export const FormularioCamposSchema = z.object({
   })).optional(),
   url_sitio: z.string().url().optional(),
   website_analysis: WebsiteAnalysisSchema.optional(),
+  nombre_negocio: z.string().optional(),
+  ciudad: z.string().optional(),
+  que_vende: z.string().optional(),
+  presencia: PresenciaAnalysisSchema.optional(),
 })
 
 export type FormularioCampos = z.infer<typeof FormularioCamposSchema>

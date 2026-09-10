@@ -4,6 +4,7 @@ import {
   ClasificacionSchema,
   ConfidenceSchema,
   DiagnosticFindingSchema,
+  PresenciaResumenSchema,
   PublicEvidenceSchema,
   PublicRecommendationSchema,
   RedaccionSchema,
@@ -26,6 +27,7 @@ import {
 export const DiagnosticoDisplaySchema = z.object({
   clasificacion: ClasificacionSchema,
   websiteContext: WebsiteContextSchema.optional(),
+  presencia: PresenciaResumenSchema.optional(),
   evidence: z.array(PublicEvidenceSchema).default([]),
   sintomas: z.array(
     SintomaSchema.extend({

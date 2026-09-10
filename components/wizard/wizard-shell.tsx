@@ -162,6 +162,10 @@ export function WizardShell() {
         ],
         url_sitio: updatedData.step1!.url_sitio,
         website_analysis: updatedData.step1!.website_analysis,
+        nombre_negocio: updatedData.step1!.nombre_negocio,
+        ciudad: updatedData.step1!.ciudad,
+        que_vende: updatedData.step1!.que_vende,
+        presencia: updatedData.step1!.presencia,
       }
 
       try {
@@ -198,6 +202,7 @@ export function WizardShell() {
                   setV2Diagnosis({
                     clasificacion: event.clasificacion,
                     websiteContext: event.websiteContext,
+                    presencia: event.presencia,
                     evidence: event.evidence ?? [],
                     sintomas: event.sintomas,
                     findings: event.findings ?? [],

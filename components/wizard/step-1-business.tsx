@@ -1,10 +1,10 @@
 "use client"
 
 import { INDUSTRIES, COMPANY_SIZES, PAIN_POINTS, CURRENT_TOOLS, INDUSTRY_PAIN_SUGGESTIONS, INDUSTRY_PAIN_HINTS, INDUSTRY_PAIN_OVERRIDES } from "@/lib/constants"
-import type { WizardStep1Data, PainPoint, CompanySize, CurrentTool, WebsiteAnalysis } from "@/lib/types" // ✅ Agregado WebsiteAnalysis
+import type { WizardStep1Data, PainPoint, CompanySize, CurrentTool, WebsiteAnalysis, PresenciaAnalysis } from "@/lib/types"
 import { useState, useEffect, useRef, useCallback } from "react"
 import { motion } from "framer-motion"
-import { Check, CaretDown, Buildings, UsersThree, Warning, Wrench, ArrowRight, SpinnerGap, Sparkle, CheckCircle, Globe, User } from "@phosphor-icons/react"
+import { Check, CaretDown, Buildings, UsersThree, Warning, Wrench, ArrowRight, SpinnerGap, Sparkle, CheckCircle, Globe, User, MapPin } from "@phosphor-icons/react"
 import { cn } from "@/lib/utils"
 
 interface Step1Props {
@@ -29,6 +29,9 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 }
 
+const presenciaKey = (negocio?: string, ciudad?: string, vende?: string) =>
+  [negocio ?? "", ciudad ?? "", vende ?? ""].map((v) => v.trim().toLowerCase()).join("|")
+
 export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Props) {
   const [nombre, setNombre] = useState(data?.nombre ?? "")
   const nombreSessionCreated = useRef(Boolean(data?.nombre))
@@ -47,6 +50,13 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
   const [submitting, setSubmitting] = useState(false)
   const websiteAnalysisRef = useRef<WebsiteAnalysis | null>(data?.website_analysis ?? null)
   const lastAnalyzedUrl = useRef(data?.url_sitio ?? "")
+
+  // Presencia exterior: cómo lo encuentra un cliente nuevo (opcional, recomendado)
+  const [nombreNegocio, setNombreNegocio] = useState(data?.nombre_negocio ?? "")
+  const [ciudad, setCiudad] = useState(data?.ciudad ?? "")
+  const [queVende, setQueVende] = useState(data?.que_vende ?? "")
+  const presenciaRef = useRef<PresenciaAnalysis | null>(data?.presencia ?? null)
+  const lastPresenciaKey = useRef(data?.presencia ? presenciaKey(data.nombre_negocio, data.ciudad, data.que_vende) : "")
 
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -174,6 +184,10 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
     if (urlSitio.trim() && !isValidUrl(urlSitio)) {
       e.urlSitio = "Ingresa un dominio válido (ej: tunegocio.com)"
     }
+    // Presencia: si llena uno, necesita los dos para poder buscarlo
+    if (Boolean(nombreNegocio.trim()) !== Boolean(ciudad.trim())) {
+      e.presencia = "Para buscarte en Google necesitamos el nombre del negocio y la ciudad"
+    }
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -199,16 +213,49 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
     }
   }, [])
 
+  // Busca el negocio en Google como lo haría un cliente nuevo. Nunca bloquea:
+  // si falla, el diagnóstico sigue sin la capa de presencia exterior.
+  const analyzePresencia = useCallback(async (negocio: string, city: string, vende: string): Promise<void> => {
+    try {
+      const res = await fetch("/api/presencia/analyze", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ nombre_negocio: negocio, ciudad: city, que_vende: vende || undefined }),
+      })
+      if (!res.ok) return
+      const data = await res.json()
+      if (data && typeof data === "object" && data.google) presenciaRef.current = data as PresenciaAnalysis
+    } catch {
+      // silencioso: es una capa opcional
+    }
+  }, [])
+
   async function handleSubmit() {
     if (!validate()) return
     setSubmitting(true)
+
+    const tasks: Promise<void>[] = []
 
     // Auto-analyze website if URL provided and not yet analyzed (or URL changed)
     const normalizedUrl = normalizeWebsiteUrl(urlSitio)
     if (normalizedUrl && isValidUrl(normalizedUrl) && normalizedUrl !== lastAnalyzedUrl.current) {
       lastAnalyzedUrl.current = normalizedUrl
-      await analyzeWebsite(normalizedUrl)
+      tasks.push(analyzeWebsite(normalizedUrl))
     }
+
+    const negocio = nombreNegocio.trim()
+    const city = ciudad.trim()
+    const vende = queVende.trim()
+    const key = presenciaKey(negocio, city, vende)
+    if (negocio && city && key !== lastPresenciaKey.current) {
+      lastPresenciaKey.current = key
+      presenciaRef.current = null
+      tasks.push(analyzePresencia(negocio, city, vende))
+    } else if (!negocio || !city) {
+      presenciaRef.current = null
+    }
+
+    await Promise.all(tasks)
 
     onComplete({
       nombre: nombre.trim(),
@@ -221,6 +268,10 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
       herramienta_otra: herramientas.includes("otro") ? herramientaOtra : undefined,
       url_sitio: normalizedUrl || undefined,
       website_analysis: websiteAnalysisRef.current ?? undefined,
+      nombre_negocio: negocio || undefined,
+      ciudad: city || undefined,
+      que_vende: vende || undefined,
+      presencia: presenciaRef.current ?? undefined,
     })
   }
 
@@ -439,6 +490,64 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
         {errors.dolorOtro && <p className="mt-2 text-sm text-destructive font-medium">{errors.dolorOtro}</p>}
         {errors.dolores && <p className="mt-2 text-sm text-destructive font-medium">{errors.dolores}</p>}
       </motion.fieldset>
+
+      {/* Presencia exterior: se busca en Google como lo haría un cliente nuevo */}
+      <motion.div variants={itemVariants} className="glass-card rounded-2xl p-6">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <MapPin className="h-5 w-5" />
+          </div>
+          <div>
+            <h3 className="text-base font-semibold text-foreground">
+              ¿Cómo te encuentra un cliente nuevo? (recomendado)
+            </h3>
+            <p className="text-sm text-muted-foreground">
+              Te buscamos en Google como lo haría alguien que no te conoce y te decimos qué ve.
+            </p>
+          </div>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="nombre_negocio" className="mb-1.5 block text-sm font-medium text-foreground">Nombre del negocio</label>
+            <input
+              id="nombre_negocio"
+              type="text"
+              value={nombreNegocio}
+              onChange={(e) => setNombreNegocio(e.target.value)}
+              placeholder="Ej: Taller Hernández"
+              maxLength={120}
+              className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            />
+          </div>
+          <div>
+            <label htmlFor="ciudad" className="mb-1.5 block text-sm font-medium text-foreground">Ciudad</label>
+            <input
+              id="ciudad"
+              type="text"
+              value={ciudad}
+              onChange={(e) => setCiudad(e.target.value)}
+              placeholder="Ej: Monterrey"
+              maxLength={80}
+              className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            />
+          </div>
+          <div className="sm:col-span-2">
+            <label htmlFor="que_vende" className="mb-1.5 block text-sm font-medium text-foreground">
+              ¿Qué buscaría en Google alguien que necesita lo que vendes?
+            </label>
+            <input
+              id="que_vende"
+              type="text"
+              value={queVende}
+              onChange={(e) => setQueVende(e.target.value)}
+              placeholder="Ej: uniformes industriales, taller mecánico, despacho contable"
+              maxLength={120}
+              className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            />
+          </div>
+        </div>
+        {errors.presencia && <p className="mt-2 text-sm text-destructive font-medium">{errors.presencia}</p>}
+      </motion.div>
 
       {/* Website */}
       <motion.div variants={itemVariants} className="glass-card rounded-2xl p-6">

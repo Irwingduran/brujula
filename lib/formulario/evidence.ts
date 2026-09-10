@@ -1,5 +1,6 @@
 import type { EvidenceItem } from "@/lib/ai/contracts"
 import type { WizardData } from "@/lib/types"
+import { buildPresenciaEvidence } from "@/lib/presencia/evidence"
 
 function declaredEvidence(
   id: string,
@@ -84,10 +85,16 @@ export function buildWizardEvidence(data: WizardData, collectedAt = new Date().t
     })
   }
 
+  evidence.push(...buildPresenciaEvidence(step1.presencia, website, collectedAt))
+
   return evidence
 }
 
 export function buildExternalContextSnapshot(data: WizardData) {
   const website = data.step1?.website_analysis
-  return website && !website.error ? { website } : {}
+  const presencia = data.step1?.presencia
+  return {
+    ...(website && !website.error ? { website } : {}),
+    ...(presencia ? { presencia } : {}),
+  }
 }

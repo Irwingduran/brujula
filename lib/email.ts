@@ -126,11 +126,25 @@ export async function sendDiagnosticoEmail(lead: LeadEmailData): Promise<Diagnos
   const capacidadHtml = capacidad
     ? `<p style="margin: 0 0 20px; color: #475569;"><strong>Siguiente capacidad a desarrollar:</strong> ${escapeHtml(capacidad.name)}.</p>`
     : ""
+  // Presencia exterior: el veredicto y hasta 3 cosas que fallan, tal como en
+  // la tarjeta de la expo. Es lo primero porque es lo más concreto.
+  const presencia = lead.diagnostico.presencia
+  const presenciaMalos = presencia?.hallazgos.filter((h) => h.tono !== "good").slice(0, 3) ?? []
+  const presenciaHtml = presencia && presencia.key !== "sin_datos"
+    ? `
+      <div style="background: #FFF7ED; border-left: 4px solid #F59E0B; border-radius: 8px; padding: 20px; margin: 24px 0;">
+        <p style="margin: 0 0 4px; font-size: 12px; font-weight: bold; color: #B45309; text-transform: uppercase; letter-spacing: .04em;">Cómo te ve un cliente nuevo</p>
+        <p style="margin: 0; font-size: 18px; font-weight: bold; color: #1E293B;">${escapeHtml(presencia.titulo)}</p>
+        <p style="margin: 8px 0 0; color: #475569; line-height: 1.5;">${escapeHtml(presencia.frase)}</p>
+        ${presenciaMalos.length ? `<ul style="margin: 12px 0 0; padding-left: 20px; color: #334155; line-height: 1.5;">${presenciaMalos.map((h) => `<li>${escapeHtml(h.texto)}</li>`).join("")}</ul>` : ""}
+      </div>`
+    : ""
 
   const htmlContent = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #334155;">
       <h2 style="color: #1E40AF;">Hola ${nombre},</h2>
       <p>Tu diagnóstico personalizado ya está listo.</p>
+      ${presenciaHtml}
       <p style="color: #475569; line-height: 1.6;">${resumen}</p>
       ${hallazgoHtml}
       ${capacidadHtml}

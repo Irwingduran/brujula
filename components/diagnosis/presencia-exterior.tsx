@@ -1,0 +1,121 @@
+"use client"
+
+import { Binoculars, XCircle, WarningCircle, CheckCircle, MapPin } from "@phosphor-icons/react"
+import type { PresenciaResumen } from "@/lib/diagnostico/schemas"
+import { EJE_LABEL } from "@/lib/presencia/veredicto"
+import { cn } from "@/lib/utils"
+
+const TONO = {
+  bad: { Icon: XCircle, className: "text-rose-500" },
+  mid: { Icon: WarningCircle, className: "text-amber-500" },
+  good: { Icon: CheckCircle, className: "text-emerald-500" },
+} as const
+
+const BORDE: Record<PresenciaResumen["key"], string> = {
+  invisible: "border-l-rose-500",
+  dificil: "border-l-amber-500",
+  pero: "border-l-amber-500",
+  bien: "border-l-emerald-500",
+  sin_datos: "border-l-border",
+}
+
+function barColor(pct: number) {
+  if (pct < 40) return "bg-rose-500"
+  if (pct < 70) return "bg-amber-500"
+  return "bg-emerald-500"
+}
+
+/**
+ * "Cómo te ve un cliente nuevo": la misma lectura que Brújula hizo a mano en
+ * la expo (visita.html), ahora calculada desde Google Maps y el sitio.
+ */
+export function PresenciaExterior({ presencia }: { presencia: PresenciaResumen }) {
+  if (presencia.key === "sin_datos") return null
+  const malos = presencia.hallazgos.filter((h) => h.tono !== "good")
+  // Lo que está bien se muestra, pero acotado: el valor está en lo que falla.
+  const buenos = presencia.hallazgos.filter((h) => h.tono === "good").slice(0, 6)
+
+  return (
+    <div className={cn("glass-card rounded-2xl overflow-hidden border-l-4", BORDE[presencia.key])}>
+      <div className="p-6 sm:p-8">
+        <div className="flex items-center gap-2 mb-4">
+          <Binoculars className="h-5 w-5 text-primary" />
+          <span className="text-xs font-bold text-primary uppercase tracking-wider">
+            Cómo te ve un cliente nuevo
+          </span>
+        </div>
+
+        <h3 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">{presencia.titulo}</h3>
+        <p className="mt-2 text-sm sm:text-base text-foreground/90 leading-relaxed">{presencia.frase}</p>
+        {(presencia.nombre_negocio || presencia.ciudad) && (
+          <p className="mt-2 flex items-center gap-1.5 text-xs text-muted-foreground">
+            <MapPin className="h-3.5 w-3.5" />
+            Buscamos «{presencia.nombre_negocio}» en {presencia.ciudad} como lo haría alguien que no te conoce.
+            {presencia.maps_url && (
+              <>
+                {" "}
+                <a href={presencia.maps_url} target="_blank" rel="noopener noreferrer" className="underline hover:text-primary">
+                  Ver ficha
+                </a>
+              </>
+            )}
+          </p>
+        )}
+
+        {/* Ejes */}
+        <div className="mt-5 grid gap-3 sm:grid-cols-3">
+          {(Object.keys(EJE_LABEL) as (keyof typeof EJE_LABEL)[]).map((k) => {
+            const pct = presencia.ejes[k]
+            return (
+              <div key={k} className="rounded-xl border border-border bg-white/60 px-4 py-3">
+                <div className="flex items-baseline justify-between">
+                  <span className="text-sm font-semibold text-foreground">{EJE_LABEL[k]}</span>
+                  <span className="text-sm font-bold text-foreground">{pct === null ? "—" : `${pct}%`}</span>
+                </div>
+                <div className="mt-2 h-2 w-full overflow-hidden rounded-full bg-muted">
+                  {pct !== null && <div className={cn("h-full rounded-full", barColor(pct))} style={{ width: `${Math.max(4, pct)}%` }} />}
+                </div>
+                {pct === null && <p className="mt-1 text-[11px] text-muted-foreground">Sin datos para verificar</p>}
+              </div>
+            )
+          })}
+        </div>
+
+        {/* Hallazgos */}
+        {malos.length > 0 && (
+          <ul className="mt-5 space-y-2.5">
+            {malos.map((h) => {
+              const { Icon, className } = TONO[h.tono]
+              return (
+                <li key={h.id} className="flex items-start gap-2.5">
+                  <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", className)} weight="fill" />
+                  <p className="text-sm sm:text-base text-foreground leading-relaxed">{h.texto}</p>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+        {buenos.length > 0 && (
+          <ul className={cn("space-y-2", malos.length ? "mt-3" : "mt-5")}>
+            {buenos.map((h) => {
+              const { Icon, className } = TONO[h.tono]
+              return (
+                <li key={h.id} className="flex items-start gap-2.5">
+                  <Icon className={cn("mt-0.5 h-5 w-5 shrink-0", className)} weight="fill" />
+                  <p className="text-sm text-muted-foreground leading-relaxed">{h.texto}</p>
+                </li>
+              )
+            })}
+          </ul>
+        )}
+
+        {presencia.no && (
+          <div className="mt-5 rounded-xl border border-dashed border-border bg-muted/30 px-4 py-3">
+            <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Todavía no</p>
+            <p className="mt-1 text-sm text-foreground leading-relaxed">{presencia.no}</p>
+          </div>
+        )}
+      </div>
+    </div>
+  )
+}

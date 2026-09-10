@@ -1,6 +1,6 @@
 import OpenAI from "openai"
 import type { EvidenceItem } from "@/lib/ai/contracts"
-import type { FormularioCampos, ClasificacionResult, SintomaResult, DiagnosticFinding, FindingDraft, AccionResult, RedaccionResult, DiagnosticoResult } from "./schemas"
+import type { FormularioCampos, ClasificacionResult, SintomaResult, DiagnosticFinding, FindingDraft, AccionResult, RedaccionResult, DiagnosticoResult, PresenciaResumen } from "./schemas"
 import { SintomasOutputSchema, FindingsDraftOutputSchema, DiagnosticFindingSchema, AccionesOutputSchema, RedaccionSchema } from "./schemas"
 import { clasificarNegocio } from "./classifier"
 import { validarCoherencia, validarGenericity } from "./guardrails"
@@ -10,6 +10,7 @@ import { getKnowledgePack, getPromptGuidance } from "./knowledge"
 import { buildDiagnosticEvidence, formatEvidenceValue, getPublicEvidenceLabel } from "./evidence"
 import { deriveDiagnosticRoute } from "./capabilities-catalog"
 import { LLM_MODEL as MODEL, completionParams } from "@/lib/ai/llm"
+import { calcularVeredicto, resumirVeredicto } from "@/lib/presencia/veredicto"
 
 const MAX_RETRIES = Number(process.env.DIAGNOSTICO_MAX_RETRIES) || 2
 const TIMEOUT_MS = Number(process.env.DIAGNOSTICO_TIMEOUT_MS) || 15000
@@ -117,6 +118,12 @@ async function llamarLLMSintomas(
     .join("\n") || "- Sin respuestas específicas adicionales"
   const respuestasProfundas = campos.respuestas_ia?.map((respuesta) => `- ${respuesta}`).join("\n")
     || "- Sin respuestas profundas adicionales"
+  const presenciaResumen = buildPresenciaResumen(campos)
+  const presenciaBloque = presenciaResumen && presenciaResumen.key !== "sin_datos"
+    ? `LO QUE VIMOS DESDE FUERA (Google Maps y el sitio, verificado por sistema, no declarado por el negocio):
+${resumirVeredicto(presenciaResumen)}
+Los síntomas relacionados con esto deben citar los evidenceIds google.* / website.* correspondientes.`
+    : "PRESENCIA EXTERIOR: no se pudo verificar desde fuera"
   const analisisWeb = campos.website_analysis && !campos.website_analysis.error
     ? `SITIO WEB OBSERVADO (${campos.url_sitio ?? campos.website_analysis.url ?? "URL no disponible"}):\n- Descripción: ${campos.website_analysis.descripcion ?? "No disponible"}\n- Contenido: ${campos.website_analysis.resumen_contenido ?? "No disponible"}\n- Blog: ${campos.website_analysis.tiene_blog ? "Sí" : "No confirmado"}\n- E-commerce: ${campos.website_analysis.tiene_ecommerce ? "Sí" : "No confirmado"}\n- Formulario de contacto: ${campos.website_analysis.tiene_formulario_contacto ? "Sí" : "No confirmado"}\n- Oportunidades observadas: ${campos.website_analysis.oportunidades_mejora?.join(", ") || "No disponible"}`
     : "SITIO WEB: sin observaciones verificables"
@@ -145,6 +152,7 @@ ${respuestasBranch}
 RESPUESTAS PROFUNDAS DEL CUESTIONARIO:
 ${respuestasProfundas}
 ${analisisWeb}
+${presenciaBloque}
 EVIDENCIA DISPONIBLE (usa únicamente estos IDs):
 ${evidenceContext}
 SEGMENTO DETECTADO: ${clasificacion.segmento}
@@ -391,6 +399,22 @@ ${erroresPrevios.length ? `LA REDACCIÓN ANTERIOR FUE RECHAZADA. Corrige todos e
   throw new Error(`Redacción genérica o incompatible tras ${MAX_RETRIES} reintentos: ${genericity.errores.join("; ")}`)
 }
 
+function buildPresenciaResumen(campos: FormularioCampos): PresenciaResumen | undefined {
+  const veredicto = calcularVeredicto({
+    presencia: campos.presencia,
+    website: campos.website_analysis,
+    url_sitio: campos.url_sitio,
+  })
+  if (!veredicto) return undefined
+  return {
+    ...veredicto,
+    nombre_negocio: campos.presencia?.nombre_negocio ?? campos.nombre_negocio,
+    ciudad: campos.presencia?.ciudad ?? campos.ciudad,
+    maps_url: campos.presencia?.google.maps_url,
+    consultado_at: campos.presencia?.consultado_at,
+  }
+}
+
 function buildWebsiteContext(campos: FormularioCampos) {
   if (!campos.url_sitio) {
     return {
@@ -475,6 +499,7 @@ function generarFallback(campos: FormularioCampos, evidence: EvidenceItem[]): Di
   const fallback: DiagnosticoResult = {
     clasificacion,
     websiteContext: buildWebsiteContext(campos),
+    presencia: buildPresenciaResumen(campos),
     evidence: buildPublicEvidence(fallbackEvidence),
     sintomas: fallbackSintomas,
     findings: fallbackFindings,
@@ -551,7 +576,17 @@ export async function ejecutarPipelineDiagnostico(
     const duration = Date.now() - startTime
     console.log(`Pipeline completado en ${duration}ms`)
 
-    return { clasificacion, websiteContext: buildWebsiteContext(campos), evidence: buildPublicEvidence(evidence), sintomas, findings, ...route, acciones, redaccion }
+    return {
+      clasificacion,
+      websiteContext: buildWebsiteContext(campos),
+      presencia: buildPresenciaResumen(campos),
+      evidence: buildPublicEvidence(evidence),
+      sintomas,
+      findings,
+      ...route,
+      acciones,
+      redaccion,
+    }
   } catch (error) {
     console.error("Error en pipeline, usando fallback:", error)
     return generarFallback(campos, evidence)
