@@ -1,5 +1,7 @@
 import { BrevoClient, BrevoError, BrevoTimeoutError } from "@getbrevo/brevo"
 import type { DiagnosticoResult } from "@/lib/diagnostico/schemas"
+import type { DiagnosticoDisplay } from "@/lib/diagnostico/compat"
+import type { ExtendedDiagnosisResult } from "@/lib/diagnosis-extension/result"
 import { getPublicSymptomLabel } from "@/lib/diagnostico/symptoms-catalog"
 import { CUPONES } from "@/lib/origen"
 
@@ -167,6 +169,157 @@ export async function sendDiagnosticoEmail(lead: LeadEmailData): Promise<Diagnos
     to: [{ email: lead.email, name: lead.nombre }],
     htmlContent,
   })
+
+  return "sent"
+}
+
+interface DiagnosticoCompletoEmailData {
+  nombre: string
+  email: string
+  publicResultToken: string
+  diagnostico: DiagnosticoDisplay
+  extendido: ExtendedDiagnosisResult
+}
+
+const H2 = 'style="margin: 32px 0 12px; font-size: 18px; color: #1E40AF;"'
+const CARD = 'style="border: 1px solid #E2E8F0; border-radius: 8px; padding: 14px 16px; margin: 0 0 10px;"'
+const MUTED = 'style="margin: 6px 0 0; color: #475569; line-height: 1.5; font-size: 14px;"'
+
+/**
+ * Diagnóstico completo (base + extendido) para quien terminó el diagnóstico a
+ * fondo. A diferencia de `sendDiagnosticoEmail`, aquí va todo el contenido en
+ * el cuerpo: es el documento que el dueño quiere guardar o reenviar.
+ */
+export function renderDiagnosticoCompletoHtml(data: DiagnosticoCompletoEmailData): string {
+  const baseUrl = (process.env.NEXTAUTH_URL || "http://localhost:3000").replace(/\/$/, "")
+  const resultadoUrl = `${baseUrl}/resultado/${encodeURIComponent(data.publicResultToken)}`
+  const nombre = escapeHtml(firstName(data.nombre))
+  const { diagnostico, extendido } = data
+
+  const presencia = diagnostico.presencia
+  const presenciaHtml = presencia && presencia.key !== "sin_datos"
+    ? `
+      <div style="background: #FFF7ED; border-left: 4px solid #F59E0B; border-radius: 8px; padding: 20px; margin: 24px 0;">
+        <p style="margin: 0 0 4px; font-size: 12px; font-weight: bold; color: #B45309; text-transform: uppercase; letter-spacing: .04em;">Cómo te ve un cliente nuevo</p>
+        <p style="margin: 0; font-size: 18px; font-weight: bold; color: #1E293B;">${escapeHtml(presencia.titulo)}</p>
+        <p style="margin: 8px 0 0; color: #475569; line-height: 1.5;">${escapeHtml(presencia.frase)}</p>
+        ${presencia.hallazgos.length ? `<ul style="margin: 12px 0 0; padding-left: 20px; color: #334155; line-height: 1.5;">${presencia.hallazgos.map((h) => `<li>${h.tono === "good" ? "✅" : h.tono === "mid" ? "⚠️" : "❌"} ${escapeHtml(h.texto)}</li>`).join("")}</ul>` : ""}
+      </div>`
+    : ""
+
+  const hallazgosHtml = diagnostico.findings.map((f) => `
+      <div ${CARD}>
+        <p style="margin: 0; font-weight: bold; color: #1E293B;">${escapeHtml(f.title)}</p>
+        <p ${MUTED}>${escapeHtml(f.summary)}</p>
+        <p ${MUTED}><strong>Impacto:</strong> ${escapeHtml(f.businessImpact)}</p>
+      </div>`).join("")
+
+  const planHtml = diagnostico.redaccion.planDeAccion.map((p, i) => `
+      <div ${CARD}>
+        <p style="margin: 0; font-weight: bold; color: #1E293B;">${i + 1}. ${escapeHtml(p.paso)}</p>
+        <p ${MUTED}>${escapeHtml(p.descripcion)} <em>(${escapeHtml(p.urgencia)})</em></p>
+      </div>`).join("")
+
+  const capacidadesHtml = diagnostico.capabilities.map((c) => `
+      <div ${CARD}>
+        <p style="margin: 0; font-weight: bold; color: #1E293B;">${escapeHtml(c.name)}</p>
+        <p ${MUTED}>${escapeHtml(c.description)}</p>
+      </div>`).join("")
+
+  const prioridadesHtml = extendido.priorities.map((p) => `
+      <div style="background: #EFF6FF; border-radius: 8px; padding: 14px 16px; margin: 0 0 10px;">
+        <p style="margin: 0; font-size: 12px; font-weight: bold; color: #1E40AF;">Prioridad ${p.rank}</p>
+        <p style="margin: 4px 0 0; font-weight: bold; color: #1E293B;">${escapeHtml(p.title)}</p>
+        <p ${MUTED}>${escapeHtml(p.reason)}</p>
+      </div>`).join("")
+
+  const canalesHtml = extendido.priorityChannels.length
+    ? `<h2 ${H2}>Canales a ordenar y medir</h2>${extendido.priorityChannels.map((c) => `
+      <div ${CARD}>
+        <p style="margin: 0; font-weight: bold; color: #1E293B;">${escapeHtml(c.channel)}</p>
+        <p ${MUTED}>${escapeHtml(c.rationale)}</p>
+      </div>`).join("")}`
+    : ""
+
+  const metrica = extendido.baselineMetric
+  const metricaHtml = `
+      <div ${CARD}>
+        <p style="margin: 0; font-weight: bold; color: #1E293B;">${escapeHtml(metrica.name)}</p>
+        <p ${MUTED}>${metrica.baselineStatus === "por_medir" ? "Aún no hay línea base: comienza a registrarla." : "Dato declarado: conviértelo en un registro consistente."} ${escapeHtml(metrica.collectionCadence)}.</p>
+      </div>`
+
+  const accionesHtml = extendido.actions.map((a) => `
+      <div ${CARD}>
+        <p style="margin: 0; font-weight: bold; color: #1E293B;">${a.priority}. ${escapeHtml(a.title)}</p>
+        <p ${MUTED}>${escapeHtml(a.description)}</p>
+      </div>`).join("")
+
+  const dudasHtml = extendido.uncertainties.map((u) => `
+      <p style="margin: 0 0 10px; color: #334155; line-height: 1.5; font-size: 14px;">${escapeHtml(u.description)}<br /><strong>Próximo dato:</strong> ${escapeHtml(u.nextData)}</p>`).join("")
+
+  return `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #334155;">
+      <h2 style="color: #1E40AF;">Hola ${nombre},</h2>
+      <p>Aquí tienes tu diagnóstico completo: la lectura inicial y el diagnóstico a fondo, en un solo lugar para que lo guardes o lo compartas con tu equipo.</p>
+
+      <h2 ${H2}>1. Diagnóstico inicial</h2>
+      ${presenciaHtml}
+      <p style="color: #475569; line-height: 1.6;">${escapeHtml(diagnostico.redaccion.resumen)}</p>
+      <p style="color: #475569; line-height: 1.6; font-size: 14px;">${escapeHtml(diagnostico.redaccion.scoreTexto)}</p>
+      ${hallazgosHtml ? `<h3 style="margin: 20px 0 10px; font-size: 16px; color: #1E293B;">Hallazgos</h3>${hallazgosHtml}` : ""}
+      ${capacidadesHtml ? `<h3 style="margin: 20px 0 10px; font-size: 16px; color: #1E293B;">Capacidades a desarrollar</h3>${capacidadesHtml}` : ""}
+      <h3 style="margin: 20px 0 10px; font-size: 16px; color: #1E293B;">Plan de acción inicial</h3>
+      ${planHtml}
+
+      <h2 ${H2}>2. Diagnóstico a fondo</h2>
+      <p style="color: #475569; line-height: 1.6;">${escapeHtml(extendido.summary)}</p>
+      <h3 style="margin: 20px 0 10px; font-size: 16px; color: #1E293B;">Qué priorizar ahora</h3>
+      ${prioridadesHtml}
+      ${canalesHtml}
+      <h3 style="margin: 20px 0 10px; font-size: 16px; color: #1E293B;">Primera métrica</h3>
+      ${metricaHtml}
+      <h3 style="margin: 20px 0 10px; font-size: 16px; color: #1E293B;">Tus 3 siguientes acciones</h3>
+      ${accionesHtml}
+      <div style="background: #FFFBEB; border: 1px solid #FDE68A; border-radius: 8px; padding: 16px; margin: 20px 0;">
+        <p style="margin: 0 0 10px; font-weight: bold; color: #92400E;">Lo que aún conviene confirmar</p>
+        ${dudasHtml}
+      </div>
+      <p style="color: #94A3B8; font-size: 12px; line-height: 1.5;">${extendido.limitations.map(escapeHtml).join(" ")}</p>
+
+      <a href="${resultadoUrl}"
+         style="display: inline-block; background: #1E40AF; color: white; padding: 14px 28px;
+                border-radius: 8px; text-decoration: none; font-weight: bold; margin: 16px 0;">
+        Ver tu diagnóstico en línea →
+      </a>
+      <p style="color: #64748B; font-size: 14px; margin-top: 24px;">
+        Si quieres que revisemos juntos la prioridad principal y definamos el primer paso medible, responde este correo y agendamos 20 minutos.
+      </p>
+      <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 24px 0;" />
+      <p style="color: #94A3B8; font-size: 12px;">Brújula · Transformación digital para PYMEs mexicanas</p>
+    </div>
+  `
+}
+
+export async function sendDiagnosticoCompletoEmail(data: DiagnosticoCompletoEmailData): Promise<DiagnosticoEmailStatus> {
+  const client = getBrevoClient()
+  if (!client) {
+    console.warn("BREVO_API_KEY no configurada, saltando envío del diagnóstico completo")
+    return "not_configured"
+  }
+
+  const fromEmail = process.env.FROM_EMAIL || "hola@brujula.digital"
+  const fromName = process.env.FROM_NAME || "Brújula"
+
+  try {
+    await client.transactionalEmails.sendTransacEmail({
+      subject: `Tu diagnóstico completo, ${firstName(data.nombre)} — Brújula`,
+      sender: { email: fromEmail, name: fromName },
+      to: [{ email: data.email, name: data.nombre }],
+      htmlContent: renderDiagnosticoCompletoHtml(data),
+    })
+  } catch (error) {
+    throw toEmailSendError(error)
+  }
 
   return "sent"
 }

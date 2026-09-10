@@ -13,6 +13,7 @@ export const EXTENSION_EVENT_TYPES = [
   "extension_completed",
   "extension_call_requested",
   "extension_proposal_requested",
+  "extension_email_sent",
 ] as const
 
 export type ExtensionEventType = (typeof EXTENSION_EVENT_TYPES)[number]

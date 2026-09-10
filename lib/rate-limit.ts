@@ -41,6 +41,7 @@ const wizardSessionCreateLimiter = createLimiter("wizard-session-create", 5, "10
 const wizardSessionPatchLimiter = createLimiter("wizard-session-patch", 30, "10 m")
 const diagnosisExtensionCreateLimiter = createLimiter("diagnosis-extension-create", 5, "10 m")
 const diagnosisExtensionPatchLimiter = createLimiter("diagnosis-extension-patch", 30, "10 m")
+const diagnosisExtensionEmailLimiter = createLimiter("diagnosis-extension-email", 3, "1 h")
 const adminLoginLimiter = createLimiter("admin-login", 10, "1 m")
 
 async function limit(limiter: Ratelimit | null, identifier: string) {
@@ -71,4 +72,9 @@ export function limitDiagnosisExtensionCreate(ip: string) {
 /** Escritura de una respuesta del diagnóstico extendido. Identificador: sesión. */
 export function limitDiagnosisExtensionPatch(sessionId: string) {
   return limit(diagnosisExtensionPatchLimiter, sessionId)
+}
+
+/** Envío del diagnóstico completo por correo. Identificador: sesión. */
+export function limitDiagnosisExtensionEmail(sessionId: string) {
+  return limit(diagnosisExtensionEmailLimiter, sessionId)
 }

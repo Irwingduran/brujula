@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react"
 import { AnimatePresence, motion } from "framer-motion"
-import { ArrowLeft, ArrowRight, ChatCircle, Check, CircleNotch, Lightbulb, Sparkle, Target } from "@phosphor-icons/react"
+import { ArrowLeft, ArrowRight, ChatCircle, Check, CircleNotch, EnvelopeSimple, Lightbulb, Sparkle, Target } from "@phosphor-icons/react"
 import { cn } from "@/lib/utils"
 
 type Question = {
@@ -42,6 +42,69 @@ const questionVariants = {
   exit: { opacity: 0, x: -20 },
 }
 
+/**
+ * Envía por correo el diagnóstico completo (inicial + a fondo). El servidor
+ * ya sabe a quién: usa la misma cookie de la sesión de extensión.
+ */
+function EnviarPorCorreo() {
+  const [state, setState] = useState<"idle" | "sending" | "sent">("idle")
+  const [email, setEmail] = useState("")
+  const [error, setError] = useState("")
+
+  async function enviar() {
+    setState("sending")
+    setError("")
+    try {
+      const response = await fetch("/api/diagnosis-extension/email", { method: "POST" })
+      const data = await response.json()
+      if (!response.ok) throw new Error(data.error || "No pudimos enviar el correo.")
+      setEmail(data.email)
+      setState("sent")
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "No pudimos enviar el correo.")
+      setState("idle")
+    }
+  }
+
+  return (
+    <section className="glass-card rounded-2xl p-6">
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+        <div className="flex items-start gap-3">
+          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <EnvelopeSimple className="h-5 w-5" weight="fill" />
+          </div>
+          <div>
+            <h2 className="font-sans text-lg font-bold text-foreground">Recibe tu diagnóstico completo por correo</h2>
+            <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+              {state === "sent"
+                ? `Listo: lo enviamos a ${email}. Si no lo ves, revisa promociones o spam.`
+                : "El diagnóstico inicial y este análisis a fondo, en un solo correo para guardarlo o compartirlo con tu equipo."}
+            </p>
+            {error && <p className="mt-2 text-sm font-medium text-destructive" aria-live="polite">{error}</p>}
+          </div>
+        </div>
+        <motion.button
+          type="button"
+          onClick={enviar}
+          disabled={state !== "idle"}
+          whileHover={{ scale: state === "idle" ? 1.02 : 1 }}
+          whileTap={{ scale: state === "idle" ? 0.98 : 1 }}
+          className={cn(
+            "flex shrink-0 items-center justify-center gap-2 rounded-xl px-6 py-3.5 text-base font-semibold transition-all",
+            state === "sent"
+              ? "border-2 border-accent bg-accent/10 text-foreground"
+              : "bg-primary text-primary-foreground shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30 disabled:cursor-not-allowed disabled:opacity-60",
+          )}
+        >
+          {state === "sending" && <CircleNotch className="h-5 w-5 animate-spin" />}
+          {state === "sent" && <Check className="h-5 w-5" weight="bold" />}
+          {state === "idle" ? "Enviar a mi correo" : state === "sending" ? "Enviando…" : "Enviado"}
+        </motion.button>
+      </div>
+    </section>
+  )
+}
+
 function ExtendedResult({ result }: { result: Result }) {
   return (
     <motion.section
@@ -65,6 +128,8 @@ function ExtendedResult({ result }: { result: Result }) {
           </p>
         )}
       </div>
+
+      <EnviarPorCorreo />
 
       <section className="glass-card rounded-2xl p-6">
         <div className="flex items-center gap-3">
