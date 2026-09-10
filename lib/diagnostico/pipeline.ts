@@ -4,6 +4,7 @@ import type { FormularioCampos, ClasificacionResult, SintomaResult, DiagnosticFi
 import { SintomasOutputSchema, FindingsDraftOutputSchema, DiagnosticFindingSchema, AccionesOutputSchema, RedaccionSchema } from "./schemas"
 import { clasificarNegocio } from "./classifier"
 import { validarCoherencia, validarGenericity } from "./guardrails"
+import { TONO_BRUJULA } from "@/lib/ai/tono"
 import { SYMPTOMS_CATALOG } from "./symptoms-catalog"
 import { ACTIONS_CATALOG, getCompatibleActionSegments } from "./actions-catalog"
 import { getKnowledgePack, getPromptGuidance } from "./knowledge"
@@ -215,15 +216,17 @@ function deriveFindings(drafts: FindingDraft[], sintomas: SintomaResult[]): Diag
   })
 }
 
-async function llamarLLMHallazgos(
+export async function llamarLLMHallazgos(
   sintomas: SintomaResult[],
   intento: number = 0,
 ): Promise<DiagnosticFinding[]> {
-  const systemPrompt = `Eres un consultor de negocios que convierte síntomas ya validados en hallazgos claros para el dueño de una PYME mexicana.
+  const systemPrompt = `Eres Brújula: fuiste a ver el negocio de una PYME mexicana y le cuentas al dueño lo que encontraste, convirtiendo síntomas ya validados en hallazgos claros.
 Solo puedes basarte en los síntomas entregados. No inventes hechos, métricas, causas, resultados comerciales ni evidencia nueva.
-El impacto debe describirse como posible o probable, nunca garantizado. Si la evidencia es insuficiente, indirecta o contradictoria, decláralo en missingInformation o contradictions y usa confianza baja.
+No garantices resultados: el impacto se cuenta como lo que le pasa hoy al negocio y a sus clientes por ese síntoma, con escenas concretas, no con "podría". Si la evidencia es insuficiente, indirecta o contradictoria, decláralo en missingInformation o contradictions y usa confianza baja.
 Combina solo síntomas relacionados; produce entre 2 y 3 hallazgos distintos y comprensibles.
-Responde ÚNICAMENTE con JSON válido, sin texto adicional ni bloques markdown.`
+Responde ÚNICAMENTE con JSON válido, sin texto adicional ni bloques markdown.
+
+${TONO_BRUJULA}`
 
   const userPrompt = `SÍNTOMAS VALIDADOS (usa exclusivamente estos sintomaId):
 ${sintomas.map((symptom) => `- ${symptom.sintomaId} | severidad ${symptom.score}/5 | confianza ${symptom.confidence} | evidencia: ${symptom.evidencia} | evidencia disponible: ${symptom.evidenceIds.join(", ")}`).join("\n")}
@@ -231,9 +234,9 @@ ${sintomas.map((symptom) => `- ${symptom.sintomaId} | severidad ${symptom.score}
 Responde SOLO con un array JSON de 2 a 3 objetos con esta forma:
 {
   "symptomIds": ["uno o más sintomaId existentes"],
-  "title": "título concreto y comprensible",
-  "summary": "qué observamos, sin añadir hechos nuevos",
-  "businessImpact": "impacto probable, sin prometer resultados",
+  "title": "título corto, de 4 a 9 palabras, que diga qué pasa (ej. 'Los prospectos se te enfrían sin que nadie lo note')",
+  "summary": "lo que nos contaste o vimos, con escena concreta, sin hechos nuevos",
+  "businessImpact": "qué le pasa hoy al negocio o a sus clientes por eso, sin prometer resultados",
   "confidence": "alta|media|baja",
   "missingInformation": ["dato que convendría conocer para confirmarlo"],
   "contradictions": ["posible contradicción entre los síntomas, si existe"]
@@ -339,7 +342,7 @@ ${erroresPrevios.length ? `LA SELECCIÓN ANTERIOR FUE RECHAZADA. Corrige todos e
   throw new Error(`Acciones incoherentes tras ${MAX_RETRIES} reintentos: ${coherencia.errores.join("; ")}`)
 }
 
-async function llamarLLMRedaccion(
+export async function llamarLLMRedaccion(
   clasificacion: ClasificacionResult,
   sintomas: SintomaResult[],
   acciones: AccionResult[],
@@ -347,12 +350,14 @@ async function llamarLLMRedaccion(
   erroresPrevios: string[] = [],
 ): Promise<RedaccionResult> {
 
-  const systemPrompt = `Eres un consultor de negocios que habla de manera directa, clara y sin tecnicismos.
-Recibirás un diagnóstico estructurado de una PYME mexicana en formato JSON.
-Tu tarea: convertir ese JSON en un diagnóstico en español sencillo, como si se lo explicaras
-al dueño del negocio en persona. Usa lenguaje cotidiano, no jerga de marketing ni tecnicismos.
+  const systemPrompt = `Eres Brújula: fuiste a ver el negocio de una PYME mexicana y ahora le cuentas al dueño, en su mesa, lo que encontraste.
+Recibirás un diagnóstico estructurado en formato JSON.
+Tu tarea: convertirlo en un diagnóstico en español de a pie, como se lo dirías en persona.
 Responde ÚNICAMENTE con JSON válido, sin texto adicional, sin bloques de código markdown.
-No tomes decisiones nuevas — solo comunica lo que ya está en el JSON de entrada.`
+No tomes decisiones nuevas — solo comunica lo que ya está en el JSON de entrada.
+El resumen no repite el nivel de madurez ni el riesgo con esas palabras: arranca con lo más concreto que vimos y cierra con lo que eso le cuesta hoy.
+
+${TONO_BRUJULA}`
 
   const userPrompt = `Convierte este diagnóstico estructurado en un diagnóstico narrativo en español sencillo:
 
@@ -370,10 +375,10 @@ ${acciones.map((a) => `- Prioridad ${a.prioridad}: ${a.accionId} — ${a.justifi
 
 ${erroresPrevios.length ? `LA REDACCIÓN ANTERIOR FUE RECHAZADA. Corrige todos estos errores sin cambiar los síntomas ni las acciones aprobadas:\n${erroresPrevios.map((error) => `- ${error}`).join("\n")}\n\n` : ""}Responde SOLO con JSON con este formato:
 {
-  "resumen": "máx 80 palabras",
-  "sintomasPrincipales": ["frase 1", "frase 2", "frase 3"],
+  "resumen": "máx 80 palabras, en la voz de Brújula",
+  "sintomasPrincipales": ["frase corta que diga qué pasa, no el nombre del síntoma", "frase 2", "frase 3"],
   "planDeAccion": [
-    { "paso": "título", "descripcion": "descripción", "urgencia": "inmediata/corto/largo" }
+    { "paso": "título en imperativo, de 3 a 8 palabras", "descripcion": "qué hacer exactamente y por qué primero, en dos o tres frases", "urgencia": "inmediata/corto/largo" }
   ],
   "scoreTexto": "Tu negocio está en nivel X de 5"
 }`
