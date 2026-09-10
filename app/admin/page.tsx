@@ -65,7 +65,8 @@ export default async function AdminDashboardPage() {
       <div className="mb-6">
         <h1 className="font-sans text-2xl font-bold text-foreground">Panel de Control</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          {totalLeads} leads activos · {hotCount} HOT · {llamadasHoy.length} reuniones hoy · {expoCount} de Expo PyME
+          {totalLeads} leads activos · {hotCount} HOT · {llamadasHoy.length} reuniones hoy ·{" "}
+          <Link href="/admin/expo" className="text-primary hover:underline">{expoCount} de Expo PyME</Link>
         </p>
       </div>
 
