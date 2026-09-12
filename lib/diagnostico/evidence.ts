@@ -150,18 +150,20 @@ export function formatEvidenceValue(value: unknown): string {
 }
 
 export function getPublicEvidenceLabel(evidence: EvidenceItem): string {
+  // Prefijo en voz de Brújula: el dueño lee "Nos contaste tu giro: Restaurante",
+  // no "Industria declarada: restaurante".
   const labels: Record<string, string> = {
-    industria: "Industria declarada",
-    tamano_empresa: "Tamaño del equipo",
-    dolores_principales: "Desafíos declarados",
-    herramientas_actuales: "Herramientas actuales",
-    presupuesto: "Presupuesto indicado",
-    urgencia: "Urgencia indicada",
-    industria_otra: "Industria especificada",
-    dolor_otro: "Desafío especificado",
-    herramienta_otra: "Herramienta especificada",
-    url_sitio: "Sitio web analizado",
-    descripcion: "Descripción observada en el sitio",
+    industria: "Nos contaste tu giro",
+    tamano_empresa: "Nos contaste cuántos son",
+    dolores_principales: "Nos contaste qué te pesa más",
+    herramientas_actuales: "Nos contaste con qué trabajas hoy",
+    presupuesto: "Nos contaste cuánto puedes invertir",
+    urgencia: "Nos contaste qué tan urgente es",
+    industria_otra: "Nos contaste tu giro",
+    dolor_otro: "Nos contaste qué te pesa más",
+    herramienta_otra: "Nos contaste con qué trabajas hoy",
+    url_sitio: "Vimos tu sitio",
+    descripcion: "Tu sitio dice",
     ...PRESENCIA_EVIDENCE_LABELS,
   }
   if (evidence.source === "adaptive_answer" || evidence.field.startsWith("qa_") || evidence.field.startsWith("adaptive_")) {
@@ -171,7 +173,7 @@ export function getPublicEvidenceLabel(evidence: EvidenceItem): string {
     return `Vimos en la visita: ${formatEvidenceDisplay(evidence)}`
   }
   if (evidence.source === "google_business" || evidence.source === "website") {
-    return `${labels[evidence.field] ?? "Observado desde fuera"}: ${formatEvidenceDisplay(evidence)}`
+    return `${labels[evidence.field] ?? "Vimos desde fuera"}: ${formatEvidenceDisplay(evidence)}`
   }
   return `${labels[evidence.field] ?? "Nos contaste"}: ${formatEvidenceDisplay(evidence)}`
 }

@@ -20,86 +20,100 @@ interface CapabilityDefinition {
   metricName: string
 }
 
+/**
+ * Lo que el negocio necesita poder hacer, en la voz de Brújula: los textos
+ * se muestran tal cual en el resultado ("Qué hacer", "Todavía no", "Cómo
+ * sabrás si funcionó") y en el correo. `symptomIds` y `keywords` sólo sirven
+ * para emparejar con los hallazgos; no cambian la redacción.
+ */
 export const CAPABILITIES_CATALOG: CapabilityDefinition[] = [
   {
     id: "centralizar_clientes",
-    name: "Centralizar clientes y prospectos",
-    description: "Mantener contactos, historial y responsables en un solo lugar.",
+    name: "Tener a tus clientes y prospectos en un solo lugar",
+    description: "Que cada contacto, lo que le has dicho y quién lo atiende esté en un solo sitio, no en tu cabeza ni en un chat.",
     symptomIds: ["sin_crm", "comunicacion_fragmentada"],
     keywords: ["crm", "clientes", "prospectos", "excel", "correo", "whatsapp"],
-    objective: "Contar con una fuente única para atender y dar seguimiento a cada contacto.",
-    actions: ["Definir una ficha única de cliente y prospecto.", "Registrar los contactos activos y su siguiente paso.", "Asignar un responsable por seguimiento."],
-    prerequisites: ["Lista actual de contactos disponible."],
-    alternatives: ["Hoja compartida con campos definidos.", "CRM ligero cuando el proceso esté estable."],
-    notRecommendedYet: ["Un CRM complejo antes de definir datos y etapas mínimas."],
-    metricName: "Contactos activos con historial y siguiente paso registrado",
+    objective: "Que cualquiera del equipo sepa en qué va cada cliente sin preguntarte.",
+    actions: ["Arma una ficha por cliente y prospecto: nombre, qué pidió, siguiente paso.", "Pasa ahí los contactos que hoy están activos.", "Decide quién le da seguimiento a cada uno."],
+    prerequisites: ["Tener a la mano tu lista de contactos actual."],
+    alternatives: ["Una hoja compartida con esas columnas basta para empezar.", "Un CRM sencillo cuando la lista ya se use a diario."],
+    notRecommendedYet: ["Un CRM con automatizaciones: hoy sumaría costo sin resolver el seguimiento básico."],
+    metricName: "Cuántos contactos activos tienen escrito su siguiente paso",
   },
   {
     id: "seguimiento_postservicio",
-    name: "Dar seguimiento comercial y postservicio",
-    description: "Asegurar que prospectos y clientes reciban contacto oportuno antes y después del servicio.",
+    name: "Dar seguimiento antes y después de vender",
+    description: "Que el prospecto reciba respuesta y el cliente vuelva a saber de ti, sin depender de que te acuerdes.",
     symptomIds: ["sin_seguimiento_postventa", "sin_embudo_ventas", "sin_programa_fidelidad"],
     keywords: ["seguimiento", "postservicio", "postventa", "recurren", "fuga", "clientes"],
-    objective: "Evitar que el seguimiento dependa de la memoria o de mensajes aislados.",
-    actions: ["Definir cuándo contactar a cada prospecto o cliente.", "Crear recordatorios manuales para el siguiente contacto.", "Revisar semanalmente los contactos sin respuesta."],
-    prerequisites: ["Contactos centralizados y responsable definido."],
-    alternatives: ["Calendario compartido y plantillas de mensajes.", "Automatización ligera después de validar el proceso manual."],
-    notRecommendedYet: ["Automatizaciones masivas sin un proceso de seguimiento probado."],
-    metricName: "Contactos con seguimiento realizado en la fecha definida",
+    objective: "Que ningún prospecto se enfríe porque nadie le volvió a escribir.",
+    actions: ["Decide cuándo vuelves a escribirle a cada prospecto y a cada cliente.", "Ponte un recordatorio por cada contacto pendiente.", "Una vez a la semana revisa a quién no le has contestado."],
+    prerequisites: ["Tener los contactos en un solo lugar y saber quién atiende a cada uno."],
+    alternatives: ["Un calendario compartido y dos o tres mensajes ya escritos.", "Recordatorios automáticos cuando el hábito manual ya funcione."],
+    notRecommendedYet: ["Mensajes automáticos en masa: primero hay que probar el seguimiento a mano."],
+    metricName: "Cuántos contactos recibieron seguimiento el día que tocaba",
   },
   {
     id: "medir_tiempo_costos",
-    name: "Medir tiempo, costos y rentabilidad operativa",
-    description: "Conocer el esfuerzo real de cada proyecto antes de escalar o ajustar precios.",
+    name: "Saber cuánto te cuesta de verdad cada trabajo",
+    description: "Cuántas horas y cuánto dinero se va en cada proyecto, para cotizar con números y no de memoria.",
     symptomIds: ["procesos_manuales", "decision_por_intuicion"],
     keywords: ["horas", "tiempo", "costos", "rentabilidad", "factura", "estimados"],
-    objective: "Comparar el esfuerzo estimado con el esfuerzo real por servicio o proyecto.",
-    actions: ["Registrar horas y costos relevantes por proyecto durante dos semanas.", "Comparar estimado y real al cerrar cada proyecto.", "Revisar los casos con mayor desviación antes de cotizar de nuevo."],
-    prerequisites: ["Lista de proyectos o servicios activos."],
-    alternatives: ["Registro simple en hoja compartida.", "Herramienta de registro de tiempo cuando exista hábito de captura."],
-    notRecommendedYet: ["Integraciones financieras complejas sin datos operativos básicos."],
-    metricName: "Proyectos con tiempo registrado y comparado contra el estimado",
+    objective: "Comparar lo que calculaste con lo que de verdad te llevó cada trabajo.",
+    actions: ["Durante dos semanas apunta horas y gastos de cada trabajo.", "Al cerrar cada uno, compara lo que cotizaste con lo que te costó.", "Antes de volver a cotizar, revisa los que se te fueron más."],
+    prerequisites: ["Tener la lista de trabajos o servicios que traes ahora."],
+    alternatives: ["Una hoja sencilla por trabajo es suficiente.", "Una app para registrar tiempo cuando ya tengas el hábito de apuntar."],
+    notRecommendedYet: ["Conectar sistemas de finanzas: sin los números básicos no hay qué conectar."],
+    metricName: "Cuántos trabajos tienen su tiempo real apuntado y comparado con la cotización",
   },
   {
     id: "estandarizar_operacion",
-    name: "Estandarizar cotización y operación",
-    description: "Convertir tareas repetidas en pasos claros, responsables y entregables verificables.",
+    name: "Cotizar y entregar siempre igual",
+    description: "Que lo que haces cada semana tenga pasos claros, para que salga igual sin importar quién lo haga.",
     symptomIds: ["procesos_manuales", "comunicacion_fragmentada"],
     keywords: ["cotiza", "propuesta", "manual", "proceso", "desde_cero", "agenda"],
-    objective: "Reducir variación y retrabajo en las tareas que se repiten.",
-    actions: ["Documentar los pasos del servicio más frecuente.", "Crear una plantilla de cotización o propuesta.", "Usar una lista de verificación antes de cerrar cada entrega."],
-    prerequisites: ["Elegir un proceso frecuente para empezar."],
-    alternatives: ["Plantillas y checklist compartidos.", "Automatización sólo después de validar el flujo manual."],
-    notRecommendedYet: ["Automatizar un proceso que todavía cambia en cada caso."],
-    metricName: "Entregas realizadas con el proceso y checklist definidos",
+    objective: "Dejar de armar cada cotización y cada entrega desde cero.",
+    actions: ["Escribe los pasos del servicio que más vendes.", "Arma una plantilla de cotización y úsala en la siguiente.", "Antes de entregar, pasa una lista de verificación."],
+    prerequisites: ["Elegir un solo servicio, el más frecuente, para empezar."],
+    alternatives: ["Plantillas y una lista de verificación compartidas.", "Automatizar sólo cuando el paso a paso ya se cumpla a mano."],
+    notRecommendedYet: ["Automatizar algo que todavía cambia en cada caso."],
+    metricName: "Cuántas entregas salieron siguiendo la plantilla y la lista",
   },
   {
     id: "captacion_visibilidad",
-    name: "Generar captación y visibilidad digital",
-    description: "Hacer visible la oferta del negocio en canales que puedan medirse y atenderse.",
+    name: "Que te encuentren clientes que no te conocen",
+    description: "Estar donde te buscan, con lo que vendes y cómo contactarte claro, y saber de dónde llega cada cliente nuevo.",
     symptomIds: ["sin_presencia_digital", "presencia_desactualizada", "sin_google_business", "dependencia_boca_a_boca"],
     keywords: ["referidos", "visibilidad", "presencia", "google", "captación", "canales"],
-    objective: "Reducir la dependencia de un solo canal y facilitar que nuevos clientes encuentren el negocio.",
-    actions: ["Definir el canal digital prioritario para el tipo de cliente.", "Actualizar la información esencial de servicios y contacto.", "Registrar de dónde llega cada nuevo prospecto."],
-    prerequisites: ["Oferta y datos de contacto claros."],
-    alternatives: ["Perfil local o página informativa básica.", "Contenido o campañas cuando ya exista seguimiento de prospectos."],
-    notRecommendedYet: ["Invertir en publicidad sin registrar contactos ni conversiones."],
-    metricName: "Prospectos nuevos registrados por canal",
+    objective: "Que lleguen clientes que nadie te recomendó.",
+    actions: ["Elige un solo canal para empezar, el que use tu tipo de cliente.", "Pon al día lo básico: qué vendes, dónde estás, cómo escribirte.", "Apunta de dónde llegó cada prospecto nuevo."],
+    prerequisites: ["Tener claro qué vendes y por dónde quieres que te escriban."],
+    alternatives: ["Tu ficha de Google Maps completa o una página de una sola pantalla.", "Contenido o anuncios cuando ya sepas de dónde llega cada prospecto."],
+    notRecommendedYet: ["Pagar anuncios sin apuntar quién llega ni quién compra."],
+    metricName: "Cuántos prospectos nuevos llegaron y por dónde",
   },
   {
     id: "medir_conversion_desempeno",
-    name: "Medir conversión y desempeño comercial",
-    description: "Usar registros básicos para decidir qué canales y etapas requieren atención.",
+    name: "Saber cuántos preguntan y cuántos compran",
+    description: "Llevar la cuenta de quién llega, en qué va y si cerró, para decidir con números y no con la sensación de la semana.",
     symptomIds: ["sin_metricas", "decision_por_intuicion", "publicidad_sin_medicion", "sin_embudo_ventas"],
     keywords: ["métricas", "medición", "conversión", "resultados", "intuición", "ads"],
-    objective: "Contar con una lectura simple de entradas, avances y cierres antes de optimizar.",
-    actions: ["Registrar origen, etapa y resultado de cada prospecto.", "Revisar semanalmente los avances y cierres.", "Definir una sola métrica inicial para cada canal activo."],
-    prerequisites: ["Etapas comerciales mínimas y contactos centralizados."],
-    alternatives: ["Tablero simple en hoja compartida.", "Analítica integrada cuando los registros sean consistentes."],
-    notRecommendedYet: ["Metas numéricas o dashboards complejos sin línea base."],
-    metricName: "Prospectos con origen, etapa y resultado registrados",
+    objective: "Ver en un vistazo cuántos entraron, cuántos avanzaron y cuántos cerraron.",
+    actions: ["Apunta de cada prospecto: de dónde llegó, en qué va y en qué terminó.", "Revisa esa lista una vez a la semana.", "Elige un solo número que vigilar por cada canal."],
+    prerequisites: ["Tener etapas mínimas (preguntó, cotizó, cerró) y los contactos en un solo lugar."],
+    alternatives: ["Una tabla sencilla en una hoja compartida.", "Un tablero conectado cuando la tabla ya se llene sin fallar."],
+    notRecommendedYet: ["Metas numéricas o tableros grandes cuando todavía no sabes cuántos preguntan al mes."],
+    metricName: "Cuántos prospectos tienen apuntado de dónde llegaron, en qué van y cómo terminaron",
   },
 ]
+
+/**
+ * Definición vigente por id, para que un diagnóstico guardado con la redacción
+ * anterior del catálogo se muestre con la de hoy (los ids no han cambiado).
+ */
+export function getCapabilityDefinition(id: string): CapabilityDefinition | undefined {
+  return CAPABILITIES_CATALOG.find((definition) => definition.id === id)
+}
 
 function levelForMaturity(maturity: number): RequiredCapability["level"] {
   if (maturity <= 2) return "inicial"

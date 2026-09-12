@@ -1,4 +1,5 @@
 import { BrevoClient, BrevoError, BrevoTimeoutError } from "@getbrevo/brevo"
+import { HORIZONTE_LABEL, horizonteDe } from "@/lib/diagnostico/horizonte"
 import type { DiagnosticoResult } from "@/lib/diagnostico/schemas"
 import type { DiagnosticoDisplay } from "@/lib/diagnostico/compat"
 import type { ExtendedDiagnosisResult } from "@/lib/diagnosis-extension/result"
@@ -115,18 +116,18 @@ export async function sendDiagnosticoEmail(lead: LeadEmailData): Promise<Diagnos
   const fromName = process.env.FROM_NAME || "Brújula"
   const resumen = escapeHtml(lead.diagnostico.redaccion.resumen)
   const hallazgo = lead.diagnostico.findings[0]
-  const capacidad = lead.diagnostico.capabilities[0]
+  const primerPaso = lead.diagnostico.redaccion.planDeAccion[0]
   const nombre = escapeHtml(firstName(lead.nombre))
   const hallazgoHtml = hallazgo
     ? `
       <div style="background: #EFF6FF; border-radius: 8px; padding: 20px; margin: 24px 0;">
-        <h3 style="margin: 0 0 8px; color: #1E40AF;">Un punto para priorizar</h3>
+        <h3 style="margin: 0 0 8px; color: #1E40AF;">Lo primero que vimos</h3>
         <p style="margin: 0; font-size: 17px; font-weight: bold;">${escapeHtml(hallazgo.title)}</p>
         <p style="margin: 8px 0 0; color: #475569;">${escapeHtml(hallazgo.summary)}</p>
       </div>`
     : ""
-  const capacidadHtml = capacidad
-    ? `<p style="margin: 0 0 20px; color: #475569;"><strong>Siguiente capacidad a desarrollar:</strong> ${escapeHtml(capacidad.name)}.</p>`
+  const primerPasoHtml = primerPaso
+    ? `<p style="margin: 0 0 20px; color: #475569;"><strong>Por dónde empezar:</strong> ${escapeHtml(primerPaso.paso)}. ${escapeHtml(primerPaso.descripcion)}</p>`
     : ""
   // Presencia exterior: el veredicto y hasta 3 cosas que fallan, tal como en
   // la tarjeta de la expo. Es lo primero porque es lo más concreto.
@@ -145,21 +146,21 @@ export async function sendDiagnosticoEmail(lead: LeadEmailData): Promise<Diagnos
   const htmlContent = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #334155;">
       <h2 style="color: #1E40AF;">Hola ${nombre},</h2>
-      <p>Tu diagnóstico personalizado ya está listo.</p>
+      <p>Ya está tu diagnóstico. Esto es lo que vimos.</p>
       ${presenciaHtml}
       <p style="color: #475569; line-height: 1.6;">${resumen}</p>
       ${hallazgoHtml}
-      ${capacidadHtml}
+      ${primerPasoHtml}
       <a href="${resultadoUrl}"
          style="display: inline-block; background: #1E40AF; color: white; padding: 14px 28px;
                 border-radius: 8px; text-decoration: none; font-weight: bold; margin: 4px 0 16px;">
         Ver tu diagnóstico completo →
       </a>
       <p style="color: #64748B; font-size: 14px; margin-top: 24px;">
-        Si quieres contrastar la prioridad principal y definir el primer paso medible, responde este correo para agendar una conversación de 20 minutos.
+        Si quieres que lo veamos juntos, responde este correo y platicamos 20 minutos. Sin compromiso.
       </p>
       <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 24px 0;" />
-      <p style="color: #94A3B8; font-size: 12px;">Brújula · Transformación digital para PYMEs mexicanas</p>
+      <p style="color: #94A3B8; font-size: 12px;">Brújula · Te buscamos como te buscaría un cliente nuevo</p>
     </div>
   `
 
@@ -211,19 +212,13 @@ export function renderDiagnosticoCompletoHtml(data: DiagnosticoCompletoEmailData
       <div ${CARD}>
         <p style="margin: 0; font-weight: bold; color: #1E293B;">${escapeHtml(f.title)}</p>
         <p ${MUTED}>${escapeHtml(f.summary)}</p>
-        <p ${MUTED}><strong>Impacto:</strong> ${escapeHtml(f.businessImpact)}</p>
+        <p ${MUTED}><strong>Qué te cuesta:</strong> ${escapeHtml(f.businessImpact)}</p>
       </div>`).join("")
 
   const planHtml = diagnostico.redaccion.planDeAccion.map((p, i) => `
       <div ${CARD}>
-        <p style="margin: 0; font-weight: bold; color: #1E293B;">${i + 1}. ${escapeHtml(p.paso)}</p>
-        <p ${MUTED}>${escapeHtml(p.descripcion)} <em>(${escapeHtml(p.urgencia)})</em></p>
-      </div>`).join("")
-
-  const capacidadesHtml = diagnostico.capabilities.map((c) => `
-      <div ${CARD}>
-        <p style="margin: 0; font-weight: bold; color: #1E293B;">${escapeHtml(c.name)}</p>
-        <p ${MUTED}>${escapeHtml(c.description)}</p>
+        <p style="margin: 0; font-weight: bold; color: #1E293B;">${HORIZONTE_LABEL[horizonteDe(p.urgencia, i)]}: ${escapeHtml(p.paso)}</p>
+        <p ${MUTED}>${escapeHtml(p.descripcion)}</p>
       </div>`).join("")
 
   const prioridadesHtml = extendido.priorities.map((p) => `
@@ -265,10 +260,8 @@ export function renderDiagnosticoCompletoHtml(data: DiagnosticoCompletoEmailData
       <h2 ${H2}>1. Diagnóstico inicial</h2>
       ${presenciaHtml}
       <p style="color: #475569; line-height: 1.6;">${escapeHtml(diagnostico.redaccion.resumen)}</p>
-      <p style="color: #475569; line-height: 1.6; font-size: 14px;">${escapeHtml(diagnostico.redaccion.scoreTexto)}</p>
-      ${hallazgosHtml ? `<h3 style="margin: 20px 0 10px; font-size: 16px; color: #1E293B;">Hallazgos</h3>${hallazgosHtml}` : ""}
-      ${capacidadesHtml ? `<h3 style="margin: 20px 0 10px; font-size: 16px; color: #1E293B;">Capacidades a desarrollar</h3>${capacidadesHtml}` : ""}
-      <h3 style="margin: 20px 0 10px; font-size: 16px; color: #1E293B;">Plan de acción inicial</h3>
+      ${hallazgosHtml ? `<h3 style="margin: 20px 0 10px; font-size: 16px; color: #1E293B;">Lo que vimos</h3>${hallazgosHtml}` : ""}
+      <h3 style="margin: 20px 0 10px; font-size: 16px; color: #1E293B;">Qué hacer</h3>
       ${planHtml}
 
       <h2 ${H2}>2. Diagnóstico a fondo</h2>
@@ -292,10 +285,10 @@ export function renderDiagnosticoCompletoHtml(data: DiagnosticoCompletoEmailData
         Ver tu diagnóstico en línea →
       </a>
       <p style="color: #64748B; font-size: 14px; margin-top: 24px;">
-        Si quieres que revisemos juntos la prioridad principal y definamos el primer paso medible, responde este correo y agendamos 20 minutos.
+        Si quieres que lo veamos juntos, responde este correo y platicamos 20 minutos. Sin compromiso.
       </p>
       <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 24px 0;" />
-      <p style="color: #94A3B8; font-size: 12px;">Brújula · Transformación digital para PYMEs mexicanas</p>
+      <p style="color: #94A3B8; font-size: 12px;">Brújula · Te buscamos como te buscaría un cliente nuevo</p>
     </div>
   `
 }
@@ -488,7 +481,7 @@ export async function sendPropuestaEmail(lead: PropuestaData): Promise<"sent"> {
 
       <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 24px 0;" />
       <p style="color: #94A3B8; font-size: 12px;">
-        Brújula · Transformación digital para PYMEs mexicanas<br/>
+        Brújula · Te buscamos como te buscaría un cliente nuevo<br/>
         Si tienes dudas, responde este correo.
       </p>
     </div>
@@ -558,7 +551,7 @@ export async function sendReunionLinkEmail(data: {
 
       <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 24px 0;" />
       <p style="color: #94A3B8; font-size: 12px;">
-        Brújula · Transformación digital para PYMEs mexicanas<br/>
+        Brújula · Te buscamos como te buscaría un cliente nuevo<br/>
         ¿Problemas con el enlace? Responde este correo.
       </p>
     </div>
