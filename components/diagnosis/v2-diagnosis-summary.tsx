@@ -3,6 +3,7 @@
 import { useState } from "react"
 import {
   ChatCircleText,
+  CheckCircle,
   Compass,
   EyeSlash,
   MagnifyingGlass,
@@ -219,6 +220,14 @@ export function V2DiagnosisSummary({ diagnostico, isLoading = false, leadId, sho
                   <div className="min-w-0">
                     <h3 className="text-sm sm:text-base font-semibold text-foreground leading-snug">{paso.paso}</h3>
                     <p className="mt-1 text-sm text-foreground/90 leading-relaxed">{paso.descripcion}</p>
+                    {paso.medida && (
+                      <p className="mt-2 flex items-start gap-1.5 text-xs text-muted-foreground leading-relaxed">
+                        <CheckCircle className="mt-0.5 h-3.5 w-3.5 shrink-0 text-primary" weight="fill" />
+                        <span>
+                          <span className="font-semibold text-foreground/80">Cómo sabrás si funcionó:</span> {paso.medida}
+                        </span>
+                      </p>
+                    )}
                   </div>
                 </li>
               )

@@ -217,6 +217,10 @@ export const RedaccionSchema = z.object({
         paso: z.string().min(1),
         descripcion: z.string().min(1),
         urgencia: z.string().min(1),
+        // Cómo sabrá el dueño si el paso funcionó. Opcional porque los
+        // diagnósticos guardados antes del 2026-09-12 no la traen; a la
+        // redacción nueva se le exige en `llamarLLMRedaccion`.
+        medida: z.string().min(1).optional(),
       })
     )
     .length(3),
