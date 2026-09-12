@@ -1,12 +1,13 @@
 import Link from "next/link"
 import { ArrowRight, Check } from "@phosphor-icons/react/dist/ssr"
-import { DIAGNOSTIC_PATH, HERO, THINKING } from "@/lib/landing-content"
-import { DiagnosticPreview } from "./diagnostic-preview"
+import { DIAGNOSTIC_PATH, HERO, RECIBES } from "@/lib/landing-content"
+import { VeredictoCard } from "./veredicto-card"
 import { Reveal } from "./reveal"
 
 /**
- * Primera pantalla: qué es Brújula, qué recibes y cómo empezar.
- * Contiene el único `h1` de la página.
+ * Primera pantalla: qué hace Brújula, dicho como se lo diríamos al dueño, y
+ * a la derecha la tarjeta con la que abre el resultado. Contiene el único
+ * `h1` de la página.
  *
  * Desde `lg` la sección ocupa exactamente una pantalla descontando el
  * encabezado fijo de 4rem, y su contenido queda centrado en ese espacio. Se usa
@@ -44,7 +45,7 @@ export function Hero() {
             </Link>
 
             <Link
-              href={`#${THINKING.id}`}
+              href={`#${RECIBES.id}`}
               className="inline-flex items-center justify-center rounded-xl border border-gray-200 px-6 py-4 text-sm font-semibold text-gray-700 transition-colors hover:border-gray-300 hover:text-gray-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
             >
               {HERO.secondaryCta}
@@ -62,7 +63,7 @@ export function Hero() {
         </Reveal>
 
         <Reveal delay={0.1}>
-          <DiagnosticPreview />
+          <VeredictoCard />
         </Reveal>
       </div>
     </section>
