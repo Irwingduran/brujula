@@ -1,9 +1,21 @@
 "use client"
 
 import { useState } from "react"
-import { MagnifyingGlass, Warning, Compass, Target, Gauge, ThumbsUp, ThumbsDown } from "@phosphor-icons/react"
+import {
+  ChatCircleText,
+  Compass,
+  EyeSlash,
+  MagnifyingGlass,
+  Prohibit,
+  Target,
+  ThumbsDown,
+  ThumbsUp,
+  Warning,
+} from "@phosphor-icons/react"
+import { getCapabilityDefinition } from "@/lib/diagnostico/capabilities-catalog"
 import type { DiagnosticoDisplay } from "@/lib/diagnostico/compat"
-import { getPublicSymptomLabel } from "@/lib/diagnostico/symptoms-catalog"
+import { HORIZONTE_LABEL, horizonteDe, type Horizonte } from "@/lib/diagnostico/horizonte"
+import { cn } from "@/lib/utils"
 import { PresenciaExterior } from "./presencia-exterior"
 
 /**
@@ -19,21 +31,41 @@ interface V2DiagnosisSummaryProps {
   showFeedback?: boolean
 }
 
-const urgenciaColors: Record<string, string> = {
-  inmediata: "bg-rose-100 text-rose-700 border-rose-200",
-  alta: "bg-amber-100 text-amber-700 border-amber-200",
-  media: "bg-blue-100 text-blue-700 border-blue-200",
-  baja: "bg-emerald-100 text-emerald-700 border-emerald-200",
+const HORIZONTE: Record<Horizonte, string> = {
+  primero: "bg-primary text-white",
+  despues: "bg-primary/10 text-primary",
+  luego: "bg-muted text-muted-foreground",
 }
 
-function getUrgenciaColor(urgencia: string): string {
-  const lower = urgencia.toLowerCase()
-  for (const [key, value] of Object.entries(urgenciaColors)) {
-    if (lower.includes(key)) return value
-  }
-  return "bg-muted text-muted-foreground border-border"
+/**
+ * Los diagnósticos anteriores al 2026-09-10 guardaron códigos en la etiqueta
+ * ("Desafíos declarados: procesos_manuales"); aquí al menos se leen como palabras.
+ */
+function legible(label: string): string {
+  return label.replace(/\b[a-z0-9]+(?:_[a-z0-9]+)+\b/g, (code) => code.replaceAll("_", " "))
 }
 
+function unicos(items: string[]): string[] {
+  return [...new Set(items.map((item) => item.trim()).filter(Boolean))]
+}
+
+/** Encabezado de bloque: icono + etiqueta corta, igual que en la tarjeta de presencia. */
+function Etiqueta({ Icon, className, children }: { Icon: typeof Warning; className: string; children: React.ReactNode }) {
+  return (
+    <div className="mb-4 flex items-center gap-2">
+      <Icon className={cn("h-5 w-5", className)} weight="fill" />
+      <span className={cn("text-xs font-bold uppercase tracking-wider", className)}>{children}</span>
+    </div>
+  )
+}
+
+/**
+ * El resultado tal como lo lee el dueño, en cuatro partes: lo que vimos, por
+ * qué le pasa, qué hacer (con su "todavía no") y lo que no pudimos ver. Es la
+ * misma anatomía que enseña la landing en "Lo que recibes"; lo que no se
+ * muestra aquí (nivel de madurez, severidad, confianza) sigue existiendo en
+ * `diagnostico_v2` para el admin y el correo, pero no es lenguaje de Brújula.
+ */
 export function V2DiagnosisSummary({ diagnostico, isLoading = false, leadId, showFeedback = true }: V2DiagnosisSummaryProps) {
   const [feedback, setFeedback] = useState<"positivo" | "negativo" | null>(null)
 
@@ -62,226 +94,189 @@ export function V2DiagnosisSummary({ diagnostico, isLoading = false, leadId, sho
     )
   }
 
-  const { redaccion, clasificacion, sintomas, findings, capabilities, recommendations, metrics, websiteContext, presencia } = diagnostico
+  const { redaccion, findings, recommendations, websiteContext, presencia, evidence } = diagnostico
+
+  const evidenciaDe = (ids: string[]) =>
+    ids.map((id) => evidence.find((item) => item.id === id)).filter((item): item is NonNullable<typeof item> => Boolean(item))
+
+  // "Todavía no" sale del catálogo vigente (mismo id), no del texto guardado,
+  // para que los diagnósticos viejos también hablen así. Las métricas del
+  // catálogo no se muestran: se emparejan por capacidad, no por paso del plan,
+  // y al lado del plan se notaba que no hablaban de lo mismo.
+  const todaviaNo = unicos(
+    recommendations.flatMap((r) => getCapabilityDefinition(r.capabilityIds[0])?.notRecommendedYet ?? r.notRecommendedYet),
+  ).slice(0, 2)
+
+  // Lo que no pudimos ver: lo que a cada hallazgo le faltó, lo que no cuadra
+  // y el sitio que no analizamos. Si no hay nada, el bloque no aparece.
+  const faltante = unicos(findings.flatMap((f) => f.missingInformation))
+  const contradicciones = unicos(findings.flatMap((f) => f.contradictions))
+  const sinSitio = websiteContext && websiteContext.status !== "analyzed" ? websiteContext.message : null
 
   return (
     <section className="space-y-5">
-      {/* Resumen ejecutivo */}
+      {/* En corto */}
       <div className="glass-card rounded-2xl overflow-hidden border-l-4 border-l-accent">
         <div className="p-6 sm:p-8">
-          <div className="flex items-center gap-2 mb-4">
-            <MagnifyingGlass className="h-5 w-5 text-accent" />
-            <span className="text-xs font-bold text-accent uppercase tracking-wider">
-              Resumen de tu diagnóstico
-            </span>
-          </div>
-          <p className="text-base sm:text-lg text-foreground leading-relaxed font-medium">
-            {redaccion.resumen}
-          </p>
+          <Etiqueta Icon={ChatCircleText} className="text-accent">
+            En corto
+          </Etiqueta>
+          <p className="text-base sm:text-lg text-foreground leading-relaxed font-medium">{redaccion.resumen}</p>
         </div>
       </div>
 
-      {websiteContext?.message && (
-        <div className="rounded-xl border border-border bg-muted/30 px-4 py-3 text-sm text-muted-foreground">
-          {websiteContext.message}
-        </div>
-      )}
-
-      {/* Presencia exterior: lo que un cliente nuevo ve en Google y en el sitio */}
+      {/* Cómo te ve un cliente nuevo: Google y el sitio */}
       {presencia && <PresenciaExterior presencia={presencia} />}
 
-      {/* Score de madurez */}
-      <div className="glass-card rounded-2xl overflow-hidden border-l-4 border-l-primary">
-        <div className="p-6 sm:p-8">
-          <div className="flex items-center gap-2 mb-3">
-            <Gauge className="h-5 w-5 text-primary" />
-            <span className="text-xs font-bold text-primary uppercase tracking-wider">
-              Nivel de madurez digital
-            </span>
-          </div>
-          <div className="flex items-baseline gap-3">
-            <span className="text-4xl font-bold text-foreground">
-              {clasificacion.madurezDigital}
-            </span>
-            <span className="text-lg text-muted-foreground">/ 5</span>
-          </div>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {redaccion.scoreTexto}
-          </p>
-        </div>
-      </div>
-
-      {/* Síntomas principales */}
+      {/* 1 · Lo que vimos */}
       <div className="glass-card rounded-2xl overflow-hidden border-l-4 border-l-rose-500">
         <div className="p-6 sm:p-8">
-          <div className="flex items-center gap-2 mb-4">
-            <Warning className="h-5 w-5 text-rose-500" weight="fill" />
-            <span className="text-xs font-bold text-rose-600 uppercase tracking-wider">
-              Señales que detectamos
-            </span>
-          </div>
-          <ul className="space-y-3">
-            {redaccion.sintomasPrincipales.map((sintoma, i) => (
-              <li key={i} className="flex items-start gap-3">
-                <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-100 text-xs font-bold text-rose-700">
-                  {i + 1}
-                </span>
-                <p className="text-sm sm:text-base text-foreground leading-relaxed">
-                  {sintoma}
-                </p>
-              </li>
-            ))}
-          </ul>
-          {sintomas.length > 0 && (
-            <div className="mt-5 space-y-3 border-t border-rose-100 pt-4">
-              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                Por qué detectamos esto
-              </p>
-              {sintomas.map((sintoma) => {
-                const references = sintoma.evidenceIds
-                  .map((id) => diagnostico.evidence.find((evidence) => evidence.id === id))
-                  .filter((evidence): evidence is NonNullable<typeof evidence> => Boolean(evidence))
-                return (
-                  <div key={sintoma.sintomaId} className="rounded-xl border border-rose-100 bg-rose-50/40 p-3">
-                    <div className="flex items-center justify-between gap-3">
-                      <span className="text-xs font-semibold text-rose-800">{getPublicSymptomLabel(sintoma.sintomaId)}</span>
-                      {sintoma.confidence && (
-                        <span className="rounded-full bg-white px-2 py-0.5 text-[10px] font-medium text-rose-700">Confianza {sintoma.confidence}</span>
-                      )}
-                    </div>
-                    <p className="mt-1 text-xs leading-relaxed text-foreground">{sintoma.evidencia}</p>
-                    <ul className="mt-2 space-y-1">
-                      {references.map((evidence) => (
-                        <li key={evidence.id} className="text-xs text-muted-foreground">• {evidence.label.replaceAll("_", " ")}</li>
-                      ))}
-                    </ul>
-                  </div>
-                )
-              })}
-            </div>
-          )}
+          <Etiqueta Icon={Warning} className="text-rose-600">
+            Lo que vimos
+          </Etiqueta>
+          <ol className="space-y-5">
+            {findings.length > 0
+              ? findings.map((finding, i) => {
+                  const fuentes = evidenciaDe(finding.evidenceIds)
+                  return (
+                    <li key={finding.id} className="flex items-start gap-3">
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-100 text-xs font-bold text-rose-700">
+                        {i + 1}
+                      </span>
+                      <div className="min-w-0">
+                        <h3 className="text-sm sm:text-base font-semibold text-foreground leading-snug">{finding.title}</h3>
+                        <p className="mt-1 text-sm text-foreground/90 leading-relaxed">{finding.summary}</p>
+                        {fuentes.length > 0 && (
+                          <ul className="mt-2 space-y-1">
+                            {fuentes.map((item) => {
+                              const observado = item.reliability === "observed"
+                              const Fuente = observado ? MagnifyingGlass : ChatCircleText
+                              return (
+                                <li key={item.id} className="flex items-start gap-1.5 text-xs text-muted-foreground">
+                                  <Fuente className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+                                  <span>{legible(item.label)}</span>
+                                </li>
+                              )
+                            })}
+                          </ul>
+                        )}
+                      </div>
+                    </li>
+                  )
+                })
+              : redaccion.sintomasPrincipales.map((sintoma, i) => (
+                  <li key={i} className="flex items-start gap-3">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-rose-100 text-xs font-bold text-rose-700">
+                      {i + 1}
+                    </span>
+                    <p className="text-sm sm:text-base text-foreground leading-relaxed">{sintoma}</p>
+                  </li>
+                ))}
+          </ol>
         </div>
       </div>
 
+      {/* 2 · Por qué te pasa: mismos números que arriba, lo que cada cosa le cuesta hoy */}
       {findings.length > 0 && (
         <div className="glass-card rounded-2xl overflow-hidden border-l-4 border-l-amber-500">
           <div className="p-6 sm:p-8">
-            <div className="flex items-center gap-2 mb-4">
-              <Compass className="h-5 w-5 text-amber-600" weight="fill" />
-              <span className="text-xs font-bold text-amber-700 uppercase tracking-wider">
-                Hallazgos prioritarios
-              </span>
-            </div>
-            <div className="space-y-4">
-              {findings.map((finding) => (
-                <article key={finding.id} className="rounded-xl border border-amber-100 bg-amber-50/40 p-4">
-                  <div className="flex flex-wrap items-start justify-between gap-2">
-                    <h3 className="text-sm font-bold text-foreground">{finding.title}</h3>
-                    <div className="flex gap-2 text-[10px] font-medium">
-                      <span className="rounded-full bg-white px-2 py-0.5 text-amber-800">Severidad {finding.severity}/5</span>
-                      <span className="rounded-full bg-white px-2 py-0.5 text-amber-800">Confianza {finding.confidence}</span>
-                    </div>
-                  </div>
-                  <p className="mt-2 text-sm leading-relaxed text-foreground">{finding.summary}</p>
-                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground"><strong className="text-foreground">Impacto probable:</strong> {finding.businessImpact}</p>
-                  {(finding.missingInformation.length > 0 || finding.contradictions.length > 0) && (
-                    <div className="mt-3 space-y-2 border-t border-amber-100 pt-3 text-xs text-muted-foreground">
-                      {finding.missingInformation.length > 0 && <p><strong className="text-foreground">Para confirmarlo conviene conocer:</strong> {finding.missingInformation.join(" · ")}</p>}
-                      {finding.contradictions.length > 0 && <p><strong className="text-foreground">Información a revisar:</strong> {finding.contradictions.join(" · ")}</p>}
-                    </div>
-                  )}
-                </article>
+            <Etiqueta Icon={Compass} className="text-amber-700">
+              Por qué te pasa
+            </Etiqueta>
+            <ol className="space-y-3">
+              {findings.map((finding, i) => (
+                <li key={finding.id} className="flex items-start gap-3">
+                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-amber-100 text-xs font-bold text-amber-800">
+                    {i + 1}
+                  </span>
+                  <p className="text-sm sm:text-base text-foreground leading-relaxed">{finding.businessImpact}</p>
+                </li>
               ))}
-            </div>
+            </ol>
           </div>
         </div>
       )}
 
-      {capabilities.length > 0 && (
-        <div className="glass-card rounded-2xl overflow-hidden border-l-4 border-l-primary">
-          <div className="p-6 sm:p-8 space-y-5">
-            <div className="flex items-center gap-2">
-              <Compass className="h-5 w-5 text-primary" />
-              <span className="text-xs font-bold text-primary uppercase tracking-wider">Lo que conviene desarrollar ahora</span>
-            </div>
-            <div className="grid gap-3 sm:grid-cols-2">
-              {capabilities.map((capability) => (
-                <div key={capability.id} className="rounded-xl border border-primary/15 bg-primary/5 p-4">
-                  <div className="flex items-start justify-between gap-2"><h3 className="text-sm font-bold text-foreground">{capability.name}</h3><span className="text-[10px] font-medium text-primary capitalize">{capability.level}</span></div>
-                  <p className="mt-2 text-xs leading-relaxed text-muted-foreground">{capability.description}</p>
-                </div>
-              ))}
-            </div>
-            {recommendations.length > 0 && (
-              <div className="space-y-3 border-t border-primary/15 pt-4">
-                <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Ruta recomendada</p>
-                {recommendations.map((recommendation) => {
-                  const metric = metrics.find((item) => recommendation.metricIds.includes(item.id))
-                  return <article key={recommendation.id} className="rounded-xl border border-border bg-white p-4">
-                    <div className="flex flex-wrap items-center justify-between gap-2"><h3 className="text-sm font-bold text-foreground">{recommendation.title}</h3><span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">{recommendation.horizon.replaceAll("_", " ")}</span></div>
-                    <p className="mt-2 text-xs text-muted-foreground"><strong className="text-foreground">Objetivo:</strong> {recommendation.objective}</p>
-                    <ul className="mt-2 space-y-1 text-xs text-muted-foreground">{recommendation.actions.map((action) => <li key={action}>• {action}</li>)}</ul>
-                    <p className="mt-3 text-xs text-muted-foreground"><strong className="text-foreground">Antes de avanzar:</strong> {recommendation.prerequisites.join(" · ")}</p>
-                    {metric && <p className="mt-1 text-xs text-muted-foreground"><strong className="text-foreground">Métrica:</strong> {metric.name} — {metric.baselineStatus === "por_medir" ? "por medir" : metric.baselineStatus}</p>}
-                    {recommendation.notRecommendedYet.length > 0 && <p className="mt-1 text-xs text-muted-foreground"><strong className="text-foreground">Todavía no:</strong> {recommendation.notRecommendedYet.join(" · ")}</p>}
-                  </article>
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Plan de acción */}
-      <div className="glass-card rounded-2xl overflow-hidden">
-        <div className="p-6 sm:p-8 space-y-4">
-          <div className="flex items-center gap-2">
-            <Target className="h-5 w-5 text-foreground" />
-            <span className="text-xs font-bold text-foreground/60 uppercase tracking-wider">
-              Tu plan de acción
-            </span>
-          </div>
-          <div className="grid gap-3 sm:grid-cols-3">
+      {/* 3 · Qué hacer */}
+      <div className="glass-card rounded-2xl overflow-hidden border-l-4 border-l-primary">
+        <div className="p-6 sm:p-8">
+          <Etiqueta Icon={Target} className="text-primary">
+            Qué hacer
+          </Etiqueta>
+          <ol className="space-y-4">
             {redaccion.planDeAccion.map((paso, i) => {
+              const h = horizonteDe(paso.urgencia, i)
               return (
-                <div
-                  key={i}
-                  className="relative rounded-xl bg-linear-to-br p-[1px]"
-                  style={{ backgroundImage: `linear-gradient(135deg, hsl(var(--primary)), hsl(var(--accent)))` }}
-                >
-                  <div className="rounded-[11px] bg-white p-4 h-full flex flex-col">
-                    <div className="flex items-center justify-between mb-2">
-                      <span className="flex h-6 w-6 items-center justify-center rounded-full text-[11px] font-bold text-white bg-foreground/70">
-                        {i + 1}
-                      </span>
-                      <span className={`text-[10px] font-semibold px-2 py-0.5 rounded-full border ${getUrgenciaColor(paso.urgencia)}`}>
-                        {paso.urgencia}
-                      </span>
-                    </div>
-                    <h4 className="text-sm font-bold text-foreground mb-1">{paso.paso}</h4>
-                    <p className="text-xs text-muted-foreground leading-relaxed flex-1">
-                      {paso.descripcion}
-                    </p>
+                <li key={i} className="flex flex-col gap-2 sm:flex-row sm:items-start sm:gap-3">
+                  <span
+                    className={cn(
+                      "w-fit shrink-0 rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider sm:mt-0.5 sm:w-[6.5rem] sm:text-center",
+                      HORIZONTE[h],
+                    )}
+                  >
+                    {HORIZONTE_LABEL[h]}
+                  </span>
+                  <div className="min-w-0">
+                    <h3 className="text-sm sm:text-base font-semibold text-foreground leading-snug">{paso.paso}</h3>
+                    <p className="mt-1 text-sm text-foreground/90 leading-relaxed">{paso.descripcion}</p>
                   </div>
-                </div>
+                </li>
               )
             })}
-          </div>
+            {todaviaNo.length > 0 && (
+              <li className="flex flex-col gap-2 border-t border-border pt-4 sm:flex-row sm:items-start sm:gap-3">
+                <span className="flex w-fit shrink-0 items-center justify-center gap-1 rounded-full bg-muted px-2.5 py-0.5 text-[10px] font-bold uppercase tracking-wider text-muted-foreground sm:mt-0.5 sm:w-[6.5rem]">
+                  <Prohibit className="h-3 w-3" weight="bold" />
+                  Todavía no
+                </span>
+                <ul className="min-w-0 space-y-1">
+                  {todaviaNo.map((texto) => (
+                    <li key={texto} className="text-sm text-muted-foreground leading-relaxed">
+                      {texto}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            )}
+          </ol>
         </div>
       </div>
+
+      {/* 4 · Lo que no pudimos ver */}
+      {(faltante.length > 0 || contradicciones.length > 0 || sinSitio) && (
+        <div className="rounded-2xl border border-dashed border-border bg-muted/30 p-6 sm:p-8">
+          <Etiqueta Icon={EyeSlash} className="text-muted-foreground">
+            Lo que no pudimos ver
+          </Etiqueta>
+          <ul className="space-y-2 text-sm text-foreground leading-relaxed">
+            {sinSitio && <li>{sinSitio}</li>}
+            {faltante.map((texto) => (
+              <li key={texto}>{texto}</li>
+            ))}
+            {contradicciones.map((texto) => (
+              <li key={texto}>
+                <span className="font-semibold">No nos cuadra:</span> {texto}
+              </li>
+            ))}
+          </ul>
+          <p className="mt-3 text-xs text-muted-foreground">
+            No fabricamos certeza para que suene mejor. Lo de arriba lo afirmamos con lo que sí vimos.
+          </p>
+        </div>
+      )}
 
       {/* Feedback */}
       {showFeedback && leadId && (
         <div className="flex items-center gap-3 px-6 pb-6 sm:px-8">
           {feedback ? (
-            <p className="text-sm text-muted-foreground">Gracias por tu retroalimentación.</p>
+            <p className="text-sm text-muted-foreground">Gracias. Nos sirve para afinar la lectura.</p>
           ) : (
             <>
               <span className="text-sm text-muted-foreground">¿Te sirvió este diagnóstico?</span>
-              <button onClick={() => enviarFeedback("positivo")} className="rounded-full p-2 hover:bg-muted/50 transition-colors">
+              <button onClick={() => enviarFeedback("positivo")} className="rounded-full p-2 hover:bg-muted/50 transition-colors" aria-label="Sí me sirvió">
                 <ThumbsUp className="h-5 w-5" />
               </button>
-              <button onClick={() => enviarFeedback("negativo")} className="rounded-full p-2 hover:bg-muted/50 transition-colors">
+              <button onClick={() => enviarFeedback("negativo")} className="rounded-full p-2 hover:bg-muted/50 transition-colors" aria-label="No me sirvió">
                 <ThumbsDown className="h-5 w-5" />
               </button>
             </>
