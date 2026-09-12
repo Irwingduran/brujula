@@ -3,8 +3,10 @@ import Link from "next/link"
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr"
 import { Logo } from "@/components/shared/logo"
 import { Hero } from "@/components/landing/hero"
-import { ProblemSection } from "@/components/landing/problem-section"
-import { HowBrujulaThinks } from "@/components/landing/how-brujula-thinks"
+import { QueRevisamos } from "@/components/landing/que-revisamos"
+import { LoQueRecibes } from "@/components/landing/lo-que-recibes"
+import { TodaviaNo } from "@/components/landing/todavia-no"
+import { ComoFunciona } from "@/components/landing/como-funciona"
 import { FAQSection } from "@/components/landing/faq"
 import { FinalCta } from "@/components/landing/final-cta"
 import { Footer } from "@/components/landing/footer"
@@ -17,7 +19,9 @@ export const metadata: Metadata = {
 
 /**
  * Landing pública. Es un componente de servidor: sólo las animaciones y el
- * acordeón del FAQ se hidratan en el cliente.
+ * acordeón del FAQ se hidratan en el cliente. El orden cuenta la misma
+ * historia que el resultado: qué revisamos por fuera, qué recibes, qué no te
+ * vamos a vender y cómo empezar.
  */
 export default function LandingPage() {
   return (
@@ -49,8 +53,10 @@ export default function LandingPage() {
 
       <main id="contenido">
         <Hero />
-        <ProblemSection />
-        <HowBrujulaThinks />
+        <QueRevisamos />
+        <LoQueRecibes />
+        <TodaviaNo />
+        <ComoFunciona />
         <FAQSection />
         <FinalCta />
       </main>
