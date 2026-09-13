@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { requireAdmin } from "@/lib/auth/require-admin"
 
+// GET es público: la página de resultado muestra los servicios sugeridos al propio lead.
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -45,10 +47,14 @@ export async function GET(
   }
 }
 
+// POST/PATCH: solo admin, asignan o actualizan servicios sugeridos.
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   try {
     const { id } = await params
     const body = await request.json()
@@ -100,6 +106,9 @@ export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   try {
     const { id } = await params
     const body = await request.json()

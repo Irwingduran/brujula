@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { requireAdmin } from "@/lib/auth/require-admin"
 
-// GET /api/leads/[id]
+// GET /api/leads/[id] — Solo admin: detalle completo del lead.
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   try {
     const { id } = await params
     const lead = await prisma.lead.findUnique({ where: { id } })
@@ -20,11 +24,14 @@ export async function GET(
   }
 }
 
-// PATCH /api/leads/[id] — Actualizar pipeline, notas o diagnostico_ia
+// PATCH /api/leads/[id] — Solo admin: actualizar pipeline, notas o diagnostico_ia
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   try {
     const { id } = await params
     const body = await request.json()

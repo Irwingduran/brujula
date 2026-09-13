@@ -2,11 +2,16 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { createPublicResultAccess } from "@/lib/public-result-access"
 import { sendDiagnosisViaWhatsApp } from "@/lib/whatsapp"
+import { requireAdmin } from "@/lib/auth/require-admin"
 
+// Solo admin: dispara el envío por WhatsApp desde el panel.
 export async function POST(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   try {
     const { id } = await params
 
