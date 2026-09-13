@@ -46,33 +46,19 @@ const pageTransition = {
 } as const
 
 export function WizardShell() {
-  // DATA-011 — Reanudar: el borrador se lee una sola vez, de forma síncrona,
-  // como estado inicial perezoso. Evita el patrón "leer en useEffect y
-  // luego setState", que dispara un render en cascada innecesario — la
-  // lectura de localStorage no es un sistema externo que haya que
-  // sincronizar después del montaje, así que no necesita efecto.
-  const [initialDraft] = useState(() => loadWizardDraft())
-
-  const [currentStep, setCurrentStep] = useState(() => initialDraft?.pasoActual ?? 0)
-  const [wizardData, setWizardData] = useState<WizardData>(
-    () => initialDraft?.wizardData ?? { step1: null, step2: null, step3: null }
-  )
-  // BUG-008 — Reanudar en el paso 4: si el usuario recargó después de que
-  // el paso 3 avanzó currentStep pero antes de que /api/leads confirmara
-  // éxito, wizardDraft.clear() nunca corrió y el draft sigue teniendo
-  // pasoActual:3 con los tres pasos completos. diagnosis/score son estado
-  // de React puro (no se restauran de localStorage), así que se recalculan
-  // de forma síncrona y determinística a partir del draft restaurado —son
-  // funciones puras sobre WizardData— para no dejar la pantalla en blanco
-  // mientras el efecto de abajo reintenta crear el Lead.
-  const [diagnosis, setDiagnosis] = useState<DiagnosisResult | null>(() => {
-    const d = initialDraft?.wizardData
-    return d?.step1 && d.step2 && d.step3 ? generateDiagnosis(d) : null
-  })
-  const [score, setScore] = useState<ScoreBreakdown | null>(() => {
-    const d = initialDraft?.wizardData
-    return d?.step1 && d.step2 && d.step3 ? calculateScore(d) : null
-  })
+  // DATA-011 — Reanudar: el estado inicial es SIEMPRE el mismo con el que
+  // SSR renderiza (paso 0, sin datos). Antes se leía localStorage como
+  // estado inicial perezoso para evitar un efecto extra, pero eso rompe la
+  // hidratación: en el servidor `window` no existe y esa lectura da `null`,
+  // mientras que en el cliente (un visitante que ya tenía progreso) da un
+  // paso y datos reales — React detecta el árbol distinto a mitad de
+  // hidratar y lo regenera con un "Hydration failed" (confirmado en
+  // producción: React error #418, "Paso 2 de 4" vs "Paso 1 de 4").
+  // La restauración real ocurre después del montaje, en el efecto de abajo.
+  const [currentStep, setCurrentStep] = useState(0)
+  const [wizardData, setWizardData] = useState<WizardData>({ step1: null, step2: null, step3: null })
+  const [diagnosis, setDiagnosis] = useState<DiagnosisResult | null>(null)
+  const [score, setScore] = useState<ScoreBreakdown | null>(null)
   const [leadId, setLeadId] = useState<string | null>(null)
   const [resultToken, setResultToken] = useState<string | null>(null)
   const [leadSubmitError, setLeadSubmitError] = useState(false)
@@ -88,11 +74,10 @@ export function WizardShell() {
 
   // Espejo local + sincronización a WizardSession en servidor. No cambia
   // el flujo de envío final (POST /api/leads sigue siendo el único punto
-  // que crea el Lead). Si el borrador restaurado ya tenía progreso,
-  // asumimos que la sesión de servidor existe (se creó en un intento
-  // previo del mismo flujo); si la cookie se perdió, el siguiente PATCH
-  // la recreará al fallar.
-  const wizardDraft = useWizardDraft(Boolean(initialDraft && initialDraft.pasoActual > 0))
+  // que crea el Lead). Arranca en `false` (aún no sabemos si hay borrador,
+  // ver arriba); el efecto de reanudación la corrige con
+  // `markServerSessionActive()` si restaura progreso.
+  const wizardDraft = useWizardDraft(false)
 
   // DEC-004/FORM-005: el nombre ya se captura dentro del paso 1, en cuanto
   // el input pierde foco (ver Step1Business/onNombreCapturado) — no hace
@@ -266,29 +251,48 @@ export function WizardShell() {
     submitLeadAndDiagnose(updatedData)
   }, [wizardData, wizardDraft, submitLeadAndDiagnose])
 
+  // Restaurar el borrador después del montaje (ver nota de hidratación
+  // arriba): sólo aquí, nunca como estado inicial, para que el primer
+  // render del cliente coincida con el HTML que mandó el servidor.
+  //
   // BUG-008 — Reanudar en el paso 4 sin Lead creado: si el draft restaurado
-  // al montar ya tenía los tres pasos completos y pasoActual:3 (el intento
-  // anterior nunca confirmó éxito, por ejemplo por una recarga a mitad de
-  // la petición), se reintenta la creación una sola vez. Se evalúa contra
-  // `initialDraft` (fijo desde el montaje), no contra `currentStep` en
-  // vivo — así no se dispara de nuevo cuando handleStep3Complete avanza
-  // currentStep a 3 durante el flujo normal, que ya llama a
-  // submitLeadAndDiagnose directamente y duplicaría el envío.
+  // ya tenía los tres pasos completos y pasoActual:3 (el intento anterior
+  // nunca confirmó éxito, por ejemplo por una recarga a mitad de la
+  // petición), se reintenta la creación una sola vez. Corre una sola vez al
+  // montar (attemptedResumeSubmitRef), así que no se dispara de nuevo
+  // cuando handleStep3Complete avanza currentStep a 3 durante el flujo
+  // normal, que ya llama a submitLeadAndDiagnose directamente y duplicaría
+  // el envío.
   useEffect(() => {
     if (attemptedResumeSubmitRef.current) return
     attemptedResumeSubmitRef.current = true
 
-    const d = initialDraft?.wizardData
-    const isResumingAtStep4 = initialDraft?.pasoActual === 3
-    if (!isResumingAtStep4 || !d?.step1 || !d.step2 || !d.step3) return
+    const draft = loadWizardDraft()
+    if (!draft) return
 
-    // Diferido a microtask: submitLeadAndDiagnose actualiza estado en su
-    // primera línea, y el linter de reglas de effects marca como riesgo de
-    // cascada llamar directo a algo que hace setState en el cuerpo síncrono
-    // del efecto. No cambia el comportamiento (sigue corriendo antes del
-    // siguiente paint), sólo evita que sea la llamada síncrona inicial.
-    Promise.resolve().then(() => submitLeadAndDiagnose(d))
-    // Sólo debe evaluarse una vez, con el estado capturado al montar.
+    const d = draft.wizardData
+    setWizardData(d)
+    setCurrentStep(draft.pasoActual)
+    if (draft.pasoActual > 0) wizardDraft.markServerSessionActive()
+
+    if (d.step1 && d.step2 && d.step3) {
+      // diagnosis/score son funciones puras sobre WizardData: se calculan
+      // aquí mismo para no dejar la pantalla en blanco mientras, si aplica,
+      // el reintento de abajo recrea el Lead.
+      setScore(calculateScore(d))
+      setDiagnosis(generateDiagnosis(d))
+
+      if (draft.pasoActual === 3) {
+        // Diferido a microtask: submitLeadAndDiagnose actualiza estado en su
+        // primera línea, y el linter de reglas de effects marca como riesgo
+        // de cascada llamar directo a algo que hace setState en el cuerpo
+        // síncrono del efecto. No cambia el comportamiento (sigue corriendo
+        // antes del siguiente paint), sólo evita que sea la llamada
+        // síncrona inicial.
+        Promise.resolve().then(() => submitLeadAndDiagnose(d))
+      }
+    }
+    // Sólo debe evaluarse una vez, al montar.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])
 
