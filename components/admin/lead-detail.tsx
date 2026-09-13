@@ -772,19 +772,19 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
               </div>
 
               {/* Diagnóstico técnico */}
-              {(lead.plan_desarrollo as any).diagnostico_tecnico && (
+              {lead.plan_desarrollo.diagnostico_tecnico && (
                 <div className="mb-4">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Diagnóstico técnico</span>
-                  <p className="mt-1 text-sm text-card-foreground leading-relaxed">{(lead.plan_desarrollo as any).diagnostico_tecnico}</p>
+                  <p className="mt-1 text-sm text-card-foreground leading-relaxed">{lead.plan_desarrollo.diagnostico_tecnico}</p>
                 </div>
               )}
 
               {/* Soluciones recomendadas */}
-              {(lead.plan_desarrollo as any).soluciones_recomendadas?.length > 0 && (
+              {lead.plan_desarrollo.soluciones_recomendadas?.length > 0 && (
                 <div className="mb-4">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Soluciones recomendadas</span>
                   <div className="mt-2 space-y-2">
-                    {((lead.plan_desarrollo as any).soluciones_recomendadas as any[]).map((sol: any, i: number) => (
+                    {lead.plan_desarrollo.soluciones_recomendadas.map((sol, i) => (
                       <div key={i} className="rounded-lg bg-white border border-emerald-100 p-3">
                         <div className="flex items-start justify-between gap-2">
                           <span className="text-xs font-semibold text-card-foreground">{sol.problema}</span>
@@ -822,11 +822,11 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
               )}
 
               {/* Roadmap implementación */}
-              {(lead.plan_desarrollo as any).roadmap_implementacion && (
+              {lead.plan_desarrollo.roadmap_implementacion && (
                 <div className="mb-4">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Roadmap</span>
                   <div className="mt-2 grid gap-2">
-                    {(Object.entries((lead.plan_desarrollo as any).roadmap_implementacion) as [string, string][]).map(([fase, desc]) => (
+                    {(Object.entries(lead.plan_desarrollo.roadmap_implementacion) as [string, string][]).map(([fase, desc]) => (
                       <div key={fase} className="rounded-lg bg-white border border-border p-3">
                         <span className="block text-[10px] font-semibold text-primary mb-0.5">{fase.replace("_", " ").toUpperCase()}</span>
                         <p className="text-xs text-card-foreground leading-snug">{desc}</p>
@@ -837,18 +837,18 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
               )}
 
               {/* Observaciones sitio web */}
-              {(lead.plan_desarrollo as any).observaciones_sitio_web && (
+              {lead.plan_desarrollo.observaciones_sitio_web && (
                 <div className="mb-4 rounded-lg bg-white border border-border p-3">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Sitio web</span>
-                  <p className="mt-0.5 text-xs text-card-foreground leading-snug">{(lead.plan_desarrollo as any).observaciones_sitio_web}</p>
+                  <p className="mt-0.5 text-xs text-card-foreground leading-snug">{lead.plan_desarrollo.observaciones_sitio_web}</p>
                 </div>
               )}
 
               {/* Plan seguimiento */}
-              {(lead.plan_desarrollo as any).plan_seguimiento && (
+              {lead.plan_desarrollo.plan_seguimiento && (
                 <div className="rounded-lg bg-white border border-primary/20 p-3">
                   <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">Seguimiento</span>
-                  <p className="mt-0.5 text-xs text-card-foreground leading-snug">{(lead.plan_desarrollo as any).plan_seguimiento}</p>
+                  <p className="mt-0.5 text-xs text-card-foreground leading-snug">{lead.plan_desarrollo.plan_seguimiento}</p>
                 </div>
               )}
             </div>
