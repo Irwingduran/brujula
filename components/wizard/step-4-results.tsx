@@ -185,9 +185,9 @@ export function Step4Results({ diagnosis, score, nombre, email, leadId, resultTo
         >
           <CheckCircle className="h-10 w-10 text-white" weight="fill" />
         </motion.div>
-        <h2 className="mt-6 font-sans text-3xl font-bold text-foreground tracking-tight">
+        <h1 className="mt-6 font-sans text-3xl font-bold text-foreground tracking-tight">
           ¡{nombre}, tu diagnóstico está listo!
-        </h2>
+        </h1>
         <p className="mt-3 text-lg text-muted-foreground">
           Basado en tus respuestas, esto es lo que encontramos.
         </p>
@@ -225,7 +225,14 @@ export function Step4Results({ diagnosis, score, nombre, email, leadId, resultTo
                   <span>{v2Progress.descripcion}</span>
                   <span>{v2Progress.paso}/{v2Progress.total}</span>
                 </div>
-                <div className="h-1.5 rounded-full bg-muted/50 overflow-hidden">
+                <div
+                  role="progressbar"
+                  aria-valuenow={v2Progress.paso}
+                  aria-valuemin={0}
+                  aria-valuemax={v2Progress.total}
+                  aria-label={v2Progress.descripcion}
+                  className="h-1.5 rounded-full bg-muted/50 overflow-hidden"
+                >
                   <motion.div
                     className="h-full gradient-primary rounded-full"
                     initial={{ width: 0 }}

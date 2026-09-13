@@ -23,7 +23,7 @@ export function StepNavTop({ onBack, onNext, nextLabel = "Continuar", busy = fal
         <button
           type="button"
           onClick={onBack}
-          className="group flex items-center gap-1.5 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
+          className="group flex items-center gap-1.5 p-2 -m-2 text-sm font-medium text-muted-foreground transition-colors hover:text-foreground"
         >
           <ArrowLeft className="h-4 w-4 transition-transform group-hover:-translate-x-0.5" />
           Atrás
@@ -34,7 +34,7 @@ export function StepNavTop({ onBack, onNext, nextLabel = "Continuar", busy = fal
         onClick={onNext}
         disabled={busy}
         whileTap={{ scale: busy ? 1 : 0.97 }}
-        className="group flex items-center gap-1.5 rounded-lg border border-border bg-white px-3 py-1.5 text-sm font-semibold text-primary transition-all hover:border-primary/50 hover:shadow-sm disabled:opacity-70"
+        className="group flex items-center gap-1.5 rounded-lg border border-border bg-white px-3 py-2.5 text-sm font-semibold text-primary transition-all hover:border-primary/50 hover:shadow-sm disabled:opacity-70"
       >
         {busy ? (
           <>
