@@ -43,6 +43,12 @@ export async function POST(request: Request) {
     const parsedSubmission = WizardSubmissionSchema.safeParse(body.wizardData)
 
     if (!parsedSubmission.success) {
+      // Sin esto, un 400 aquí era invisible en los logs: el cliente sólo veía
+      // "respondió 400" y no había forma de saber qué campo falló sin pedirle
+      // al usuario un volcado de consola. `issues` trae path + mensaje, no el
+      // valor crudo enviado (salvo en errores de enum, que sí incluyen el
+      // valor recibido — aceptable, son de un conjunto cerrado, no PII libre).
+      console.warn("POST /api/leads — wizardData inválido:", JSON.stringify(parsedSubmission.error.issues))
       return NextResponse.json({ error: "Datos del wizard inválidos" }, { status: 400 })
     }
 

@@ -76,6 +76,10 @@ export function WizardShell() {
   const [leadId, setLeadId] = useState<string | null>(null)
   const [resultToken, setResultToken] = useState<string | null>(null)
   const [leadSubmitError, setLeadSubmitError] = useState(false)
+  // 400 = wizardData no pasó la validación del servidor: los datos no van a
+  // cambiar solos, así que "Reintentar" fallaría igual otra vez. Se distingue
+  // de un 5xx/red (sí transitorio) para no prometer un reintento que no sirve.
+  const [leadSubmitIsValidationError, setLeadSubmitIsValidationError] = useState(false)
   const attemptedResumeSubmitRef = useRef(false)
   const [v2Diagnosis, setV2Diagnosis] = useState<DiagnosticoResult | null>(null)
   const [v2Loading, setV2Loading] = useState(false)
@@ -126,6 +130,7 @@ export function WizardShell() {
   // en vez de dejar una pantalla en blanco sin explicación.
   const submitLeadAndDiagnose = useCallback(async (updatedData: WizardData) => {
     setLeadSubmitError(false)
+    setLeadSubmitIsValidationError(false)
     setV2Loading(true)
 
     try {
@@ -135,6 +140,7 @@ export function WizardShell() {
         body: JSON.stringify({ wizardData: updatedData, origen: loadOrigen() }),
       })
       if (!res.ok) {
+        if (res.status === 400) setLeadSubmitIsValidationError(true)
         throw new Error(`POST /api/leads respondió ${res.status}`)
       }
 
@@ -474,16 +480,33 @@ export function WizardShell() {
                     <p className="text-lg font-semibold text-foreground">
                       No pudimos guardar tu diagnóstico
                     </p>
-                    <p className="max-w-sm text-sm text-muted-foreground">
-                      Parece que hubo un problema de conexión. Tus respuestas siguen aquí, sólo hace falta reintentar.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={retryLeadSubmit}
-                      className="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90"
-                    >
-                      Reintentar
-                    </button>
+                    {leadSubmitIsValidationError ? (
+                      <>
+                        <p className="max-w-sm text-sm text-muted-foreground">
+                          Algo en tus respuestas no tiene el formato esperado — revisa sobre todo tu correo. Tus respuestas siguen aquí.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={() => setCurrentStep(0)}
+                          className="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90"
+                        >
+                          Revisar mis datos
+                        </button>
+                      </>
+                    ) : (
+                      <>
+                        <p className="max-w-sm text-sm text-muted-foreground">
+                          Parece que hubo un problema de conexión. Tus respuestas siguen aquí, sólo hace falta reintentar.
+                        </p>
+                        <button
+                          type="button"
+                          onClick={retryLeadSubmit}
+                          className="rounded-xl bg-primary px-6 py-3 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90"
+                        >
+                          Reintentar
+                        </button>
+                      </>
+                    )}
                   </div>
                 )}
                 {currentStep === 3 && !(leadSubmitError && !leadId) && diagnosis && score && wizardData.step1 && wizardData.step2 && (
