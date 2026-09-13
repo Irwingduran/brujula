@@ -55,10 +55,9 @@ export const metadata: Metadata = {
     title: SITE_TITLE,
     description: SITE_DESCRIPTION,
   },
-  icons: {
-    icon: '/logo.png',
-    apple: '/logo.png',
-  },
+  // Sin `icons` aquí a propósito: declararlo pisa la convención de archivos
+  // de Next (app/favicon.ico, app/icon.png, app/apple-icon.png), que ya
+  // genera las etiquetas <link> correctas por tamaño y tipo.
 }
 
 export default function RootLayout({
