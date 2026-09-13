@@ -37,11 +37,13 @@ const pageVariants = {
   exit: { opacity: 0, x: -20 },
 }
 
+// `as const`: framer-motion 12 exige que `type` sea el literal "tween", no
+// `string`; sin esto el objeto no es asignable a `Transition`.
 const pageTransition = {
   type: "tween",
   ease: "easeInOut",
   duration: 0.3,
-}
+} as const
 
 export function WizardShell() {
   // DATA-011 — Reanudar: el borrador se lee una sola vez, de forma síncrona,
