@@ -110,34 +110,37 @@ function estimateROI(size: CompanySize, pain: PainPoint): string {
     "50_plus": 8,
   }
 
+  // Montos en MXN (×18 sobre las cifras originales en USD, conservando las
+  // proporciones entre dolores/tamaños de empresa; ver commit de conversión
+  // a MXN para el detalle de la tasa usada).
   const baseROI: Record<PainPoint, { min: number; max: number }> = {
-    procesos_manuales: { min: 800, max: 2500 },
-    falta_visibilidad: { min: 600, max: 2000 },
-    ventas_estancadas: { min: 1200, max: 4000 },
-    presencia_online: { min: 500, max: 1800 },
-    sin_trazabilidad: { min: 700, max: 2200 },
-    atencion_cliente: { min: 600, max: 1800 },
-    otro: { min: 500, max: 1500 },
+    procesos_manuales: { min: 14400, max: 45000 },
+    falta_visibilidad: { min: 10800, max: 36000 },
+    ventas_estancadas: { min: 21600, max: 72000 },
+    presencia_online: { min: 9000, max: 32400 },
+    sin_trazabilidad: { min: 12600, max: 39600 },
+    atencion_cliente: { min: 10800, max: 32400 },
+    otro: { min: 9000, max: 27000 },
   }
 
   const mult = sizeMultiplier[size] ?? 1
-  const base = baseROI[pain] ?? { min: 500, max: 1500 }
+  const base = baseROI[pain] ?? { min: 9000, max: 27000 }
 
-  const min = Math.round((base.min * mult) / 100) * 100
-  const max = Math.round((base.max * mult) / 100) * 100
+  const min = Math.round((base.min * mult) / 1000) * 1000
+  const max = Math.round((base.max * mult) / 1000) * 1000
 
-  return `$${min.toLocaleString()} - $${max.toLocaleString()} USD/mes en ahorro o ingresos adicionales`
+  return `$${min.toLocaleString()} - $${max.toLocaleString()} MXN/mes en ahorro o ingresos adicionales`
 }
 
 function estimatePricing(budget: BudgetRange, pain: PainPoint): string {
   const ranges: Record<BudgetRange, string> = {
-    menos_500: "$350 - $500 USD/mes",
-    "500_1500": "$500 - $1,200 USD/mes",
-    "1500_3000": "$1,200 - $2,500 USD/mes",
-    "3000_plus": "$2,500 - $4,000+ USD/mes",
-    no_definido: "$500 - $1,500 USD/mes (rango sugerido)",
+    menos_500: "$6,300 - $9,000 MXN/mes",
+    "500_1500": "$9,000 - $21,600 MXN/mes",
+    "1500_3000": "$21,600 - $45,000 MXN/mes",
+    "3000_plus": "$45,000 - $72,000+ MXN/mes",
+    no_definido: "$9,000 - $27,000 MXN/mes (rango sugerido)",
   }
-  return ranges[budget] ?? "$500 - $1,500 USD/mes"
+  return ranges[budget] ?? "$9,000 - $27,000 MXN/mes"
 }
 
 export function generateDiagnosis(data: WizardData): DiagnosisResult {

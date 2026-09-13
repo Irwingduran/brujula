@@ -202,11 +202,11 @@ export function ServiceFormModal({ open, onClose, onSave, initial }: ServiceForm
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <label className="text-sm font-medium">Precio mensual</label>
-              <Input value={form.price_monthly} onChange={(e) => update("price_monthly", e.target.value)} placeholder="Ej: $350 - $700 USD/mes" />
+              <Input value={form.price_monthly} onChange={(e) => update("price_monthly", e.target.value)} placeholder="Ej: $6,300 - $12,600 MXN/mes" />
             </div>
             <div className="space-y-1.5">
               <label className="text-sm font-medium">Precio setup</label>
-              <Input value={form.price_setup} onChange={(e) => update("price_setup", e.target.value)} placeholder="Ej: $500 USD" />
+              <Input value={form.price_setup} onChange={(e) => update("price_setup", e.target.value)} placeholder="Ej: $9,000 MXN" />
             </div>
           </div>
 

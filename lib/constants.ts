@@ -404,11 +404,16 @@ export const CURRENT_TOOLS: { value: CurrentTool; label: string }[] = [
 // Budget ranges
 // ============================
 
+// Los `value:` (menos_500, 500_1500...) quedan igual aunque ya no describan
+// montos en dólares literalmente: son claves internas usadas en scoring
+// (lib/scoring.ts), clasificación de urgencia (lib/diagnostico/classifier.ts)
+// y sugerencia de servicios (lib/servicios/suggester.ts) — renombrarlas
+// implicaría migrar el campo `presupuesto` de los leads ya guardados.
 export const BUDGET_RANGES: { value: BudgetRange; label: string }[] = [
-  { value: "menos_500", label: "Menos de $500 USD/mes" },
-  { value: "500_1500", label: "$500 - $1,500 USD/mes" },
-  { value: "1500_3000", label: "$1,500 - $3,000 USD/mes" },
-  { value: "3000_plus", label: "Más de $3,000 USD/mes" },
+  { value: "menos_500", label: "Menos de $9,000 MXN/mes" },
+  { value: "500_1500", label: "$9,000 - $27,000 MXN/mes" },
+  { value: "1500_3000", label: "$27,000 - $54,000 MXN/mes" },
+  { value: "3000_plus", label: "Más de $54,000 MXN/mes" },
   { value: "no_definido", label: "Aún no lo he definido" },
 ]
 

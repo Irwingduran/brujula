@@ -235,7 +235,7 @@ Enfócate en:
     },
     {
       metrica: "Ticket promedio",
-      valor: "$12-30 USD",
+      valor: "$216-540 MXN",
       descripcion: "Gasto promedio por cliente en restaurantes PYME",
     },
     {

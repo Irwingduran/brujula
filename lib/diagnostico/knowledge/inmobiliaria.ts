@@ -234,7 +234,7 @@ Enfócate en:
     },
     {
       metrica: "Costo por lead",
-      valor: "$8-25 USD",
+      valor: "$144-450 MXN",
       descripcion: "Costo promedio por lead calificado en portales inmobiliarios",
     },
     {
