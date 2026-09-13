@@ -1,8 +1,8 @@
 /** @type {import('next').NextConfig} */
 const nextConfig = {
-  typescript: {
-    ignoreBuildErrors: true,
-  },
+  // Sin `typescript.ignoreBuildErrors`: el build debe fallar si hay errores
+  // de tipos. Estuvo activado y dejó acumular ~35 errores sin que nadie lo
+  // notara (ver chore/tsc-limpio).
   images: {
     unoptimized: true,
   },
