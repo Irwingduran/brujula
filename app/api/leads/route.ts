@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { requireAdmin } from "@/lib/auth/require-admin"
 import { createPublicResultAccess } from "@/lib/public-result-access"
 import { calculateScore } from "@/lib/scoring"
 import { generateDiagnosis } from "@/lib/diagnosis"
@@ -12,8 +13,11 @@ import { clearWizardSessionCookie, getWizardSessionId } from "@/lib/wizard/sessi
 import { OrigenSchema, leadOrigenFields } from "@/lib/origen"
 import { vincularVisitaParaLead } from "@/lib/visitas/vincular"
  
-// GET /api/leads 
+// GET /api/leads — Solo admin: expone datos completos de todos los leads.
 export async function GET() {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   try {
     const leads = await prisma.lead.findMany({
       orderBy: { created_at: "desc" },
