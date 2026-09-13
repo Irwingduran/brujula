@@ -49,7 +49,7 @@ export type CurrentTool =
 // Wizard Data (form state)
 // ============================
 
-import type { NormalizedAnswer, WebsiteAnalysis, PresenciaAnalysis } from "@/lib/ai/contracts"
+import type { NormalizedAnswer, WebsiteAnalysis, PresenciaAnalysis, DevelopmentPlan } from "@/lib/ai/contracts"
 export type { NormalizedAnswer, WebsiteAnalysis, PresenciaAnalysis } from "@/lib/ai/contracts"
 
 export interface WizardStep1Data {
@@ -258,6 +258,9 @@ export interface Lead {
   diagnostico_ia: AIDiagnosisResult | any | null
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   briefing_profesional: ProfessionalBriefing | any | null
+  // Escrito por /api/ai/dev-plan; solo lo lee el admin. Puede ser el
+  // fallback estático de esa ruta, que cumple el mismo schema.
+  plan_desarrollo?: DevelopmentPlan | null
   score: ScoreBreakdown | null
   url_sitio?: string
   website_analisis?: WebsiteAnalysis | null
