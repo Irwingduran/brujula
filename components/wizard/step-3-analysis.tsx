@@ -33,6 +33,36 @@ interface AnsweredRound {
   answers: AdaptiveAnswer[]
 }
 
+/**
+ * Snapshot de la ronda en curso, para sobrevivir el remonte del componente.
+ *
+ * WizardShell monta cada paso con `key={currentStep}`, así que "Atrás" →
+ * "Continuar" destruye y recrea Step3Analysis: sin esto se repetía la
+ * animación de análisis, se hacía una segunda llamada a /api/ai/questions
+ * (preguntas distintas, porque el modelo no es determinista) y se perdían
+ * las respuestas ya marcadas (PLAN-MEJORAS #3, variante del paso 3).
+ *
+ * La llave es step1+step2 completos: cualquier cambio en los pasos previos
+ * regenera las preguntas, porque se generaron a partir de esos datos. Solo
+ * se guarda en fase "questions" (la única desde la que se puede ir Atrás) y
+ * se borra al terminar el paso, para que un diagnóstico nuevo con los mismos
+ * datos no aparezca pre-contestado. No sobrevive un reload: eso queda fuera.
+ */
+interface Step3Snapshot {
+  currentRound: 1 | 2
+  completedRounds: AnsweredRound[]
+  hasMoreQuestions: boolean
+  questions: AIQuestion[]
+  answers: Record<number, string[]>
+  otherTexts: Record<number, string>
+}
+
+const step3Cache = new Map<string, Step3Snapshot>()
+
+function step3CacheKey(step1: WizardStep1Data, step2: WizardStep2Data): string {
+  return JSON.stringify({ step1, step2 })
+}
+
 function getAnswerIcon(index: number) {
   const icons = [Target, Lightbulb, TrendUp]
   return icons[index % icons.length]
@@ -44,18 +74,37 @@ function getAnswerColor(index: number) {
 }
 
 export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }: Step3Props) {
-  const [phase, setPhase] = useState<Phase>(data ? "questions" : "analyzing")
+  // Se lee una sola vez, como estado inicial perezoso; si step1/step2
+  // cambiaron desde que se guardó, la llave no coincide y se parte de cero.
+  const [restored] = useState(() => step3Cache.get(step3CacheKey(step1Data, step2Data)) ?? null)
+
+  const [phase, setPhase] = useState<Phase>(restored || data ? "questions" : "analyzing")
   const [analysisIndex, setAnalysisIndex] = useState(0)
 
-  const [currentRound, setCurrentRound] = useState<1 | 2>(1)
-  const [completedRounds, setCompletedRounds] = useState<AnsweredRound[]>([])
-  const [hasMoreQuestions, setHasMoreQuestions] = useState(true)
+  const [currentRound, setCurrentRound] = useState<1 | 2>(restored?.currentRound ?? 1)
+  const [completedRounds, setCompletedRounds] = useState<AnsweredRound[]>(restored?.completedRounds ?? [])
+  const [hasMoreQuestions, setHasMoreQuestions] = useState(restored?.hasMoreQuestions ?? true)
 
-  const [questions, setQuestions] = useState<AIQuestion[]>([])
-  const [answers, setAnswers] = useState<Record<number, string[]>>({})
-  const [otherTexts, setOtherTexts] = useState<Record<number, string>>({})
+  const [questions, setQuestions] = useState<AIQuestion[]>(restored?.questions ?? [])
+  const [answers, setAnswers] = useState<Record<number, string[]>>(restored?.answers ?? {})
+  const [otherTexts, setOtherTexts] = useState<Record<number, string>>(restored?.otherTexts ?? {})
   const [errors, setErrors] = useState<Record<number, string>>({})
-  const fetchedRoundRef = useRef(0)
+  const fetchedRoundRef = useRef(restored?.currentRound ?? 0)
+
+  useEffect(() => {
+    if (phase !== "questions") return
+    // Una sola entrada viva: la llave vieja (datos previos de step1/step2)
+    // ya no sirve para nada.
+    step3Cache.clear()
+    step3Cache.set(step3CacheKey(step1Data, step2Data), {
+      currentRound,
+      completedRounds,
+      hasMoreQuestions,
+      questions,
+      answers,
+      otherTexts,
+    })
+  }, [phase, currentRound, completedRounds, hasMoreQuestions, questions, answers, otherTexts, step1Data, step2Data])
 
   const fetchQuestions = useCallback(async (round: 1 | 2, previousAnswers: { question: string; answer: string }[]) => {
     try {
@@ -96,6 +145,7 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
         setQuestions(result.questions.slice(0, MAX_ADAPTIVE_QUESTIONS_BY_ROUND[currentRound]))
         setHasMoreQuestions(result.hasMoreQuestions && currentRound < 2)
       } else {
+        step3Cache.clear()
         setPhase("done")
         setTimeout(() => onComplete({ respuestas_ia: [], respuestas_normalizadas: [] }), 1500)
         return
@@ -213,6 +263,7 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
   }
 
   function finishWithAnswers(allAnswers: AdaptiveAnswer[]) {
+    step3Cache.clear()
     setPhase("done")
     const collectedAt = new Date().toISOString()
     const respuestas_normalizadas: NormalizedAnswer[] = allAnswers.flatMap((answer) => {
