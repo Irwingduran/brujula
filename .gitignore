@@ -12,6 +12,7 @@ out
 # Documentation and scripts (local only)
 /scripts/*
 !/scripts/rag/
+!/scripts/check-copy.mjs
 /docs
 
 # macOS system files
