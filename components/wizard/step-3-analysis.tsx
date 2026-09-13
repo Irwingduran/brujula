@@ -216,7 +216,11 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
       return {
         questionId: question.id,
         question: question.question,
-        answer: visibleValues.join(", "),
+        // NormalizedAnswer.display tiene tope de 400 en el servidor
+        // (lib/ai/contracts.ts); el maxLength del input de "otro" ya lo
+        // evita en el caso común, pero varias opciones de multiselección
+        // unidas por ", " podrían sumar de más — de ahí el tope aquí también.
+        answer: visibleValues.join(", ").slice(0, 400),
         values,
         answerMode: question.answerMode,
       }
@@ -530,8 +534,17 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
               value={otherTexts[qIndex] ?? ""}
               onChange={(e) => updateOtherText(qIndex, e.target.value)}
               placeholder="Especifica tu respuesta..."
+              maxLength={300}
               className="mt-3 w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
             />
+          )}
+          {(answers[qIndex] ?? []).includes("otro") && (
+            <p className={cn(
+              "mt-1 text-right text-xs",
+              (otherTexts[qIndex]?.length ?? 0) >= 300 ? "text-destructive font-medium" : "text-muted-foreground"
+            )}>
+              {otherTexts[qIndex]?.length ?? 0}/300
+            </p>
           )}
           {errors[qIndex] && <p className="mt-2 text-sm text-destructive font-medium">{errors[qIndex]}</p>}
         </motion.fieldset>

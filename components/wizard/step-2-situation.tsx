@@ -204,8 +204,17 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
                         value={branchAnswers[`${field.id}_otro`] ?? ""}
                         onChange={(e) => updateBranch(`${field.id}_otro`, e.target.value)}
                         placeholder="Especifica tu respuesta..."
+                        maxLength={300}
                         className="mt-3 w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
                       />
+                    )}
+                    {branchAnswers[field.id] === "otro" && (
+                      <p className={cn(
+                        "mt-1 text-right text-xs",
+                        (branchAnswers[`${field.id}_otro`]?.length ?? 0) >= 300 ? "text-destructive font-medium" : "text-muted-foreground"
+                      )}>
+                        {branchAnswers[`${field.id}_otro`]?.length ?? 0}/300
+                      </p>
                     )}
                   </div>
                 ) : field.type === "multiselect" ? (
@@ -240,8 +249,17 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
                         value={branchAnswers[`${field.id}_otro`] ?? ""}
                         onChange={(e) => updateBranch(`${field.id}_otro`, e.target.value)}
                         placeholder="Especifica tu respuesta..."
+                        maxLength={300}
                         className="mt-3 w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
                       />
+                    )}
+                    {(branchSelections[field.id] ?? []).includes("otro") && (
+                      <p className={cn(
+                        "mt-1 text-right text-xs",
+                        (branchAnswers[`${field.id}_otro`]?.length ?? 0) >= 300 ? "text-destructive font-medium" : "text-muted-foreground"
+                      )}>
+                        {branchAnswers[`${field.id}_otro`]?.length ?? 0}/300
+                      </p>
                     )}
                   </div>
                 ) : field.type === "textarea" ? (
