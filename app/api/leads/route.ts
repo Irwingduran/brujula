@@ -12,6 +12,8 @@ import type { WizardData, ScoreBreakdown } from "@/lib/types"
 import { clearWizardSessionCookie, getWizardSessionId } from "@/lib/wizard/session-cookie"
 import { OrigenSchema, leadOrigenFields } from "@/lib/origen"
 import { vincularVisitaParaLead } from "@/lib/visitas/vincular"
+import { limitLeadCreate } from "@/lib/rate-limit"
+import { getClientIp } from "@/lib/http/client-ip"
  
 // GET /api/leads — Solo admin: expone datos completos de todos los leads.
 export async function GET() {
@@ -31,6 +33,11 @@ export async function GET() {
 
 // POST /api/leads — Crear nuevo lead desde wizard
 export async function POST(request: Request) {
+  const { success } = await limitLeadCreate(getClientIp(request))
+  if (!success) {
+    return NextResponse.json({ error: "Demasiados intentos. Espera un momento." }, { status: 429 })
+  }
+
   try {
     const body = await request.json()
     const parsedSubmission = WizardSubmissionSchema.safeParse(body.wizardData)

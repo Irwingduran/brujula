@@ -8,8 +8,15 @@ import {
   WizardQuestionRequestSchema,
 } from "@/lib/ai/contracts"
 import { MAX_ADAPTIVE_QUESTIONS_BY_ROUND } from "@/lib/wizard/question-budget"
+import { limitAiQuestions } from "@/lib/rate-limit"
+import { getClientIp } from "@/lib/http/client-ip"
 
 export async function POST(request: Request) {
+  const { success } = await limitAiQuestions(getClientIp(request))
+  if (!success) {
+    return NextResponse.json({ error: "Demasiados intentos. Espera un momento." }, { status: 429 })
+  }
+
   let round: 1 | 2 = 1
   let input: ReturnType<typeof WizardQuestionRequestSchema.parse>
 

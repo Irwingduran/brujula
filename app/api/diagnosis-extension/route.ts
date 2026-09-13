@@ -11,16 +11,11 @@ import {
 } from "@/lib/diagnosis-extension/questions"
 import { limitDiagnosisExtensionCreate, limitDiagnosisExtensionPatch } from "@/lib/rate-limit"
 import { generateExtendedDiagnosis } from "@/lib/diagnosis-extension/result"
+import { getClientIp } from "@/lib/http/client-ip"
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000
 
 type StoredAnswer = { questionId: string; value: string | string[] }
-
-function getClientIp(request: Request) {
-  return request.headers.get("x-forwarded-for")?.split(",")[0]?.trim()
-    || request.headers.get("x-real-ip")
-    || "127.0.0.1"
-}
 
 async function getAuthorizedLeadId() {
   const token = await getDiagnosisExtensionAccessToken()

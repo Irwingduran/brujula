@@ -6,8 +6,15 @@ import { AIDiagnosisContextSchema, BriefingSchema, LeadIdRequestSchema, ScoreBre
 import { getPromptGuidance } from "@/lib/diagnostico/knowledge"
 import { mapIndustria } from "@/lib/diagnostico/classifier"
 import type { Lead } from "@prisma/client"
+import { limitAiBriefing } from "@/lib/rate-limit"
+import { getClientIp } from "@/lib/http/client-ip"
 
 export async function POST(request: Request) {
+  const { success } = await limitAiBriefing(getClientIp(request))
+  if (!success) {
+    return NextResponse.json({ error: "Demasiados intentos. Espera un momento." }, { status: 429 })
+  }
+
   try {
     const requestData = LeadIdRequestSchema.safeParse(await request.json())
     if (!requestData.success) {

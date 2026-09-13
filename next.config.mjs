@@ -6,6 +6,26 @@ const nextConfig = {
   images: {
     unoptimized: true,
   },
+  poweredByHeader: false,
+  // Cabeceras de seguridad para todas las rutas (páginas y /api). El chequeo
+  // de sesión de admin sigue viviendo en middleware.ts; esto es defensa
+  // adicional independiente de esa lógica (ver docs/tasks/PLAN-MEJORAS-APP.md #2).
+  async headers() {
+    return [
+      {
+        source: "/:path*",
+        headers: [
+          { key: "X-Frame-Options", value: "DENY" },
+          { key: "X-Content-Type-Options", value: "nosniff" },
+          { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
+          {
+            key: "Permissions-Policy",
+            value: "camera=(), microphone=(), geolocation=(), interest-cohort=()",
+          },
+        ],
+      },
+    ]
+  },
   // Se inyecta al build: el paso 1 sólo pide nombre/ciudad del negocio cuando
   // el servidor sí puede buscarlo en Google (GOOGLE_PLACES_API_KEY presente).
   // Sin clave, la presencia exterior se calcula únicamente con el sitio web.

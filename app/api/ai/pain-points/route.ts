@@ -3,6 +3,8 @@ import { LLM_MODEL_LIGHT, completionParams } from "@/lib/ai/llm"
 import { NextResponse } from "next/server"
 import { PAIN_POINTS, INDUSTRY_PAIN_OVERRIDES, INDUSTRY_PAIN_HINTS } from "@/lib/constants"
 import type { PainPoint } from "@/lib/types"
+import { limitAiPainPoints } from "@/lib/rate-limit"
+import { getClientIp } from "@/lib/http/client-ip"
 
 interface PainOverride {
   label: string
@@ -25,6 +27,11 @@ function getFallback(industria: string): AIResponse {
 }
 
 export async function POST(request: Request) {
+  const { success } = await limitAiPainPoints(getClientIp(request))
+  if (!success) {
+    return NextResponse.json({ error: "Demasiados intentos. Espera un momento." }, { status: 429 })
+  }
+
   try {
     const body = await request.json()
     const { industria, industria_otra } = body
