@@ -31,6 +31,13 @@ const itemVariants = {
   visible: { opacity: 1, y: 0 },
 }
 
+// La validación aquí sólo necesita atrapar lo que el servidor (zod .email(),
+// más estricto) rechazaría igual: sin esto un correo como "juan@gmail" pasa
+// el "incluye @" de aquí, el usuario termina las 3 rondas de preguntas del
+// paso 3, y POST /api/leads falla con 400 al final — perdiendo su progreso
+// sin saber que fue el correo.
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+
 export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Props) {
   const branches = getBranchesForPains(
     step1Data.dolores_principales,
@@ -112,7 +119,7 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
     const e: Record<string, string> = {}
     if (!presupuesto) e.presupuesto = "Selecciona un rango de presupuesto"
     if (!urgencia) e.urgencia = "Selecciona tu nivel de urgencia"
-    if (!email.trim() || !email.includes("@")) e.email = "Ingresa un email válido"
+    if (!EMAIL_RE.test(email.trim())) e.email = "Ingresa un email válido (ej: nombre@correo.com)"
     setErrors(e)
     return Object.keys(e).length === 0
   }
