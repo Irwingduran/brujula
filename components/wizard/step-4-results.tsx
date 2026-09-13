@@ -5,10 +5,11 @@ import { useRouter } from "next/navigation"
 import { motion } from "framer-motion"
 import type { DiagnosisResult, ScoreBreakdown, WizardData, AIDiagnosisResult } from "@/lib/types"
 import type { DiagnosticoResult } from "@/lib/diagnostico/schemas"
-import { CheckCircle, Copy, Check as CheckIcon } from "@phosphor-icons/react"
+import { CheckCircle } from "@phosphor-icons/react"
 import { DiagnosisSummary } from "@/components/diagnosis/diagnosis-summary"
 import { DiagnosisV2Renderer, DIAGNOSIS_CTA_MESSAGES } from "@/components/diagnosis/diagnosis-v2-renderer"
 import { ResultadoCTAs } from "@/components/diagnosis/resultado-ctas"
+import { CopyResultLink } from "@/components/diagnosis/copy-result-link"
 import { getCuponActivo, loadOrigen, type Cupon } from "@/lib/origen"
 
 interface Step4Props {
@@ -148,31 +149,6 @@ export function Step4Results({ diagnosis, score, nombre, email, leadId, resultTo
     router.replace(`/resultado/${resultToken}`)
   }, [hasV2, resultToken, router])
 
-  const [resultUrl, setResultUrl] = useState<string | null>(null)
-  useEffect(() => {
-    if (resultToken) setResultUrl(`${window.location.origin}/resultado/${resultToken}`)
-  }, [resultToken])
-
-  const [copied, setCopied] = useState(false)
-  async function copyResultUrl() {
-    if (!resultUrl) return
-    try {
-      await navigator.clipboard.writeText(resultUrl)
-    } catch {
-      // Contextos sin permiso de portapapeles (http local, algunos webviews).
-      const el = document.createElement("textarea")
-      el.value = resultUrl
-      el.style.position = "fixed"
-      el.style.opacity = "0"
-      document.body.appendChild(el)
-      el.select()
-      document.execCommand("copy")
-      document.body.removeChild(el)
-    }
-    setCopied(true)
-    setTimeout(() => setCopied(false), 2000)
-  }
-
   // Only fetch v1 if v2 explicitly failed (never while v2 is in progress)
   useEffect(() => {
     if (hasV2 || fetchedRef.current || (!v2Failed && v2Loading !== false)) return
@@ -218,37 +194,11 @@ export function Step4Results({ diagnosis, score, nombre, email, leadId, resultTo
       </motion.div>
 
       {/* Enlace propio al resultado (PLAN-MEJORAS #5): queda guardado desde
-          que se crea el Lead, antes de que termine el pipeline v2. */}
-      {resultUrl && (
-        <motion.div
-          initial={{ opacity: 0, y: 10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.4, delay: 0.1 }}
-          className="glass-card flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between"
-        >
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tu enlace</p>
-            <p className="truncate text-sm font-medium text-foreground">{resultUrl}</p>
-          </div>
-          <button
-            type="button"
-            onClick={copyResultUrl}
-            className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-border bg-white px-4 py-2.5 text-sm font-semibold text-foreground transition-all hover:border-primary/50 hover:shadow-md"
-          >
-            {copied ? (
-              <>
-                <CheckIcon className="h-4 w-4 text-accent" weight="bold" />
-                Copiado
-              </>
-            ) : (
-              <>
-                <Copy className="h-4 w-4" />
-                Copiar enlace
-              </>
-            )}
-          </button>
-        </motion.div>
-      )}
+          que se crea el Lead, antes de que termine el pipeline v2. También
+          vive en /resultado/[id] — el redirect de abajo saca de esta
+          pantalla en cuanto termina, así que aquí es sólo un adelanto
+          mientras se genera. */}
+      {resultToken && <CopyResultLink token={resultToken} />}
 
       {/* Diagnosis Summary — v2 or v1 */}
       {hasV2 ? (

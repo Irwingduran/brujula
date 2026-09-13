@@ -10,6 +10,7 @@ import { parseDiagnosticoForDisplay } from "@/lib/diagnostico/compat"
 import { ResultadoCTAs } from "@/components/diagnosis/resultado-ctas"
 import { ServiciosRecomendados } from "@/components/diagnosis/servicios-recomendados"
 import { ResultAccessInitializer } from "@/components/diagnosis/result-access-initializer"
+import { CopyResultLink } from "@/components/diagnosis/copy-result-link"
 import { CheckCircle } from "@phosphor-icons/react/dist/ssr"
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
@@ -88,6 +89,13 @@ export default async function ResultadoPage({
             {`Tu diagnóstico, ${lead.nombre}`}
           </h1>
           <p className="mt-2 text-muted-foreground">Esto es lo que encontramos después de analizar tu negocio.</p>
+        </div>
+
+        {/* PLAN-MEJORAS #5 — antes esta tarjeta sólo aparecía en el paso 4
+            del wizard mientras se generaba el diagnóstico, y desaparecía
+            para siempre en cuanto el redirect automático llegaba aquí. */}
+        <div className="mt-8">
+          <CopyResultLink token={id} />
         </div>
 
         {diagnosticoV2 ? (
