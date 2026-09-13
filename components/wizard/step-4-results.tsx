@@ -1,10 +1,11 @@
 "use client"
 
 import { useEffect, useState, useRef } from "react"
+import { useRouter } from "next/navigation"
 import { motion } from "framer-motion"
 import type { DiagnosisResult, ScoreBreakdown, WizardData, AIDiagnosisResult } from "@/lib/types"
 import type { DiagnosticoResult } from "@/lib/diagnostico/schemas"
-import { CheckCircle } from "@phosphor-icons/react"
+import { CheckCircle, Copy, Check as CheckIcon } from "@phosphor-icons/react"
 import { DiagnosisSummary } from "@/components/diagnosis/diagnosis-summary"
 import { DiagnosisV2Renderer, DIAGNOSIS_CTA_MESSAGES } from "@/components/diagnosis/diagnosis-v2-renderer"
 import { ResultadoCTAs } from "@/components/diagnosis/resultado-ctas"
@@ -131,6 +132,47 @@ export function Step4Results({ diagnosis, score, nombre, email, leadId, resultTo
   const displayDiagnosis = hasV2 ? null : (aiDiagnosis ?? diagnosis)
   const displayPlan = hasV2 ? [] : getPlanArray(displayDiagnosis!)
 
+  // PLAN-MEJORAS #4/#5 — El resultado sólo vive de forma confiable en
+  // /resultado/<token> (lo lee de la BD en cada visita); este paso 4 lo
+  // arma en memoria a partir del stream y ese estado no sobrevive un
+  // refresh. En cuanto el pipeline v2 termina y queda guardado en el Lead
+  // (ver /api/diagnostico/stream), se navega a la URL permanente para que
+  // un refresh posterior ya no dependa del wizard. No se hace lo mismo si
+  // sólo hay respaldo v1 (showV1Fallback): ese diagnóstico es sólo del
+  // cliente y no está en la BD — redirigir mostraría el genérico, peor.
+  const router = useRouter()
+  const redirectedToResultRef = useRef(false)
+  useEffect(() => {
+    if (redirectedToResultRef.current || !hasV2 || !resultToken) return
+    redirectedToResultRef.current = true
+    router.replace(`/resultado/${resultToken}`)
+  }, [hasV2, resultToken, router])
+
+  const [resultUrl, setResultUrl] = useState<string | null>(null)
+  useEffect(() => {
+    if (resultToken) setResultUrl(`${window.location.origin}/resultado/${resultToken}`)
+  }, [resultToken])
+
+  const [copied, setCopied] = useState(false)
+  async function copyResultUrl() {
+    if (!resultUrl) return
+    try {
+      await navigator.clipboard.writeText(resultUrl)
+    } catch {
+      // Contextos sin permiso de portapapeles (http local, algunos webviews).
+      const el = document.createElement("textarea")
+      el.value = resultUrl
+      el.style.position = "fixed"
+      el.style.opacity = "0"
+      document.body.appendChild(el)
+      el.select()
+      document.execCommand("copy")
+      document.body.removeChild(el)
+    }
+    setCopied(true)
+    setTimeout(() => setCopied(false), 2000)
+  }
+
   // Only fetch v1 if v2 explicitly failed (never while v2 is in progress)
   useEffect(() => {
     if (hasV2 || fetchedRef.current || (!v2Failed && v2Loading !== false)) return
@@ -174,6 +216,39 @@ export function Step4Results({ diagnosis, score, nombre, email, leadId, resultTo
           Basado en tus respuestas, esto es lo que encontramos.
         </p>
       </motion.div>
+
+      {/* Enlace propio al resultado (PLAN-MEJORAS #5): queda guardado desde
+          que se crea el Lead, antes de que termine el pipeline v2. */}
+      {resultUrl && (
+        <motion.div
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.4, delay: 0.1 }}
+          className="glass-card flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tu enlace</p>
+            <p className="truncate text-sm font-medium text-foreground">{resultUrl}</p>
+          </div>
+          <button
+            type="button"
+            onClick={copyResultUrl}
+            className="flex shrink-0 items-center justify-center gap-2 rounded-xl border-2 border-border bg-white px-4 py-2.5 text-sm font-semibold text-foreground transition-all hover:border-primary/50 hover:shadow-md"
+          >
+            {copied ? (
+              <>
+                <CheckIcon className="h-4 w-4 text-accent" weight="bold" />
+                Copiado
+              </>
+            ) : (
+              <>
+                <Copy className="h-4 w-4" />
+                Copiar enlace
+              </>
+            )}
+          </button>
+        </motion.div>
+      )}
 
       {/* Diagnosis Summary — v2 or v1 */}
       {hasV2 ? (
