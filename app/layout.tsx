@@ -69,10 +69,17 @@ export default function RootLayout({
   return (
     <html lang="es">
       <body className="font-sans antialiased">
+        {/*
+          Antes que `children`: los efectos de React se disparan hijo-primero
+          y hermano-por-hermano en orden de aparición, así que si esto va
+          después de `children`, CuponField ya leyó localStorage (vacío) para
+          cuando este efecto guarda el ?cupon= de la URL — el cupón del QR
+          nunca aparece en el campo en la primera carga (BUG-de PLAN-MEJORAS #3).
+        */}
+        <OrigenCapture />
         <AuthProvider>
           {children}
         </AuthProvider>
-        <OrigenCapture />
         <Analytics />
       </body>
     </html>

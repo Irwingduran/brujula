@@ -34,6 +34,21 @@ const itemVariants = {
 // Ver next.config.mjs: sólo se pide el negocio cuando Google Places está configurado.
 const PRESENCIA_GOOGLE = process.env.NEXT_PUBLIC_PRESENCIA_GOOGLE === "1"
 
+/**
+ * Cache de la personalización con IA de "¿Cuáles son tus principales
+ * desafíos?", a nivel de módulo (sobrevive a que Step1Business se desmonte).
+ * Sin esto, volver del paso 2 con "Atrás" remonta el componente, pierde
+ * `aiOverrides`/`aiHints` y vuelve a llamar a /api/ai/pain-points — que al
+ * tener temperatura alta devuelve etiquetas distintas cada vez, así que las
+ * tarjetas que el dueño ya había marcado cambian de texto bajo sus ojos
+ * (ver docs/tasks/PLAN-MEJORAS-APP.md #3).
+ */
+type PainOverrideMap = Partial<Record<PainPoint, { label: string; description: string }>>
+const painPointsCache = new Map<string, { overrides: PainOverrideMap; hints: string[] }>()
+function painPointsCacheKey(industria: string, industriaOtra?: string): string {
+  return industria === "otra" ? `otra:${(industriaOtra ?? "").trim().toLowerCase()}` : industria
+}
+
 const presenciaKey = (negocio?: string, ciudad?: string, vende?: string) =>
   [negocio ?? "", ciudad ?? "", vende ?? ""].map((v) => v.trim().toLowerCase()).join("|")
 
@@ -65,17 +80,31 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
 
   const [errors, setErrors] = useState<Record<string, string>>({})
 
-  // AI-powered dynamic pain overrides
-  type PainOverrideMap = Partial<Record<PainPoint, { label: string; description: string }>>
-  const [aiOverrides, setAiOverrides] = useState<PainOverrideMap>({})
-  const [aiHints, setAiHints] = useState<string[]>([])
+  // AI-powered dynamic pain overrides. Se inicializa desde painPointsCache
+  // (módulo) para que volver con "Atrás" no muestre un parpadeo genérico
+  // mientras se re-personaliza.
+  const initialPainCache = data?.industria
+    ? painPointsCache.get(painPointsCacheKey(data.industria, data.industria_otra))
+    : undefined
+  const [aiOverrides, setAiOverrides] = useState<PainOverrideMap>(initialPainCache?.overrides ?? {})
+  const [aiHints, setAiHints] = useState<string[]>(initialPainCache?.hints ?? [])
   const [aiLoading, setAiLoading] = useState(false)
-  const [aiLoaded, setAiLoaded] = useState(false)
-  const lastFetchedIndustria = useRef("")
+  const [aiLoaded, setAiLoaded] = useState(Boolean(initialPainCache))
+  const lastFetchedIndustria = useRef(initialPainCache ? (data?.industria ?? "") : "")
 
   const fetchAiPainPoints = useCallback(async (ind: string, indOtra?: string) => {
     if (!ind || ind === lastFetchedIndustria.current) return
     lastFetchedIndustria.current = ind
+
+    const cacheKey = painPointsCacheKey(ind, indOtra)
+    const cached = painPointsCache.get(cacheKey)
+    if (cached) {
+      setAiOverrides(cached.overrides)
+      setAiHints(cached.hints)
+      setAiLoaded(true)
+      return
+    }
+
     setAiLoading(true)
     setAiLoaded(false)
     try {
@@ -86,17 +115,21 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
       })
       if (res.ok) {
         const data = await res.json()
-        if (data.overrides && Object.keys(data.overrides).length > 0) {
-          setAiOverrides(data.overrides)
-        } else {
-          setAiOverrides(INDUSTRY_PAIN_OVERRIDES[ind] ?? {})
-        }
-        setAiHints(Array.isArray(data.hints) && data.hints.length > 0 ? data.hints : INDUSTRY_PAIN_HINTS[ind] ?? [])
+        const overrides: PainOverrideMap = data.overrides && Object.keys(data.overrides).length > 0
+          ? data.overrides
+          : INDUSTRY_PAIN_OVERRIDES[ind] ?? {}
+        const hints: string[] = Array.isArray(data.hints) && data.hints.length > 0 ? data.hints : INDUSTRY_PAIN_HINTS[ind] ?? []
+        setAiOverrides(overrides)
+        setAiHints(hints)
         setAiLoaded(true)
+        painPointsCache.set(cacheKey, { overrides, hints })
       } else {
         throw new Error("fetch failed")
       }
     } catch {
+      // Sin cachear: no fue una personalización real, así que el próximo
+      // intento (otra vuelta al paso, u otro cambio de industria) debe
+      // reintentar la llamada en vez de repetir el genérico para siempre.
       setAiOverrides(INDUSTRY_PAIN_OVERRIDES[ind] ?? {})
       setAiHints(INDUSTRY_PAIN_HINTS[ind] ?? [])
       setAiLoaded(true)
