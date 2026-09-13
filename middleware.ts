@@ -18,31 +18,6 @@ async function isRateLimited(ip: string): Promise<boolean> {
 }
 
 // ============================================
-// Security Headers
-// ============================================
-function addSecurityHeaders(response: NextResponse): NextResponse {
-  // Prevenir clickjacking
-  response.headers.set("X-Frame-Options", "DENY")
-  
-  // Prevenir sniffing de MIME type
-  response.headers.set("X-Content-Type-Options", "nosniff")
-  
-  // Habilitar protección XSS del navegador
-  response.headers.set("X-XSS-Protection", "1; mode=block")
-  
-  // Política de referrer
-  response.headers.set("Referrer-Policy", "strict-origin-when-cross-origin")
-  
-  // Permisos de funcionalidades
-  response.headers.set(
-    "Permissions-Policy",
-    "camera=(), microphone=(), geolocation=(), interest-cohort=()"
-  )
-  
-  return response
-}
-
-// ============================================
 // Logging de accesos
 // ============================================
 function logAccess(req: NextRequest, status: string) {
@@ -97,9 +72,8 @@ export default withAuth(
       logAccess(req, "LOGIN_PAGE")
     }
     
-    // Crear response con headers de seguridad
-    const response = NextResponse.next()
-    return addSecurityHeaders(response)
+    // Las cabeceras de seguridad ya se aplican globalmente en next.config.mjs.
+    return NextResponse.next()
   },
   {
     callbacks: {

@@ -3,8 +3,15 @@ import { LLM_MODEL, completionParams } from "@/lib/ai/llm"
 import { NextResponse } from "next/server"
 import { getKnowledgePack, getIndustryBenchmarks, getPromptGuidance } from "@/lib/diagnostico/knowledge"
 import { mapIndustria } from "@/lib/diagnostico/classifier"
+import { limitAiDiagnosisFallback } from "@/lib/rate-limit"
+import { getClientIp } from "@/lib/http/client-ip"
 
 export async function POST(request: Request) {
+  const { success } = await limitAiDiagnosisFallback(getClientIp(request))
+  if (!success) {
+    return NextResponse.json({ error: "Demasiados intentos. Espera un momento." }, { status: 429 })
+  }
+
   try {
     const { wizardData } = await request.json()
 

@@ -3,6 +3,7 @@ import { randomUUID } from "crypto"
 import { prisma } from "@/lib/prisma"
 import { limitWizardSessionCreate, limitWizardSessionPatch } from "@/lib/rate-limit"
 import { getWizardSessionId, setWizardSessionCookie } from "@/lib/wizard/session-cookie"
+import { getClientIp } from "@/lib/http/client-ip"
 
 // DATA-011 — progreso incremental del wizard antes de completarse.
 // El identificador de sesión vive en una cookie httpOnly generada aquí;
@@ -13,14 +14,6 @@ import { getWizardSessionId, setWizardSessionCookie } from "@/lib/wizard/session
 // ni entrar al pipeline — esta ruta no lo hace.
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000
-
-function getClientIp(request: Request): string {
-  return (
-    request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() ||
-    request.headers.get("x-real-ip") ||
-    "127.0.0.1"
-  )
-}
 
 // POST /api/wizard-session — Crea una sesión nueva y devuelve la cookie.
 // Sin cuerpo. Se llama al capturar el nombre, al inicio del wizard.

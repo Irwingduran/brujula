@@ -14,6 +14,11 @@ import { redis } from "./redis"
  * - Actualización de una sesión existente: 30 por sesión cada 10 minutos.
  * - Login de admin: 10 por IP cada minuto (mismo umbral que tenía el
  *   limitador en memoria que se retira en middleware.ts).
+ * - Llamadas de IA del wizard público (pain-points, questions, website,
+ *   presencia, diagnóstico, briefing): cada una se dispara 1-2 veces por
+ *   persona en un diagnóstico normal; 10 por IP cada 10 minutos deja pasar
+ *   reintentos legítimos sin abrir la puerta a quemar tokens en bucle
+ *   (ver docs/tasks/PLAN-MEJORAS-APP.md #2).
  *
  * Si Redis no está configurado, cada `limit()` degrada a "permitido" en
  * vez de bloquear: un rate limiter caído nunca debe impedir que alguien
@@ -43,6 +48,14 @@ const diagnosisExtensionCreateLimiter = createLimiter("diagnosis-extension-creat
 const diagnosisExtensionPatchLimiter = createLimiter("diagnosis-extension-patch", 30, "10 m")
 const diagnosisExtensionEmailLimiter = createLimiter("diagnosis-extension-email", 3, "1 h")
 const adminLoginLimiter = createLimiter("admin-login", 10, "1 m")
+const aiPainPointsLimiter = createLimiter("ai-pain-points", 10, "10 m")
+const aiQuestionsLimiter = createLimiter("ai-questions", 10, "10 m")
+const aiDiagnosisFallbackLimiter = createLimiter("ai-diagnosis-fallback", 10, "10 m")
+const aiBriefingLimiter = createLimiter("ai-briefing", 10, "10 m")
+const websiteAnalyzeLimiter = createLimiter("website-analyze", 10, "10 m")
+const presenciaAnalyzeLimiter = createLimiter("presencia-analyze", 10, "10 m")
+const diagnosticoStreamLimiter = createLimiter("diagnostico-stream", 5, "10 m")
+const leadCreateLimiter = createLimiter("lead-create", 10, "10 m")
 
 async function limit(limiter: Ratelimit | null, identifier: string) {
   if (!limiter) return ALLOWED_WHEN_UNCONFIGURED
@@ -77,4 +90,44 @@ export function limitDiagnosisExtensionPatch(sessionId: string) {
 /** Envío del diagnóstico completo por correo. Identificador: sesión. */
 export function limitDiagnosisExtensionEmail(sessionId: string) {
   return limit(diagnosisExtensionEmailLimiter, sessionId)
+}
+
+/** Personalizar desafíos por industria (paso 1). Identificador: IP. */
+export function limitAiPainPoints(ip: string) {
+  return limit(aiPainPointsLimiter, ip)
+}
+
+/** Generar preguntas adaptativas (paso 3, rondas 1 y 2). Identificador: IP. */
+export function limitAiQuestions(ip: string) {
+  return limit(aiQuestionsLimiter, ip)
+}
+
+/** Diagnóstico de respaldo cuando falla el pipeline v2 (paso 4). Identificador: IP. */
+export function limitAiDiagnosisFallback(ip: string) {
+  return limit(aiDiagnosisFallbackLimiter, ip)
+}
+
+/** Generar el briefing profesional al terminar el wizard. Identificador: IP. */
+export function limitAiBriefing(ip: string) {
+  return limit(aiBriefingLimiter, ip)
+}
+
+/** Analizar el sitio web indicado en el paso 1. Identificador: IP. */
+export function limitWebsiteAnalyze(ip: string) {
+  return limit(websiteAnalyzeLimiter, ip)
+}
+
+/** Buscar la presencia del negocio en Google (paso 1). Identificador: IP. */
+export function limitPresenciaAnalyze(ip: string) {
+  return limit(presenciaAnalyzeLimiter, ip)
+}
+
+/** Pipeline completo de diagnóstico (el más costoso: varias llamadas al LLM). Identificador: IP. */
+export function limitDiagnosticoStream(ip: string) {
+  return limit(diagnosticoStreamLimiter, ip)
+}
+
+/** Crear un lead desde el wizard. Identificador: IP. */
+export function limitLeadCreate(ip: string) {
+  return limit(leadCreateLimiter, ip)
 }

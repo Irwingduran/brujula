@@ -6,6 +6,8 @@ import OpenAI from "openai"
 import { LLM_MODEL_LIGHT, completionParams } from "@/lib/ai/llm"
 import { NextResponse } from "next/server"
 import { WebsiteAnalysisSchema, type WebsiteSignals } from "@/lib/ai/contracts"
+import { limitWebsiteAnalyze } from "@/lib/rate-limit"
+import { getClientIp } from "@/lib/http/client-ip"
 
 export const runtime = "nodejs"
 
@@ -28,6 +30,11 @@ interface ValidatedPublicUrl {
 }
 
 export async function POST(request: Request) {
+  const { success } = await limitWebsiteAnalyze(getClientIp(request))
+  if (!success) {
+    return NextResponse.json({ error: "Demasiados intentos. Espera un momento." }, { status: 429 })
+  }
+
   let normalizedUrl = ""
 
   try {

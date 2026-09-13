@@ -5,12 +5,19 @@ import { FormularioCamposSchema } from "@/lib/diagnostico/schemas"
 import { prepararEntradaPipeline } from "@/lib/diagnostico/entrada"
 import { extraerChunksDeDiagnostico } from "@/lib/rag/auto-improve"
 import { sendDiagnosticoEmailOnce } from "@/lib/diagnostico/send-email"
+import { limitDiagnosticoStream } from "@/lib/rate-limit"
+import { getClientIp } from "@/lib/http/client-ip"
 
 function eventStream(data: unknown): string {
   return `data: ${JSON.stringify(data)}\n\n`
 }
 
 export async function POST(request: Request) {
+  const { success } = await limitDiagnosticoStream(getClientIp(request))
+  if (!success) {
+    return NextResponse.json({ error: "Demasiados intentos. Espera un momento." }, { status: 429 })
+  }
+
   try {
     const body = await request.json()
     const { formData, leadId } = body

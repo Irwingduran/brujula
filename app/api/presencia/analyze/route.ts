@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 import { z } from "zod"
 import { analizarPresencia } from "@/lib/presencia/google-places"
+import { limitPresenciaAnalyze } from "@/lib/rate-limit"
+import { getClientIp } from "@/lib/http/client-ip"
 
 export const runtime = "nodejs"
 
@@ -16,6 +18,11 @@ const BodySchema = z.object({
  * `google.status = "no_disponible"` y el diagnóstico continúa sin esta capa.
  */
 export async function POST(request: Request) {
+  const { success } = await limitPresenciaAnalyze(getClientIp(request))
+  if (!success) {
+    return NextResponse.json({ error: "Demasiados intentos. Espera un momento." }, { status: 429 })
+  }
+
   let body: unknown
   try {
     body = await request.json()

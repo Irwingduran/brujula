@@ -5,8 +5,13 @@ import { prisma } from "@/lib/prisma"
 import { AIDiagnosisContextSchema, BranchAnswersSchema, DevelopmentPlanSchema, LeadIdRequestSchema, WebsiteAnalysisSchema } from "@/lib/ai/contracts"
 import { getKnowledgePack, getPromptGuidance } from "@/lib/diagnostico/knowledge"
 import { mapIndustria } from "@/lib/diagnostico/classifier"
+import { requireAdmin } from "@/lib/auth/require-admin"
 
+// Solo admin: lo dispara el botón de plan de desarrollo en el panel de lead.
 export async function POST(request: Request) {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   try {
     const requestData = LeadIdRequestSchema.safeParse(await request.json())
     if (!requestData.success) {
