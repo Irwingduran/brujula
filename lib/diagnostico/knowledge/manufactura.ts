@@ -192,42 +192,6 @@ Enfócate en:
 - Gestión de inventario de materia prima y producto terminado
 - Cómo reciben y gestionan pedidos de clientes (usa como_recibes_pedidos)`,
 
-  maturityDimensions: [
-    {
-      nombre: "Planificación de producción",
-      descripcion: "Cómo se decide qué y cuánto producir",
-      niveles: [
-        "Se produce según urgencia del día",
-        "Plan semanal informal sin registro",
-        "Hoja de cálculo con órdenes de producción",
-        "Sistema MRP básico con capacidad calculada",
-        "Planificación integrada con demanda e inventario en tiempo real",
-      ],
-    },
-    {
-      nombre: "Control de calidad y mermas",
-      descripcion: "Estandarización de calidad y control de desperdicio",
-      niveles: [
-        "Calidad a criterio del operador, mermas sin medir",
-        "Revisión visual sin checklist, mermas estimadas",
-        "Checklist de calidad por proceso",
-        "Control de calidad documentado con métricas de merma",
-        "Trazabilidad completa por lote con control estadístico",
-      ],
-    },
-    {
-      nombre: "Mantenimiento y capacidad",
-      descripcion: "Gestión de maquinaria y visibilidad de capacidad real",
-      niveles: [
-        "Mantenimiento solo cuando falla la máquina",
-        "Revisiones esporádicas sin calendario",
-        "Calendario de mantenimiento preventivo básico",
-        "Mantenimiento programado con alertas por uso",
-        "Mantenimiento predictivo con dashboard de capacidad",
-      ],
-    },
-  ],
-
   benchmarks: [
     {
       metrica: "Merma de materia prima",

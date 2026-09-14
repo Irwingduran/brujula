@@ -191,42 +191,6 @@ Enfócate en:
 - Retención: deserción, satisfacción y seguimiento a alumnos en riesgo
 - Administración: certificados, constancias y procesos repetitivos`,
 
-  maturityDimensions: [
-    {
-      nombre: "Inscripciones y captación",
-      descripcion: "Proceso de inscripción y seguimiento a prospectos",
-      niveles: [
-        "Inscripción en papel, sin seguimiento a prospectos",
-        "Excel con seguimiento manual esporádico",
-        "Formulario digital sin automatización",
-        "Formulario digital con seguimiento automático de prospectos",
-        "Embudo de captación activo todo el año con métricas",
-      ],
-    },
-    {
-      nombre: "Cobranza y administración",
-      descripcion: "Gestión de pagos y trámites administrativos",
-      niveles: [
-        "Cobro y registro manual sin control de atrasos",
-        "Excel con seguimiento manual de pagos",
-        "Sistema de cobranza con recordatorios básicos",
-        "Cobranza automatizada con reportes de morosidad",
-        "Sistema integrado de cobranza, inscripción y certificados",
-      ],
-    },
-    {
-      nombre: "Plataforma y comunicación",
-      descripcion: "Herramientas digitales para alumnos y padres",
-      niveles: [
-        "Todo en papel o grupos de WhatsApp informales",
-        "Grupos de WhatsApp con algo de organización",
-        "Canal oficial de comunicación (WhatsApp Business o similar)",
-        "Plataforma LMS básica con material y calificaciones",
-        "Plataforma completa integrada con comunicación y seguimiento",
-      ],
-    },
-  ],
-
   benchmarks: [
     {
       metrica: "Tasa de deserción anual",

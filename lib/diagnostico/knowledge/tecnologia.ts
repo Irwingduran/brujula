@@ -191,42 +191,6 @@ Enfócate en:
 - Documentación y autoservicio para reducir carga de soporte
 - Estructura de precios y validación contra el mercado`,
 
-  maturityDimensions: [
-    {
-      nombre: "Soporte al cliente",
-      descripcion: "Canales y trazabilidad del soporte técnico",
-      niveles: [
-        "WhatsApp o correo suelto, sin registro",
-        "Bandeja compartida sin categorización",
-        "Sistema de tickets básico",
-        "Tickets con SLA y base de conocimiento",
-        "Soporte omnicanal con métricas y autoservicio",
-      ],
-    },
-    {
-      nombre: "Ventas y captación",
-      descripcion: "Proceso comercial B2B",
-      niveles: [
-        "Todo depende del fundador, sin proceso",
-        "Referidos sin pipeline definido",
-        "CRM básico con seguimiento manual",
-        "Pipeline estructurado con métricas de conversión",
-        "Proceso de ventas replicable con equipo dedicado",
-      ],
-    },
-    {
-      nombre: "Producto y datos",
-      descripcion: "Visibilidad sobre el uso del producto y la retención",
-      niveles: [
-        "Sin métricas de uso ni de cancelación",
-        "Cancelación registrada sin análisis",
-        "Dashboard básico de uso del producto",
-        "Métricas de activación y retención por cohorte",
-        "Analítica predictiva de riesgo de cancelación",
-      ],
-    },
-  ],
-
   benchmarks: [
     {
       metrica: "Tasa de cancelación mensual",
