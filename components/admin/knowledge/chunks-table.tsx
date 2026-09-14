@@ -14,7 +14,19 @@ interface Chunk {
   tipo: string
   fuente: string
   activo: boolean
+  revisadoEn: string | null
   creadoEn: string
+}
+
+/**
+ * `activo` solo no alcanza: un chunk inactivo puede estar esperando revisión o
+ * haber sido rechazado, y son cosas distintas (uno falta verlo, el otro ya se
+ * tiró). La diferencia está en revisadoEn.
+ */
+function getEstado(chunk: Chunk): { label: string; className: string } {
+  if (chunk.activo) return { label: "Activo", className: "bg-emerald-100 text-emerald-700" }
+  if (!chunk.revisadoEn) return { label: "Pendiente", className: "bg-amber-100 text-amber-800" }
+  return { label: "Rechazado", className: "bg-red-100 text-red-700" }
 }
 
 interface ChunksResponse {
@@ -69,6 +81,17 @@ export function ChunksTable() {
   const [fuente, setFuente] = useState("")
   const [editing, setEditing] = useState<Chunk | null>(null)
   const [showCreate, setShowCreate] = useState(false)
+  // Leer un chunk completo obligaba a abrir el modal de edición, que es una
+  // pantalla para modificar, no para leer.
+  const [expandidos, setExpandidos] = useState<Set<string>>(new Set())
+
+  const toggleExpandido = (id: string) =>
+    setExpandidos((prev) => {
+      const siguiente = new Set(prev)
+      if (siguiente.has(id)) siguiente.delete(id)
+      else siguiente.add(id)
+      return siguiente
+    })
 
   const params = new URLSearchParams({ page: String(page) })
   if (search) params.set("search", search)
@@ -122,37 +145,59 @@ export function ChunksTable() {
               <th className="px-4 py-3 w-32">Industria</th>
               <th className="px-4 py-3 w-24">Tipo</th>
               <th className="px-4 py-3 w-24">Fuente</th>
-              <th className="px-4 py-3 w-20">Estado</th>
-              <th className="px-4 py-3 w-24">Acciones</th>
+              <th className="px-4 py-3 w-24">Estado</th>
+              <th className="px-4 py-3 w-24">Creado</th>
+              <th className="px-4 py-3 w-32">Acciones</th>
             </tr>
           </thead>
           <tbody>
             {isLoading ? (
-              <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">Cargando...</td></tr>
+              <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">Cargando...</td></tr>
             ) : data?.chunks.length === 0 ? (
-              <tr><td colSpan={6} className="px-4 py-8 text-center text-muted-foreground">Sin resultados</td></tr>
+              <tr><td colSpan={7} className="px-4 py-8 text-center text-muted-foreground">Sin resultados</td></tr>
             ) : (
-              data?.chunks.map((chunk) => (
-                <tr key={chunk.id} className="border-b border-border/30 hover:bg-muted/20">
-                  <td className="px-4 py-3 max-w-md truncate text-foreground">{chunk.contenido}</td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{chunk.industria}</td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${TIPO_BADGES[chunk.tipo] ?? "bg-muted text-muted-foreground"}`}>
-                      {chunk.tipo}
-                    </span>
-                  </td>
-                  <td className="px-4 py-3 text-xs text-muted-foreground">{chunk.fuente}</td>
-                  <td className="px-4 py-3">
-                    <span className={`inline-block h-2 w-2 rounded-full ${chunk.activo ? "bg-emerald-500" : "bg-red-400"}`} />
-                  </td>
-                  <td className="px-4 py-3">
-                    <div className="flex gap-2">
-                      <button onClick={() => setEditing(chunk)} className="text-xs text-primary hover:underline">Editar</button>
-                      <button onClick={() => handleDelete(chunk.id)} className="text-xs text-red-500 hover:underline">Eliminar</button>
-                    </div>
-                  </td>
-                </tr>
-              ))
+              data?.chunks.map((chunk) => {
+                const estado = getEstado(chunk)
+                const expandido = expandidos.has(chunk.id)
+
+                return (
+                  <tr key={chunk.id} className="border-b border-border/30 align-top hover:bg-muted/20">
+                    <td className="px-4 py-3 text-foreground">
+                      <p className={expandido ? "whitespace-pre-wrap" : "max-w-md truncate"}>
+                        {chunk.contenido}
+                      </p>
+                      <button
+                        onClick={() => toggleExpandido(chunk.id)}
+                        aria-expanded={expandido}
+                        className="mt-1 text-xs font-medium text-primary hover:underline"
+                      >
+                        {expandido ? "Ver menos" : "Ver completo"}
+                      </button>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">{chunk.industria}</td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${TIPO_BADGES[chunk.tipo] ?? "bg-muted text-muted-foreground"}`}>
+                        {chunk.tipo}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">{chunk.fuente}</td>
+                    <td className="px-4 py-3">
+                      <span className={`inline-block rounded-full px-2 py-0.5 text-[10px] font-semibold ${estado.className}`}>
+                        {estado.label}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-xs text-muted-foreground">
+                      {new Date(chunk.creadoEn).toLocaleDateString("es-MX")}
+                    </td>
+                    <td className="px-4 py-3">
+                      <div className="flex gap-2">
+                        <button onClick={() => setEditing(chunk)} className="text-xs text-primary hover:underline">Editar</button>
+                        <button onClick={() => handleDelete(chunk.id)} className="text-xs text-red-500 hover:underline">Eliminar</button>
+                      </div>
+                    </td>
+                  </tr>
+                )
+              })
             )}
           </tbody>
         </table>

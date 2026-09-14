@@ -82,9 +82,25 @@ export function CoverageDashboard() {
           </p>
           <p className="text-xs text-muted-foreground">Genéricos transversales</p>
         </div>
-        <Link href="/admin/knowledge/review" className="rounded-xl border border-border/50 bg-card p-4 hover:border-amber-300/50 transition-colors">
-          <p className="text-2xl font-bold text-foreground">{data.pendientesRevision}</p>
-          <p className="text-xs text-muted-foreground">Pendientes de revisión</p>
+        {/* Con cola esperando es una tarea, no una métrica: se ve distinta y
+            dice qué hacer. Igual a las demás sólo cuando no hay nada que revisar. */}
+        <Link
+          href="/admin/knowledge/review"
+          className={
+            data.pendientesRevision > 0
+              ? "rounded-xl border border-amber-300 bg-amber-50 p-4 transition-colors hover:bg-amber-100"
+              : "rounded-xl border border-border/50 bg-card p-4 transition-colors hover:border-primary/30"
+          }
+        >
+          <p className={`text-2xl font-bold ${data.pendientesRevision > 0 ? "text-amber-900" : "text-foreground"}`}>
+            {data.pendientesRevision}
+          </p>
+          <p className={`text-xs ${data.pendientesRevision > 0 ? "text-amber-800" : "text-muted-foreground"}`}>
+            Pendientes de revisión
+          </p>
+          {data.pendientesRevision > 0 && (
+            <p className="mt-1 text-xs font-semibold text-amber-800">Revisar ahora →</p>
+          )}
         </Link>
       </div>
 

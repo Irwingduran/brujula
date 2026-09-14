@@ -17,6 +17,17 @@ const NAV_ITEMS = [
   { href: "/admin/usuarios", label: "Usuarios", icon: UserCircle },
 ]
 
+/** Las sub-páginas de Knowledge no tenían navegación: sólo se llegaba a ellas
+ *  por las tarjetas del dashboard. Se despliegan al entrar a la sección. */
+const SUB_NAV: Record<string, { href: string; label: string }[]> = {
+  "/admin/knowledge": [
+    { href: "/admin/knowledge", label: "Cobertura" },
+    { href: "/admin/knowledge/chunks", label: "Chunks" },
+    { href: "/admin/knowledge/review", label: "Revisión" },
+    { href: "/admin/knowledge/test", label: "Probar retrieval" },
+  ],
+}
+
 export function AdminSidebar() {
   const pathname = usePathname()
 
@@ -44,20 +55,43 @@ export function AdminSidebar() {
             ? pathname === "/admin"
             : pathname.startsWith(item.href)
 
+          const subItems = isActive ? SUB_NAV[item.href] : undefined
+
           return (
-            <Link
-              key={item.href}
-              href={item.href}
-              className={cn(
-                "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors",
-                isActive
-                  ? "bg-sidebar-accent text-sidebar-accent-foreground"
-                  : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+            <div key={item.href}>
+              <Link
+                href={item.href}
+                className={cn(
+                  "flex items-center gap-2.5 rounded-md px-3 py-2 text-sm font-medium transition-colors",
+                  isActive
+                    ? "bg-sidebar-accent text-sidebar-accent-foreground"
+                    : "text-sidebar-foreground/70 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+                )}
+              >
+                <item.icon className="h-4 w-4" />
+                {item.label}
+              </Link>
+
+              {subItems && (
+                <div className="mt-1 ml-6 flex flex-col gap-0.5 border-l border-sidebar-border pl-3">
+                  {subItems.map((sub) => (
+                    <Link
+                      key={sub.href}
+                      href={sub.href}
+                      aria-current={pathname === sub.href ? "page" : undefined}
+                      className={cn(
+                        "rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
+                        pathname === sub.href
+                          ? "text-sidebar-accent-foreground"
+                          : "text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
+                      )}
+                    >
+                      {sub.label}
+                    </Link>
+                  ))}
+                </div>
               )}
-            >
-              <item.icon className="h-4 w-4" />
-              {item.label}
-            </Link>
+            </div>
           )
         })}
 

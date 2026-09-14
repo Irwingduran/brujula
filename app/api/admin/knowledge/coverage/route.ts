@@ -20,8 +20,11 @@ export async function GET() {
       prisma.$queryRawUnsafe<{ total: bigint }[]>(
         `SELECT COUNT(*) as total FROM "KnowledgeChunk" WHERE activo = true`
       ),
+      // Pendiente = nadie lo ha juzgado todavía (revisadoEn IS NULL). Antes
+      // contaba activo = true, que son justo los ya aprobados: la tarjeta
+      // marcaba 0 con 241 esperando en la cola.
       prisma.$queryRawUnsafe<{ total: bigint }[]>(
-        `SELECT COUNT(*) as total FROM "KnowledgeChunk" WHERE fuente = 'auto_generado' AND activo = true`
+        `SELECT COUNT(*) as total FROM "KnowledgeChunk" WHERE fuente = 'auto_generado' AND "revisadoEn" IS NULL`
       ),
     ])
 
