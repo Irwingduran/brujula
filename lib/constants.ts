@@ -81,10 +81,19 @@ export const PAIN_POINTS: { value: PainPoint; label: string; description: string
   },
   {
     value: "otro",
-    label: "Otro",
-    description: "Tengo un desafío diferente a los anteriores",
+    label: "Detalla mejor tu caso",
+    description: "Cuéntanoslo con tus palabras y el diagnóstico gana precisión",
   },
 ]
+
+/**
+ * Texto de una opción ya elegida, para resultado, admin y evidencia.
+ * "Detalla mejor tu caso" es la invitación del botón, no una respuesta: una
+ * vez marcada se muestra como "Otro" y lo que escribió la persona va aparte.
+ */
+export function optionDisplayLabel(option: { value: string; label: string }): string {
+  return option.value === "otro" ? "Otro" : option.label
+}
 
 // Industry to recommended pain points
 export const INDUSTRY_PAIN_SUGGESTIONS: Record<string, PainPoint[]> = {
@@ -412,7 +421,7 @@ export const CURRENT_TOOLS: { value: CurrentTool; label: string }[] = [
   { value: "redes_sociales", label: "Redes sociales" },
   { value: "email_manual", label: "Email manual" },
   { value: "nada", label: "Nada / Todo manual" },
-  { value: "otro", label: "Otro" },
+  { value: "otro", label: "Detalla mejor tu caso" },
 ]
 
 // ============================
@@ -463,7 +472,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "nomina_rrhh", label: "Nómina / Recursos humanos" },
           { value: "reportes", label: "Reportes / Contabilidad" },
           { value: "comunicacion", label: "Comunicación interna" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
       {
@@ -494,7 +503,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "satisfaccion", label: "Satisfacción del cliente" },
           { value: "gastos", label: "Gastos / Costos" },
           { value: "ninguna", label: "Ninguna" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
       {
@@ -505,7 +514,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "intuicion", label: "Por intuición" },
           { value: "datos_basicos", label: "Con datos básicos (Excel)" },
           { value: "reportes", label: "Con reportes estructurados" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
     ],
@@ -524,7 +533,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "redes", label: "Redes sociales" },
           { value: "referidos", label: "Referidos / Boca a boca" },
           { value: "mixto", label: "Mixto" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
       {
@@ -537,7 +546,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "competencia_precios", label: "Competencia de precios" },
           { value: "falta_marketing", label: "Falta de marketing" },
           { value: "proceso_largo", label: "Proceso de venta largo" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
     ],
@@ -555,7 +564,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "redes_basicas", label: "Redes sociales básicas" },
           { value: "web_basica", label: "Web básica / landing" },
           { value: "web_completa", label: "Web completa + redes" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
       {
@@ -568,7 +577,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "vender_online", label: "Vender online" },
           { value: "generar_confianza", label: "Generar confianza" },
           { value: "automatizar", label: "Automatizar captación de leads" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
     ],
@@ -586,7 +595,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "pedidos", label: "Pedidos y entregas" },
           { value: "inventario", label: "Inventario" },
           { value: "todo", label: "Todo lo anterior" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
       {
@@ -599,7 +608,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "retrasos", label: "Retrasos en entregas" },
           { value: "perdida_inventario", label: "Pérdida de inventario" },
           { value: "sin_seguimiento", label: "Falta de seguimiento postventa" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
     ],
@@ -617,7 +626,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "telefono", label: "Teléfono" },
           { value: "email", label: "Email" },
           { value: "varios", label: "Varios canales sin centralizar" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
       {
@@ -630,7 +639,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "alto_volumen", label: "Alto volumen de consultas" },
           { value: "canales_desorganizados", label: "Canales desorganizados" },
           { value: "clientes_insatisfechos", label: "Clientes insatisfechos" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
     ],
@@ -650,7 +659,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "web", label: "Web / landing page" },
           { value: "inbound", label: "Contenido / inbound marketing" },
           { value: "plataformas", label: "Plataformas (Upwork, Fiverr, etc.)" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
       {
@@ -663,7 +672,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "web", label: "Búsqueda orgánica / web" },
           { value: "recomendaciones", label: "Recomendaciones de colegas" },
           { value: "no_se", label: "No estoy seguro / ninguno destaca" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
     ],
@@ -681,7 +690,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "toggl", label: "Toggl / Clockify / Harvest" },
           { value: "excel", label: "Excel / hoja de cálculo" },
           { value: "papel", label: "Papel / notas" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
       {
@@ -693,7 +702,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "plantillas", label: "Con plantillas (Word, Google Docs)" },
           { value: "herramienta", label: "Con herramienta especializada (PandaDoc, Qwilr)" },
           { value: "no_hago", label: "No hago propuestas formales" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
     ],
@@ -711,7 +720,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "plataforma", label: "Plataforma de facturación" },
           { value: "contador", label: "Mi contador las hace" },
           { value: "automatico", label: "Facturación automática / recurrente" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
       {
@@ -724,7 +733,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "retainer", label: "Retainer / honorarios mensuales" },
           { value: "mixto", label: "Mezcla de varios modelos" },
           { value: "sin_estructura", label: "Sin estructura definida" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
     ],
@@ -742,7 +751,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "email", label: "Email ocasional" },
           { value: "llamada", label: "Llamada de check-in" },
           { value: "crm", label: "CRM con automatización" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
       {
@@ -755,7 +764,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
           { value: "llamada", label: "Llamada de check-in" },
           { value: "encuesta", label: "Encuesta / NPS" },
           { value: "renovacion", label: "Por la tasa de renovación" },
-          { value: "otro", label: "Otro" },
+          { value: "otro", label: "Detalla mejor tu caso" },
         ],
       },
     ],
@@ -773,224 +782,6 @@ export const ANALYSIS_MESSAGES = [
   "Identificando oportunidades de mejora...",
   "Preparando tu diagnóstico personalizado...",
 ]
-
-// ============================
-// Simulated follow-up questions per industry (Step 3)
-// ============================
-
-export interface SimulatedQuestionWithOptions {
-  question: string
-  options: { value: string; label: string }[]
-}
-
-export const SIMULATED_QUESTIONS: Record<string, SimulatedQuestionWithOptions[]> = {
-  restaurante: [
-    {
-      question: "¿Cuántos pedidos manejan en promedio por día?",
-      options: [
-        { value: "menos_20", label: "Menos de 20" },
-        { value: "20_50", label: "20-50" },
-        { value: "50_100", label: "50-100" },
-        { value: "mas_100", label: "Más de 100" },
-      ],
-    },
-    {
-      question: "¿Tienen un sistema de reservas o delivery propio?",
-      options: [
-        { value: "ambos", label: "Sí, ambos" },
-        { value: "solo_reservas", label: "Solo reservas" },
-        { value: "solo_delivery", label: "Solo delivery" },
-        { value: "no", label: "No tenemos" },
-        { value: "otro", label: "Otro" },
-      ],
-    },
-  ],
-  retail: [
-    {
-      question: "¿Cuántos productos o SKUs manejas aproximadamente?",
-      options: [
-        { value: "menos_50", label: "Menos de 50" },
-        { value: "50_200", label: "50-200" },
-        { value: "200_1000", label: "200-1,000" },
-        { value: "mas_1000", label: "Más de 1,000" },
-      ],
-    },
-    {
-      question: "¿Vendes por algún canal online actualmente?",
-      options: [
-        { value: "tienda_propia", label: "Sí, tienda propia" },
-        { value: "marketplace", label: "Marketplace (Amazon, MercadoLibre, etc.)" },
-        { value: "redes", label: "Redes sociales" },
-        { value: "no", label: "No vendo online" },
-        { value: "otro", label: "Otro" },
-      ],
-    },
-  ],
-  servicios_profesionales: [
-    {
-      question: "¿Cuántos clientes activos tienes al mes?",
-      options: [
-        { value: "menos_10", label: "Menos de 10" },
-        { value: "10_30", label: "10-30" },
-        { value: "30_50", label: "30-50" },
-        { value: "mas_50", label: "Más de 50" },
-      ],
-    },
-    {
-      question: "¿Cómo gestionas tus citas y seguimiento actualmente?",
-      options: [
-        { value: "manual", label: "Manual (papel / correo)" },
-        { value: "calendario", label: "Calendario digital (Google, Outlook)" },
-        { value: "software", label: "Software especializado" },
-        { value: "no_gestiono", label: "No lo gestiono" },
-        { value: "otro", label: "Otro" },
-      ],
-    },
-  ],
-  salud: [
-    {
-      question: "¿Cuántos pacientes atiendes por semana?",
-      options: [
-        { value: "menos_20", label: "Menos de 20" },
-        { value: "20_50", label: "20-50" },
-        { value: "50_100", label: "50-100" },
-        { value: "mas_100", label: "Más de 100" },
-      ],
-    },
-    {
-      question: "¿Tienes un sistema de agendamiento digital?",
-      options: [
-        { value: "si", label: "Sí, lo uso activamente" },
-        { value: "basico", label: "Tengo uno básico" },
-        { value: "no", label: "No tengo" },
-        { value: "otro", label: "Otro" },
-      ],
-    },
-  ],
-  educacion: [
-    {
-      question: "¿Cuántos alumnos o participantes tienes activos?",
-      options: [
-        { value: "menos_20", label: "Menos de 20" },
-        { value: "20_50", label: "20-50" },
-        { value: "50_200", label: "50-200" },
-        { value: "mas_200", label: "Más de 200" },
-      ],
-    },
-    {
-      question: "¿Ofreces cursos online o presenciales?",
-      options: [
-        { value: "online", label: "Solo online" },
-        { value: "presencial", label: "Solo presenciales" },
-        { value: "ambos", label: "Ambos" },
-        { value: "planeando", label: "Estoy planeando" },
-        { value: "otro", label: "Otro" },
-      ],
-    },
-  ],
-  inmobiliaria: [
-    {
-      question: "¿Cuántas propiedades manejas actualmente?",
-      options: [
-        { value: "menos_10", label: "Menos de 10" },
-        { value: "10_30", label: "10-30" },
-        { value: "30_100", label: "30-100" },
-        { value: "mas_100", label: "Más de 100" },
-      ],
-    },
-    {
-      question: "¿Cómo gestionas el seguimiento con prospectos?",
-      options: [
-        { value: "manual", label: "Manual (Excel / papel)" },
-        { value: "crm", label: "CRM" },
-        { value: "whatsapp", label: "WhatsApp" },
-        { value: "no_gestiono", label: "No lo gestiono" },
-        { value: "otro", label: "Otro" },
-      ],
-    },
-  ],
-  tecnologia: [
-    {
-      question: "¿Qué tipo de clientes atienden (B2B o B2C)?",
-      options: [
-        { value: "b2b", label: "B2B (empresas)" },
-        { value: "b2c", label: "B2C (consumidores)" },
-        { value: "ambos", label: "Ambos" },
-        { value: "otro", label: "Otro" },
-      ],
-    },
-    {
-      question: "¿Cuántos proyectos activos manejan al mismo tiempo?",
-      options: [
-        { value: "menos_5", label: "Menos de 5" },
-        { value: "5_10", label: "5-10" },
-        { value: "10_20", label: "10-20" },
-        { value: "mas_20", label: "Más de 20" },
-      ],
-    },
-  ],
-  manufactura: [
-    {
-      question: "¿Cuántas líneas de producción manejas?",
-      options: [
-        { value: "una", label: "1 línea" },
-        { value: "2_5", label: "2-5 líneas" },
-        { value: "mas_5", label: "Más de 5 líneas" },
-        { value: "otro", label: "Otro" },
-      ],
-    },
-    {
-      question: "¿Tienes control de inventario digitalizado?",
-      options: [
-        { value: "si", label: "Sí, completamente" },
-        { value: "parcial", label: "Parcialmente" },
-        { value: "no", label: "No, todo manual" },
-        { value: "otro", label: "Otro" },
-      ],
-    },
-  ],
-  logistica: [
-    {
-      question: "¿Cuántos envíos manejas por semana?",
-      options: [
-        { value: "menos_50", label: "Menos de 50" },
-        { value: "50_200", label: "50-200" },
-        { value: "200_500", label: "200-500" },
-        { value: "mas_500", label: "Más de 500" },
-      ],
-    },
-    {
-      question: "¿Tienen sistema de rastreo para sus clientes?",
-      options: [
-        { value: "si", label: "Sí, completo" },
-        { value: "basico", label: "Básico" },
-        { value: "no", label: "No tenemos" },
-        { value: "otro", label: "Otro" },
-      ],
-    },
-  ],
-  otra: [
-    {
-      question: "¿Cuántas personas interactúan con tus clientes diariamente?",
-      options: [
-        { value: "1_2", label: "1-2 personas" },
-        { value: "3_5", label: "3-5 personas" },
-        { value: "6_10", label: "6-10 personas" },
-        { value: "mas_10", label: "Más de 10" },
-      ],
-    },
-    {
-      question: "¿Qué porcentaje de tus procesos están digitalizados?",
-      options: [
-        { value: "nada", label: "0% — Todo manual" },
-        { value: "poco", label: "1-25%" },
-        { value: "medio", label: "26-50%" },
-        { value: "bastante", label: "51-75%" },
-        { value: "mucho", label: "76-100%" },
-      ],
-    },
-  ],
-}
 
 // ============================
 // Pipeline stages

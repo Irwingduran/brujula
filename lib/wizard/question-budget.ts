@@ -3,7 +3,7 @@
 export const MAX_DIAGNOSTICO_QUESTIONS = 22
 
 // Paso 1: nombre, industria, tamaño, dolores, sitio web y herramientas.
-// Paso 2: presupuesto, urgencia y correo.
+// Paso 2: correo. Cierre del paso 3: presupuesto y urgencia.
 export const BASE_DIAGNOSTICO_QUESTIONS = 9
 
 // Hasta cuatro ramas de dos campos cada una.

@@ -150,8 +150,6 @@ DATOS DEL PROSPECTO:
 - Tamaño: ${step1.tamano_empresa} personas
 - Principales dolores: ${doloresText}${step1.dolor_otro ? ` (especificó: ${step1.dolor_otro})` : ""}
 - Herramientas actuales: ${step1.herramientas_actuales.join(", ")}${step1.herramienta_otra ? ` (especificó: ${step1.herramienta_otra})` : ""}
-- Presupuesto: ${step2.presupuesto}
-- Urgencia: ${step2.urgencia}
 - Situación específica:
 ${branchContext}${previousContext}${websiteContext}${ragSection}
 

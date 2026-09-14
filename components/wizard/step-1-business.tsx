@@ -215,9 +215,9 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
     if (industria === "otra" && !industriaOtra.trim()) e.industriaOtra = "Especifica tu industria"
     if (!tamano) e.tamano = "Selecciona el tamaño de tu empresa"
     if (dolores.length === 0) e.dolores = "Selecciona al menos un problema"
-    if (dolores.includes("otro") && !dolorOtro.trim()) e.dolorOtro = "Describe tu desafío"
+    if (dolores.includes("otro") && !dolorOtro.trim()) e.dolorOtro = "Cuéntanos un poco más para afinar el diagnóstico"
     if (herramientas.length === 0) e.herramientas = "Selecciona al menos una herramienta"
-    if (herramientas.includes("otro") && !herramientaOtra.trim()) e.herramientaOtra = "Especifica tu herramienta"
+    if (herramientas.includes("otro") && !herramientaOtra.trim()) e.herramientaOtra = "Cuéntanos un poco más para afinar el diagnóstico"
     // ✅ Validación opcional de URL si se proporcionó
     if (urlSitio.trim() && !isValidUrl(urlSitio)) {
       e.urlSitio = "Ingresa un dominio válido (ej: tunegocio.com)"
@@ -329,9 +329,9 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
 
       {/* Header */}
       <motion.div variants={itemVariants} className="text-center lg:text-left">
-        <h2 className="font-sans text-3xl font-bold text-foreground tracking-tight">
+        <h1 className="font-sans text-3xl font-bold text-foreground tracking-tight">
           Cuéntanos sobre tu negocio
-        </h2>
+        </h1>
         <p className="mt-2 text-lg text-muted-foreground">
           Esta información nos ayuda a personalizar tu diagnóstico.
         </p>
@@ -344,7 +344,7 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
             <User className="h-5 w-5" />
           </div>
           <h3 className="text-base font-semibold text-foreground">
-            ¿Cómo te llamas?
+            <label htmlFor="nombre">¿Cómo te llamas?</label>
           </h3>
         </div>
         <input
@@ -365,7 +365,7 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
           <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
             <Buildings className="h-5 w-5" />
           </div>
-          <legend className="text-base font-semibold text-foreground">
+          <legend id="industria-legend" className="text-base font-semibold text-foreground">
             ¿En qué industria opera tu negocio?
           </legend>
         </div>
@@ -373,6 +373,7 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
           <select
             value={industria}
             onChange={(e) => setIndustria(e.target.value)}
+            aria-labelledby="industria-legend"
             className="w-full appearance-none rounded-xl border-2 border-border bg-white px-4 py-3.5 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
           >
             <option value="">Selecciona una opción</option>
@@ -390,6 +391,7 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
             value={industriaOtra}
             onChange={(e) => setIndustriaOtra(e.target.value)}
             placeholder="Especifica tu industria"
+            aria-label="Especifica tu industria"
             className="mt-3 w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
           />
         )}
@@ -412,6 +414,7 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
             <motion.button
               key={s.value}
               type="button"
+              aria-pressed={tamano === s.value}
               onClick={() => setTamano(s.value)}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
@@ -486,6 +489,8 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
             <motion.button
               key={p.value}
               type="button"
+              role="checkbox"
+              aria-checked={dolores.includes(p.value)}
               onClick={() => togglePain(p.value)}
               whileHover={{ scale: 1.01 }}
               whileTap={{ scale: 0.99 }}
@@ -528,7 +533,8 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
             rows={2}
             value={dolorOtro}
             onChange={(e) => setDolorOtro(e.target.value)}
-            placeholder="Describe tu desafío..."
+            placeholder="Cuéntanoslo con tus palabras"
+            aria-label="Detalla tu desafío"
             className="mt-3 w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 resize-none"
           />
         )}
@@ -604,7 +610,7 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
           </div>
           <div>
             <h3 className="text-base font-semibold text-foreground">
-              ¿Tienes sitio web? (opcional)
+              <label htmlFor="urlSitio">¿Tienes sitio web? (opcional)</label>
             </h3>
             <p className="text-sm text-muted-foreground">
               Lo analizamos al continuar para personalizar tu diagnóstico
@@ -613,6 +619,7 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
         </div>
 
         <input
+          id="urlSitio"
           type="text"
           inputMode="url"
           autoCapitalize="none"
@@ -632,7 +639,7 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
         />
 
         {websiteAnalyzed && !websiteError && (
-          <div className="mt-3 flex items-center gap-2 text-sm text-accent">
+          <div className="mt-3 flex items-center gap-2 text-sm text-emerald-700">
             <CheckCircle className="h-4 w-4" />
             <span>Sitio analizado</span>
           </div>
@@ -659,11 +666,12 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
             <motion.button
               key={t.value}
               type="button"
+              aria-pressed={herramientas.includes(t.value)}
               onClick={() => toggleTool(t.value)}
               whileHover={{ scale: 1.05 }}
               whileTap={{ scale: 0.95 }}
               className={cn(
-                "rounded-full border-2 px-5 py-2 text-sm font-semibold transition-all duration-200",
+                "rounded-full border-2 px-5 py-2.5 text-sm font-semibold transition-all duration-200",
                 herramientas.includes(t.value)
                   ? "border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/25"
                   : "border-border bg-white text-foreground hover:border-primary/50 hover:shadow-md"
@@ -680,7 +688,8 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
             type="text"
             value={herramientaOtra}
             onChange={(e) => setHerramientaOtra(e.target.value)}
-            placeholder="Especifica tu herramienta..."
+            placeholder="Cuéntanoslo con tus palabras"
+            aria-label="Detalla tu herramienta"
             className="mt-3 w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
           />
         )}

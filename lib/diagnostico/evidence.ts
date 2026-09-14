@@ -9,6 +9,7 @@ import {
   INDUSTRIES,
   PAIN_POINTS,
   URGENCY_OPTIONS,
+  optionDisplayLabel,
 } from "@/lib/constants"
 
 /**
@@ -18,7 +19,7 @@ import {
  */
 const OPTION_LABELS: Record<string, Record<string, string>> = (() => {
   const toMap = (options: readonly { value: string; label: string }[]) =>
-    Object.fromEntries(options.map((option) => [option.value, option.label]))
+    Object.fromEntries(options.map((option) => [option.value, optionDisplayLabel(option)]))
   const labels: Record<string, Record<string, string>> = {
     industria: toMap(INDUSTRIES),
     tamano_empresa: toMap(COMPANY_SIZES),
