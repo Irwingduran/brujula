@@ -11,7 +11,9 @@ out
 
 # Documentation and scripts (local only)
 /scripts/*
-!/scripts/rag/
+# Excepción: los scripts que escriben en la BD de producción se versionan,
+# para que sus guardas no dependan de la copia local de cada máquina.
+!/scripts/reindex-knowledge.ts
 /docs
 
 # macOS system files
