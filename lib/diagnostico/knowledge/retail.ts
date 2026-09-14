@@ -151,42 +151,6 @@ Enfócate en:
 - Métricas de ventas: ticket promedio, rotación de inventario, margen por producto
 NO trates este negocio como una consultoría o servicio profesional.`,
 
-  maturityDimensions: [
-    {
-      nombre: "Gestión de inventario",
-      descripcion: "Control y visibilidad del stock",
-      niveles: [
-        "Inventario mental o en papel",
-        "Registro en Excel básico",
-        "Software de inventario básico",
-        "Sistema POS con inventario en tiempo real",
-        "Inventario automatizado con alertas de reposición",
-      ],
-    },
-    {
-      nombre: "Canales de venta",
-      descripcion: "Presencia y venta en múltiples canales",
-      niveles: [
-        "Solo tienda física",
-        "Tienda física + WhatsApp",
-        "Tienda física + redes sociales",
-        "Tienda física + tienda online",
-        "Omnicanal integrado con inventario unificado",
-      ],
-    },
-    {
-      nombre: "Captación de clientes",
-      descripcion: "Estrategias para atraer nuevo tráfico",
-      niveles: [
-        "Dependencia total del tráfico peatonal",
-        "Redes sociales sin inversión",
-        "Google Business activo + redes",
-        "Publicidad digital segmentada",
-        "Múltiples canales con embudo de captación",
-      ],
-    },
-  ],
-
   benchmarks: [
     {
       metrica: "Margen bruto promedio",
