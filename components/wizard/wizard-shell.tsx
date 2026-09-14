@@ -313,9 +313,9 @@ export function WizardShell() {
       {/* Header Mobile */}
       <header className="sticky top-0 z-50 border-b border-border/50 bg-white/80 backdrop-blur-xl lg:hidden">
         <div className="flex items-center justify-between px-4 py-3">
-          <Link 
-            href="/" 
-            className="flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
+          <Link
+            href="/"
+            className="flex items-center gap-2 p-2 -m-2 text-sm text-muted-foreground hover:text-foreground transition-colors"
           >
             <ArrowLeft className="h-4 w-4" />
             <span>Volver</span>
@@ -333,7 +333,14 @@ export function WizardShell() {
               {Math.round(progressPercent)}%
             </span>
           </div>
-          <div className="h-2 rounded-full bg-muted/50 overflow-hidden">
+          <div
+            role="progressbar"
+            aria-valuenow={Math.round(progressPercent)}
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-label={`Paso ${currentStep + 1} de ${STEPS.length}`}
+            className="h-2 rounded-full bg-muted/50 overflow-hidden"
+          >
             <motion.div
               className="h-full gradient-primary rounded-full"
               initial={{ width: 0 }}
@@ -349,7 +356,7 @@ export function WizardShell() {
         <aside className="hidden lg:flex lg:w-80 lg:flex-col lg:fixed lg:inset-y-0 lg:left-0 lg:border-r lg:border-border/50 lg:bg-white/70 lg:backdrop-blur-xl">
           {/* Logo */}
           <div className="flex items-center gap-3 px-6 py-5 border-b border-border/50">
-            <Link href="/" className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors">
+            <Link href="/" aria-label="Volver al inicio" className="flex items-center gap-2 p-2 -m-2 text-muted-foreground hover:text-foreground transition-colors">
               <ArrowLeft className="h-4 w-4" />
             </Link>
             <Logo />
@@ -367,6 +374,7 @@ export function WizardShell() {
                   <motion.div
                     key={step.label}
                     initial={false}
+                    aria-current={isActive ? "step" : undefined}
                     animate={{
                       backgroundColor: isActive ? "rgba(var(--primary), 0.08)" : "transparent",
                     }}
@@ -424,7 +432,7 @@ export function WizardShell() {
                       </p>
                       <p className={cn(
                         "text-sm mt-0.5 transition-colors",
-                        isActive ? "text-muted-foreground" : "text-muted-foreground/60"
+                        isActive ? "text-muted-foreground" : "text-muted-foreground/80"
                       )}>
                         {step.description}
                       </p>

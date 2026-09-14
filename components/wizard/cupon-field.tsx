@@ -59,7 +59,7 @@ export function CuponField() {
         {cupon && <CheckCircle className="h-6 w-6 shrink-0 text-accent" weight="fill" />}
       </div>
       {cupon && (
-        <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="mt-2 text-sm font-medium text-accent">
+        <motion.p initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} className="mt-2 text-sm font-medium text-emerald-700">
           {cupon.beneficio} <span className="font-normal text-muted-foreground">· {cupon.campana}</span>
         </motion.p>
       )}

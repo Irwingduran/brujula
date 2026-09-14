@@ -329,7 +329,7 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
           </div>
         </motion.div>
 
-        <h2 className="mb-2 text-2xl font-bold text-foreground">Analizando tu información</h2>
+        <h1 className="mb-2 text-2xl font-bold text-foreground">Analizando tu información</h1>
         <p className="mb-8 text-muted-foreground">Esto solo tomará unos segundos...</p>
 
         <div className="w-full max-w-sm space-y-3">
@@ -394,7 +394,7 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
           <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-accent/20 mb-4">
             <Brain className="h-8 w-8 text-accent" weight="fill" />
           </div>
-          <h2 className="text-2xl font-bold text-foreground">Analizando tus respuestas</h2>
+          <h1 className="text-2xl font-bold text-foreground">Analizando tus respuestas</h1>
           <p className="mt-2 text-muted-foreground">La IA está identificando los puntos clave para profundizar...</p>
         </div>
 
@@ -458,9 +458,9 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
           transition={{ duration: 0.3 }}
           className="text-center lg:text-left"
         >
-          <h2 className="font-sans text-3xl font-bold text-foreground tracking-tight">
+          <h1 className="font-sans text-3xl font-bold text-foreground tracking-tight">
             Último paso antes de tu diagnóstico
-          </h2>
+          </h1>
           <p className="mt-2 text-lg text-muted-foreground">
             Dos datos para que las recomendaciones quepan en tu realidad, no en un ideal.
           </p>
@@ -595,9 +595,9 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
         className="text-center lg:text-left"
       >
         <div className="flex items-center justify-center gap-3 lg:justify-start mb-2">
-          <h2 className="font-sans text-3xl font-bold text-foreground tracking-tight">
+          <h1 className="font-sans text-3xl font-bold text-foreground tracking-tight">
             {currentRound === 1 ? "Cuéntanos más sobre tu caso" : "Profundicemos un poco más"}
-          </h2>
+          </h1>
         </div>
         <p className="text-lg text-muted-foreground">
           {currentRound === 1
@@ -609,7 +609,7 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
             Ronda {currentRound} de 2
           </span>
           <span className="text-xs text-muted-foreground">·</span>
-          <span className="text-xs font-medium text-accent">
+          <span className="text-xs font-medium text-emerald-700">
             {totalAnswered + Object.keys(answers).length} respuestas recopiladas
           </span>
         </div>
@@ -624,7 +624,7 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
         >
           <div className="flex items-center gap-1.5 mb-2">
             <Eye className="h-3.5 w-3.5 text-accent" weight="fill" />
-            <span className="text-[11px] font-bold text-accent uppercase tracking-wider">Lo que ya sabemos</span>
+            <span className="text-[11px] font-bold text-emerald-700 uppercase tracking-wider">Lo que ya sabemos</span>
           </div>
           <div className="flex flex-wrap gap-2">
             {completedRounds.flatMap((r) => r.answers).map((a, i) => (
@@ -659,6 +659,9 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
               <motion.button
                 key={opt.value}
                 type="button"
+                {...(q.answerMode === "multiple"
+                  ? { role: "checkbox" as const, "aria-checked": (answers[qIndex] ?? []).includes(opt.value) }
+                  : { "aria-pressed": (answers[qIndex] ?? []).includes(opt.value) })}
                 onClick={() => selectAnswer(qIndex, opt.value, q)}
                 whileHover={{ scale: 1.02 }}
                 whileTap={{ scale: 0.98 }}
@@ -681,6 +684,7 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
               value={otherTexts[qIndex] ?? ""}
               onChange={(e) => updateOtherText(qIndex, e.target.value)}
               placeholder="Especifica tu respuesta..."
+              aria-label="Especifica tu respuesta"
               maxLength={300}
               className="mt-3 w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
             />

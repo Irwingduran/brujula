@@ -144,9 +144,9 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
 
       {/* Header */}
       <motion.div variants={itemVariants} className="text-center lg:text-left">
-        <h2 className="font-sans text-3xl font-bold text-foreground tracking-tight">
+        <h1 className="font-sans text-3xl font-bold text-foreground tracking-tight">
           Profundicemos un poco más
-        </h2>
+        </h1>
         <p className="mt-2 text-lg text-muted-foreground">
           Estas preguntas nos ayudan a generar un diagnóstico más preciso.
         </p>
@@ -197,6 +197,7 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
                         value={branchAnswers[`${field.id}_otro`] ?? ""}
                         onChange={(e) => updateBranch(`${field.id}_otro`, e.target.value)}
                         placeholder="Cuéntanoslo con tus palabras"
+                        aria-label="Detalla tu respuesta"
                         maxLength={300}
                         className="mt-3 w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
                       />
@@ -242,6 +243,7 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
                         value={branchAnswers[`${field.id}_otro`] ?? ""}
                         onChange={(e) => updateBranch(`${field.id}_otro`, e.target.value)}
                         placeholder="Cuéntanoslo con tus palabras"
+                        aria-label="Detalla tu respuesta"
                         maxLength={300}
                         className="mt-3 w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
                       />
