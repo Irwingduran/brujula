@@ -186,42 +186,6 @@ Enfócate en:
 - Mantenimiento de flotilla (usa cuantos_vehiculos)
 - Diversificación de clientes y reducción de dependencia`,
 
-  maturityDimensions: [
-    {
-      nombre: "Gestión de envíos",
-      descripcion: "Control y rastreo de entregas",
-      niveles: [
-        "Envíos manuales sin tracking",
-        "Registro en Excel con llamadas de seguimiento",
-        "Sistema básico con estados de envío",
-        "TMS con tracking en tiempo real",
-        "Sistema completo con notificaciones automáticas y portal de cliente",
-      ],
-    },
-    {
-      nombre: "Optimización de operaciones",
-      descripcion: "Rutas, almacén y flotilla",
-      niveles: [
-        "Rutas por costumbre, almacén manual",
-        "App de rutas básica (Google Maps)",
-        "Software de optimización de rutas",
-        "TMS integrado con WMS y mantenimiento de flotilla",
-        "Operación fully digital con IA predictiva",
-      ],
-    },
-    {
-      nombre: "Métricas y mejora",
-      descripcion: "Datos para tomar decisiones",
-      niveles: [
-        "Sin métricas, todo por sensación",
-        "Reportes manuales mensuales",
-        "Dashboard con KPIs básicos",
-        "Métricas en tiempo real con alertas",
-        "Analytics predictivo y optimización continua",
-      ],
-    },
-  ],
-
   benchmarks: [
     {
       metrica: "Tasa de entrega exitosa",
