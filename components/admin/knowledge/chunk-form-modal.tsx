@@ -1,17 +1,13 @@
 "use client"
 
 import { useState } from "react"
+import { KNOWLEDGE_INDUSTRIES } from "@/lib/constants"
 
 interface ChunkFormModalProps {
   chunk?: { id: string; contenido: string; industria: string; segmento: string | null; tipo: string; activo: boolean } | null
   onClose: () => void
   onSaved: () => void
 }
-
-const INDUSTRIES = [
-  "retail", "servicios_profesionales", "restaurante", "salud",
-  "inmobiliaria", "logistica", "generico",
-]
 
 const TIPOS = ["sintoma", "accion", "benchmark", "historia", "pregunta_guia"]
 
@@ -68,7 +64,7 @@ export function ChunkFormModal({ chunk, onClose, onSaved }: ChunkFormModalProps)
               <div>
                 <label className="mb-1 block text-xs font-medium text-muted-foreground">Industria</label>
                 <select value={industria} onChange={(e) => setIndustria(e.target.value)} className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm">
-                  {INDUSTRIES.map((i) => <option key={i} value={i}>{i}</option>)}
+                  {KNOWLEDGE_INDUSTRIES.map((i) => <option key={i.value} value={i.value}>{i.label}</option>)}
                 </select>
               </div>
               <div>

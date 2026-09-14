@@ -2,6 +2,7 @@
 
 import useSWR from "swr"
 import Link from "next/link"
+import { KNOWLEDGE_INDUSTRIES } from "@/lib/constants"
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
@@ -13,15 +14,9 @@ interface CoverageData {
   porFuente: { fuente: string; total: number }[]
 }
 
-const INDUSTRY_LABELS: Record<string, string> = {
-  retail: "Retail / Tienda",
-  servicios_profesionales: "Servicios Profesionales",
-  restaurante: "Restaurante / Alimentos",
-  salud: "Salud / Bienestar",
-  inmobiliaria: "Inmobiliaria",
-  logistica: "Logística / Transporte",
-  generico: "Genérico (transversal)",
-}
+const INDUSTRY_LABELS: Record<string, string> = Object.fromEntries(
+  KNOWLEDGE_INDUSTRIES.map((i) => [i.value, i.label]),
+)
 
 const TIPO_LABELS: Record<string, string> = {
   sintoma: "Síntomas",

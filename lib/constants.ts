@@ -17,6 +17,21 @@ export const INDUSTRIES = [
   { value: "otra", label: "Otra" },
 ] as const
 
+/**
+ * Industrias tal como se guardan en KnowledgeChunk.industria: son el
+ * industryCode del clasificador —donde "otra" se guarda como "otro"— más
+ * "generico" para el contenido transversal. Derivada de INDUSTRIES a
+ * propósito: las pantallas de knowledge tenían su propia copia y se
+ * quedaron sin tecnología, manufactura ni educación al agregarlas.
+ */
+export const KNOWLEDGE_INDUSTRIES: { value: string; label: string }[] = [
+  ...INDUSTRIES.map((i) => ({
+    value: i.value === "otra" ? "otro" : i.value,
+    label: i.label,
+  })),
+  { value: "generico", label: "Genérico (transversal)" },
+]
+
 // ============================
 // Company size options
 // ============================

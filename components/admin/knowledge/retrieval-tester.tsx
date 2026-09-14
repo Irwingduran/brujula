@@ -1,11 +1,7 @@
 "use client"
 
 import { useState } from "react"
-
-const INDUSTRIES = [
-  "retail", "servicios_profesionales", "restaurante", "salud",
-  "inmobiliaria", "logistica",
-]
+import { KNOWLEDGE_INDUSTRIES } from "@/lib/constants"
 
 interface RetrievalResult {
   chunks: {
@@ -68,7 +64,7 @@ export function RetrievalTester() {
             className="flex-1 min-w-[300px] rounded-lg border border-border bg-background px-3 py-2 text-sm"
           />
           <select value={industria} onChange={(e) => setIndustria(e.target.value)} className="rounded-lg border border-border bg-card px-3 py-2 text-sm">
-            {INDUSTRIES.map((i) => <option key={i} value={i}>{i}</option>)}
+            {KNOWLEDGE_INDUSTRIES.map((i) => <option key={i.value} value={i.value}>{i.label}</option>)}
           </select>
           <select value={topK} onChange={(e) => setTopK(Number(e.target.value))} className="rounded-lg border border-border bg-card px-3 py-2 text-sm">
             {[3, 5, 6, 8, 10].map((n) => <option key={n} value={n}>Top {n}</option>)}
