@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server"
 import { retrieveKnowledgeChunks, formatAsPromptGuidance } from "@/lib/rag"
+import { requireAdmin } from "@/lib/auth/require-admin"
 
 export async function POST(request: Request) {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   try {
     const body = await request.json()
     const { query, industria, topK = 6 } = body
