@@ -236,8 +236,6 @@ export const WizardStep2Schema = z.object({
   // múltiples se preservan sin pérdida en respuestas_normalizadas.
   respuestas_branch: z.record(z.string()).default({}),
   respuestas_normalizadas: z.array(NormalizedAnswerSchema).default([]),
-  presupuesto: z.enum(["menos_500", "500_1500", "1500_3000", "3000_plus", "no_definido"]),
-  urgencia: z.enum(["inmediata", "1_3_meses", "3_6_meses", "solo_explorando"]),
   email: z.string().trim().email(),
 })
 
@@ -250,6 +248,9 @@ export const WizardTelefonoSchema = z.object({
 export const WizardStep3Schema = z.object({
   respuestas_ia: z.array(z.string()),
   respuestas_normalizadas: z.array(NormalizedAnswerSchema).default([]),
+  // Se preguntan al cierre del paso 3, no en el 2: ver WizardStep3Data.
+  presupuesto: z.enum(["menos_500", "500_1500", "1500_3000", "3000_plus", "no_definido"]),
+  urgencia: z.enum(["inmediata", "1_3_meses", "3_6_meses", "solo_explorando"]),
 })
 
 export const WizardSubmissionSchema = z.object({

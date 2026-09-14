@@ -81,8 +81,8 @@ export const PAIN_POINTS: { value: PainPoint; label: string; description: string
   },
   {
     value: "otro",
-    label: "Otro",
-    description: "Tengo un desafío diferente a los anteriores",
+    label: "Detalla mejor tu caso",
+    description: "Cuéntanoslo con tus palabras y el diagnóstico gana precisión",
   },
 ]
 
@@ -412,7 +412,7 @@ export const CURRENT_TOOLS: { value: CurrentTool; label: string }[] = [
   { value: "redes_sociales", label: "Redes sociales" },
   { value: "email_manual", label: "Email manual" },
   { value: "nada", label: "Nada / Todo manual" },
-  { value: "otro", label: "Otro" },
+  { value: "otro", label: "Detalla mejor tu caso" },
 ]
 
 // ============================

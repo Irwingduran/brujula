@@ -95,8 +95,10 @@ export function calculateScore(data: WizardData): ScoreBreakdown {
     }
   }
 
-  const presupuesto = scoreBudget(data.step2.presupuesto)
-  const urgencia = scoreUrgency(data.step2.urgencia)
+  // Se preguntan al cierre del paso 3; si ese paso no se completó, cuentan
+  // como no definidos en vez de romper el cálculo.
+  const presupuesto = scoreBudget(data.step3?.presupuesto ?? "no_definido")
+  const urgencia = scoreUrgency(data.step3?.urgencia ?? "solo_explorando")
   const tamano_empresa = scoreCompanySize(data.step1.tamano_empresa)
   const claridad_problema = scoreProblemClarity(data)
   const industria_fit = scoreIndustryFit(data.step1.industria)

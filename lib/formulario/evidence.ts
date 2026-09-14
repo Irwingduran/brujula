@@ -30,9 +30,16 @@ export function buildWizardEvidence(data: WizardData, collectedAt = new Date().t
     declaredEvidence("business.size", "tamano_empresa", step1.tamano_empresa, collectedAt),
     declaredEvidence("business.pain_points", "dolores_principales", step1.dolores_principales, collectedAt),
     declaredEvidence("business.tools", "herramientas_actuales", step1.herramientas_actuales, collectedAt),
-    declaredEvidence("business.budget", "presupuesto", step2.presupuesto, collectedAt),
-    declaredEvidence("business.urgency", "urgencia", step2.urgencia, collectedAt),
   ]
+
+  // Presupuesto y urgencia llegan al cerrar el paso 3: si el usuario no llegó
+  // hasta ahí, no hay nada que declarar y el diagnóstico no debe inventarlo.
+  if (step3?.presupuesto) {
+    evidence.push(declaredEvidence("business.budget", "presupuesto", step3.presupuesto, collectedAt))
+  }
+  if (step3?.urgencia) {
+    evidence.push(declaredEvidence("business.urgency", "urgencia", step3.urgencia, collectedAt))
+  }
 
   if (step1.industria_otra) evidence.push(declaredEvidence("business.industry_other", "industria_otra", step1.industria_otra, collectedAt))
   if (step1.dolor_otro) evidence.push(declaredEvidence("business.pain_other", "dolor_otro", step1.dolor_otro, collectedAt))

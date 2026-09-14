@@ -2,11 +2,11 @@
 
 import { useState, useEffect, useCallback, useRef } from "react"
 import { motion } from "framer-motion"
-import { ANALYSIS_MESSAGES } from "@/lib/constants"
+import { ANALYSIS_MESSAGES, BUDGET_RANGES, URGENCY_OPTIONS } from "@/lib/constants"
 import { MAX_ADAPTIVE_QUESTIONS_BY_ROUND } from "@/lib/wizard/question-budget"
-import type { WizardStep1Data, WizardStep2Data, WizardStep3Data, AIQuestion, AIQuestionsResponse } from "@/lib/types"
+import type { WizardStep1Data, WizardStep2Data, WizardStep3Data, AIQuestion, AIQuestionsResponse, BudgetRange, Urgency } from "@/lib/types"
 import type { NormalizedAnswer } from "@/lib/ai/contracts"
-import { SpinnerGap, Sparkle, ArrowLeft, ArrowRight, Check, ChatCircle, Brain, Lightbulb, Eye, TrendUp, Target } from "@phosphor-icons/react"
+import { SpinnerGap, Sparkle, ArrowLeft, ArrowRight, Check, ChatCircle, Brain, Lightbulb, Eye, TrendUp, Target, CurrencyDollar, Clock } from "@phosphor-icons/react"
 import { cn } from "@/lib/utils"
 import { StepNavTop, scrollToFirstError } from "./step-nav-top"
 
@@ -18,7 +18,7 @@ interface Step3Props {
   onBack: () => void
 }
 
-type Phase = "analyzing" | "loading-questions" | "questions" | "loading-next" | "reflection" | "done"
+type Phase = "analyzing" | "loading-questions" | "questions" | "loading-next" | "reflection" | "cierre" | "done"
 
 interface AdaptiveAnswer {
   questionId: string
@@ -89,6 +89,13 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
   const [answers, setAnswers] = useState<Record<number, string[]>>(restored?.answers ?? {})
   const [otherTexts, setOtherTexts] = useState<Record<number, string>>(restored?.otherTexts ?? {})
   const [errors, setErrors] = useState<Record<number, string>>({})
+
+  // Cierre del paso 3: presupuesto y urgencia. Van aquí y no en el paso 2
+  // para no preguntar por dinero antes de que el usuario vea nada a cambio.
+  const [presupuesto, setPresupuesto] = useState<BudgetRange | "">("")
+  const [urgencia, setUrgencia] = useState<Urgency | "">("")
+  const [cierreErrors, setCierreErrors] = useState<{ presupuesto?: string; urgencia?: string }>({})
+  const [respuestasPendientes, setRespuestasPendientes] = useState<AdaptiveAnswer[]>([])
   const fetchedRoundRef = useRef(restored?.currentRound ?? 0)
 
   useEffect(() => {
@@ -146,8 +153,8 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
         setHasMoreQuestions(result.hasMoreQuestions && currentRound < 2)
       } else {
         step3Cache.clear()
-        setPhase("done")
-        setTimeout(() => onComplete({ respuestas_ia: [], respuestas_normalizadas: [] }), 1500)
+        setRespuestasPendientes([])
+        setPhase("cierre")
         return
       }
       setPhase("questions")
@@ -258,15 +265,30 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
         setPhase("questions")
         window.scrollTo({ top: 0, behavior: "smooth" })
       } else {
-        finishWithAnswers(allPrevAnswers)
+        setRespuestasPendientes(allPrevAnswers)
+        setPhase("cierre")
+        window.scrollTo({ top: 0, behavior: "smooth" })
       }
     } else {
-      const allAnswers = updatedRounds.flatMap((r) => r.answers)
-      finishWithAnswers(allAnswers)
+      setRespuestasPendientes(updatedRounds.flatMap((r) => r.answers))
+      setPhase("cierre")
+      window.scrollTo({ top: 0, behavior: "smooth" })
     }
   }
 
-  function finishWithAnswers(allAnswers: AdaptiveAnswer[]) {
+  function handleCierreContinue() {
+    const e: { presupuesto?: string; urgencia?: string } = {}
+    if (!presupuesto) e.presupuesto = "Selecciona un rango de presupuesto"
+    if (!urgencia) e.urgencia = "Selecciona tu nivel de urgencia"
+    setCierreErrors(e)
+    if (Object.keys(e).length > 0) {
+      scrollToFirstError()
+      return
+    }
+    finishWithAnswers(respuestasPendientes, presupuesto as BudgetRange, urgencia as Urgency)
+  }
+
+  function finishWithAnswers(allAnswers: AdaptiveAnswer[], budget: BudgetRange, urgency: Urgency) {
     step3Cache.clear()
     setPhase("done")
     const collectedAt = new Date().toISOString()
@@ -282,7 +304,10 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
       return [base]
     })
     const respuestas_ia = allAnswers.map((answer) => `${answer.question}: ${answer.answer}`)
-    setTimeout(() => onComplete({ respuestas_ia, respuestas_normalizadas }), 1500)
+    setTimeout(
+      () => onComplete({ respuestas_ia, respuestas_normalizadas, presupuesto: budget, urgencia: urgency }),
+      1500,
+    )
   }
 
   // ─── Analyzing Phase ───
@@ -416,6 +441,128 @@ export function Step3Analysis({ step1Data, step2Data, data, onComplete, onBack }
           </div>
         </motion.div>
       </motion.div>
+    )
+  }
+
+  // ─── Cierre: presupuesto y urgencia ───
+  if (phase === "cierre") {
+    return (
+      <div className="flex flex-col gap-8">
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ duration: 0.3 }}>
+          <StepNavTop onNext={handleCierreContinue} nextLabel="Ver mi diagnóstico" />
+        </motion.div>
+
+        <motion.div
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3 }}
+          className="text-center lg:text-left"
+        >
+          <h2 className="font-sans text-3xl font-bold text-foreground tracking-tight">
+            Último paso antes de tu diagnóstico
+          </h2>
+          <p className="mt-2 text-lg text-muted-foreground">
+            Dos datos para que las recomendaciones quepan en tu realidad, no en un ideal.
+          </p>
+        </motion.div>
+
+        {/* Presupuesto */}
+        <motion.fieldset
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.1 }}
+          className="glass-card rounded-2xl p-6"
+        >
+          <div className="flex items-center gap-3 mb-2">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <CurrencyDollar className="h-5 w-5" />
+            </div>
+            <legend className="text-base font-semibold text-foreground">
+              ¿Cuál es tu presupuesto mensual estimado?
+            </legend>
+          </div>
+          {/* La pregunta de dinero es donde más se abandona: decir para qué
+              sirve, y que sirve para algo que le conviene, sostiene el avance. */}
+          <p className="mb-4 text-sm text-muted-foreground">
+            Nos sirve para recomendarte acciones que de verdad quepan en tu operación. Si decides
+            llevarlas a cabo, te conectamos con un experto; si no, el diagnóstico es tuyo igual.
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {BUDGET_RANGES.map((b) => (
+              <motion.button
+                key={b.value}
+                type="button"
+                onClick={() => setPresupuesto(b.value)}
+                aria-pressed={presupuesto === b.value}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className={cn(
+                  "rounded-xl border-2 px-4 py-3.5 text-left text-sm font-semibold transition-all duration-200",
+                  presupuesto === b.value
+                    ? "border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/25"
+                    : "border-border bg-white text-foreground hover:border-primary/50 hover:shadow-md"
+                )}
+              >
+                {b.label}
+              </motion.button>
+            ))}
+          </div>
+          {cierreErrors.presupuesto && (
+            <p className="mt-2 text-sm text-destructive font-medium">{cierreErrors.presupuesto}</p>
+          )}
+        </motion.fieldset>
+
+        {/* Urgencia */}
+        <motion.fieldset
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.3, delay: 0.2 }}
+          className="glass-card rounded-2xl p-6"
+        >
+          <div className="flex items-center gap-3 mb-4">
+            <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+              <Clock className="h-5 w-5" />
+            </div>
+            <legend className="text-base font-semibold text-foreground">
+              ¿Qué tan urgente es para ti resolver esto?
+            </legend>
+          </div>
+          <div className="grid grid-cols-2 gap-3">
+            {URGENCY_OPTIONS.map((u) => (
+              <motion.button
+                key={u.value}
+                type="button"
+                onClick={() => setUrgencia(u.value)}
+                aria-pressed={urgencia === u.value}
+                whileHover={{ scale: 1.02 }}
+                whileTap={{ scale: 0.98 }}
+                className={cn(
+                  "rounded-xl border-2 px-4 py-3 text-sm font-semibold transition-all duration-200",
+                  urgencia === u.value
+                    ? "border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/25"
+                    : "border-border bg-white text-foreground hover:border-primary/50 hover:shadow-md"
+                )}
+              >
+                {u.label}
+              </motion.button>
+            ))}
+          </div>
+          {cierreErrors.urgencia && (
+            <p className="mt-2 text-sm text-destructive font-medium">{cierreErrors.urgencia}</p>
+          )}
+        </motion.fieldset>
+
+        <motion.button
+          type="button"
+          onClick={handleCierreContinue}
+          whileHover={{ scale: 1.01 }}
+          whileTap={{ scale: 0.99 }}
+          className="flex items-center justify-center gap-2 rounded-xl bg-primary px-6 py-4 text-base font-semibold text-primary-foreground shadow-lg shadow-primary/25 transition-all hover:shadow-xl"
+        >
+          Ver mi diagnóstico
+          <ArrowRight className="h-5 w-5" />
+        </motion.button>
+      </div>
     )
   }
 

@@ -75,13 +75,17 @@ export interface WizardStep2Data {
   // completas se guardan en respuestas_normalizadas.
   respuestas_branch: Record<string, string>
   respuestas_normalizadas: NormalizedAnswer[]
-  presupuesto: BudgetRange
-  urgencia: Urgency
   email: string
 }
 export interface WizardStep3Data {
   respuestas_ia: string[]
   respuestas_normalizadas: NormalizedAnswer[]
+  // Presupuesto y urgencia se preguntan al cierre del paso 3, no antes:
+  // pedir dinero de entrada espanta a quien todavía no ha visto nada. No
+  // pueden esperar al paso 4 porque el pipeline los necesita para el perfil
+  // de riesgo y para filtrar las acciones por lo que el negocio puede pagar.
+  presupuesto: BudgetRange
+  urgencia: Urgency
 }
 
 export interface AIQuestionOption {

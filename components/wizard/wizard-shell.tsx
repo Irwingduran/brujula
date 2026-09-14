@@ -145,8 +145,8 @@ export function WizardShell() {
         dolor_otro: updatedData.step1!.dolor_otro,
         herramientas_actuales: updatedData.step1!.herramientas_actuales,
         herramienta_otra: updatedData.step1!.herramienta_otra,
-        presupuesto: updatedData.step2!.presupuesto,
-        urgencia: updatedData.step2!.urgencia,
+        presupuesto: updatedData.step3!.presupuesto,
+        urgencia: updatedData.step3!.urgencia,
         respuestas_branch: updatedData.step2!.respuestas_branch,
         respuestas_ia: updatedData.step3?.respuestas_ia,
         respuestas_normalizadas: [

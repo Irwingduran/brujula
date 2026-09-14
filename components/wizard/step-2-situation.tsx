@@ -3,13 +3,12 @@
 import { useState } from "react"
 import { motion } from "framer-motion"
 import { getBranchesForPains } from "@/lib/branching"
-import { BUDGET_RANGES, URGENCY_OPTIONS } from "@/lib/constants"
 import { MAX_BRANCH_QUESTIONS } from "@/lib/wizard/question-budget"
 import type { NormalizedAnswer } from "@/lib/ai/contracts"
-import type { WizardStep1Data, WizardStep2Data, BudgetRange, Urgency } from "@/lib/types"
+import type { WizardStep1Data, WizardStep2Data } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { StepNavTop, scrollToFirstError } from "./step-nav-top"
-import { CaretDown, CurrencyDollar, Clock, Envelope, ArrowLeft, ArrowRight, Shield } from "@phosphor-icons/react"
+import { CaretDown, Envelope, ArrowLeft, ArrowRight, Shield } from "@phosphor-icons/react"
 
 interface Step2Props {
   step1Data: WizardStep1Data
@@ -57,8 +56,6 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
     }
     return selections
   })
-  const [presupuesto, setPresupuesto] = useState<BudgetRange | "">(data?.presupuesto ?? "")
-  const [urgencia, setUrgencia] = useState<Urgency | "">(data?.urgencia ?? "")
   const [email, setEmail] = useState(data?.email ?? "")
   const [errors, setErrors] = useState<Record<string, string>>({})
 
@@ -117,8 +114,6 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
 
   function validate(): boolean {
     const e: Record<string, string> = {}
-    if (!presupuesto) e.presupuesto = "Selecciona un rango de presupuesto"
-    if (!urgencia) e.urgencia = "Selecciona tu nivel de urgencia"
     if (!EMAIL_RE.test(email.trim())) e.email = "Ingresa un email válido (ej: nombre@correo.com)"
     setErrors(e)
     return Object.keys(e).length === 0
@@ -132,8 +127,6 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
     onComplete({
       respuestas_branch: branchAnswers,
       respuestas_normalizadas: buildBranchNormalizedAnswers(),
-      presupuesto: presupuesto as BudgetRange,
-      urgencia: urgencia as Urgency,
       email: email.trim(),
     })
   }
@@ -286,70 +279,6 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
           </div>
         </motion.div>
       ))}
-
-      {/* Budget */}
-      <motion.fieldset variants={itemVariants} className="glass-card rounded-2xl p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <CurrencyDollar className="h-5 w-5" />
-          </div>
-          <legend className="text-base font-semibold text-foreground">
-            ¿Cuál es tu presupuesto mensual estimado?
-          </legend>
-        </div>
-        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          {BUDGET_RANGES.map((b) => (
-            <motion.button
-              key={b.value}
-              type="button"
-              onClick={() => setPresupuesto(b.value)}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className={cn(
-                "rounded-xl border-2 px-4 py-3.5 text-left text-sm font-semibold transition-all duration-200",
-                presupuesto === b.value
-                  ? "border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/25"
-                  : "border-border bg-white text-foreground hover:border-primary/50 hover:shadow-md"
-              )}
-            >
-              {b.label}
-            </motion.button>
-          ))}
-        </div>
-        {errors.presupuesto && <p className="mt-2 text-sm text-destructive font-medium">{errors.presupuesto}</p>}
-      </motion.fieldset>
-
-      {/* Urgency */}
-      <motion.fieldset variants={itemVariants} className="glass-card rounded-2xl p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <Clock className="h-5 w-5" />
-          </div>
-          <legend className="text-base font-semibold text-foreground">
-            ¿Qué tan urgente es para ti resolver esto?
-          </legend>
-        </div>
-        <div className="grid grid-cols-2 gap-3">
-          {URGENCY_OPTIONS.map((u) => (
-            <motion.button
-              key={u.value}
-              type="button"
-              onClick={() => setUrgencia(u.value)}
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              className={cn(
-                "rounded-xl border-2 px-4 py-3 text-sm font-semibold transition-all duration-200",
-                urgencia === u.value
-                  ? "border-primary bg-primary text-primary-foreground shadow-lg shadow-primary/25"
-                  : "border-border bg-white text-foreground hover:border-primary/50 hover:shadow-md"
-              )}
-            >
-              {u.label}
-            </motion.button>
-          ))}
-        </div>
-        {errors.urgencia && <p className="mt-2 text-sm text-destructive font-medium">{errors.urgencia}</p>}
-      </motion.fieldset>
 
       {/* Email — DEC-004: a la mitad del formulario, con propósito explícito de entrega */}
       <motion.div variants={itemVariants} className="glass-card rounded-2xl p-6">
