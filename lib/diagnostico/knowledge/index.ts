@@ -109,7 +109,13 @@ export async function getPromptGuidance(
     const { recordRagMetric } = await import("@/lib/rag/metrics")
     recordRagMetric({ hit: true, industry: industryCode, chunksFound: chunks.length, durationMs })
     console.info(`[RAG] ${chunks.length} chunks recuperados para industria=${industryCode} (${durationMs}ms)`)
-    return formatAsPromptGuidance(chunks)
+    // Los chunks son ejemplos concretos (síntomas/acciones de leads reales);
+    // la guía estática es la síntesis curada de la industria. Uno no
+    // reemplaza al otro — antes el hit de RAG descartaba la guía curada.
+    return formatAsPromptGuidance(chunks, {
+      incluirPromptGuidance: true,
+      promptGuidance: getPromptGuidanceStatic(industryCode),
+    })
   } catch (error) {
     const durationMs = Date.now() - startTime
     console.warn(`[RAG] Error en retrieval para industria=${industryCode}, usando fallback estático:`, error)
