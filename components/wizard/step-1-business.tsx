@@ -215,9 +215,9 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
     if (industria === "otra" && !industriaOtra.trim()) e.industriaOtra = "Especifica tu industria"
     if (!tamano) e.tamano = "Selecciona el tamaño de tu empresa"
     if (dolores.length === 0) e.dolores = "Selecciona al menos un problema"
-    if (dolores.includes("otro") && !dolorOtro.trim()) e.dolorOtro = "Describe tu desafío"
+    if (dolores.includes("otro") && !dolorOtro.trim()) e.dolorOtro = "Cuéntanos un poco más para afinar el diagnóstico"
     if (herramientas.length === 0) e.herramientas = "Selecciona al menos una herramienta"
-    if (herramientas.includes("otro") && !herramientaOtra.trim()) e.herramientaOtra = "Especifica tu herramienta"
+    if (herramientas.includes("otro") && !herramientaOtra.trim()) e.herramientaOtra = "Cuéntanos un poco más para afinar el diagnóstico"
     // ✅ Validación opcional de URL si se proporcionó
     if (urlSitio.trim() && !isValidUrl(urlSitio)) {
       e.urlSitio = "Ingresa un dominio válido (ej: tunegocio.com)"
@@ -528,7 +528,7 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
             rows={2}
             value={dolorOtro}
             onChange={(e) => setDolorOtro(e.target.value)}
-            placeholder="Describe tu desafío..."
+            placeholder="Cuéntanoslo con tus palabras"
             className="mt-3 w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10 resize-none"
           />
         )}
@@ -680,7 +680,7 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
             type="text"
             value={herramientaOtra}
             onChange={(e) => setHerramientaOtra(e.target.value)}
-            placeholder="Especifica tu herramienta..."
+            placeholder="Cuéntanoslo con tus palabras"
             className="mt-3 w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
           />
         )}

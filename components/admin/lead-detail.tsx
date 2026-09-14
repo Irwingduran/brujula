@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import type { Lead, PipelineStage } from "@/lib/types"
-import { PIPELINE_STAGES, INDUSTRIES, PAIN_POINTS, COMPANY_SIZES, BUDGET_RANGES, URGENCY_OPTIONS, BRANCH_CONFIGS } from "@/lib/constants"
+import { PIPELINE_STAGES, INDUSTRIES, PAIN_POINTS, COMPANY_SIZES, BUDGET_RANGES, URGENCY_OPTIONS, BRANCH_CONFIGS, optionDisplayLabel } from "@/lib/constants"
 import { getBranchFieldLabel, getBranchOptionLabel } from "@/lib/branching"
 import { CUPONES } from "@/lib/origen"
 import { ScoreBadge } from "./score-badge"
@@ -34,7 +34,8 @@ function ScoreBar({ label, value, max }: { label: string; value: number; max: nu
 }
 
 function getLabel(value: string, list: { value: string; label: string }[]) {
-  return list.find((item) => item.value === value)?.label ?? value
+  const option = list.find((item) => item.value === value)
+  return option ? optionDisplayLabel(option) : value
 }
 
 function MeetingLinkForm({ leadId, currentLink }: { leadId: string; currentLink: string }) {

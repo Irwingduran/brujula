@@ -196,7 +196,7 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
                         type="text"
                         value={branchAnswers[`${field.id}_otro`] ?? ""}
                         onChange={(e) => updateBranch(`${field.id}_otro`, e.target.value)}
-                        placeholder="Especifica tu respuesta..."
+                        placeholder="Cuéntanoslo con tus palabras"
                         maxLength={300}
                         className="mt-3 w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
                       />
@@ -241,7 +241,7 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
                         type="text"
                         value={branchAnswers[`${field.id}_otro`] ?? ""}
                         onChange={(e) => updateBranch(`${field.id}_otro`, e.target.value)}
-                        placeholder="Especifica tu respuesta..."
+                        placeholder="Cuéntanoslo con tus palabras"
                         maxLength={300}
                         className="mt-3 w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
                       />

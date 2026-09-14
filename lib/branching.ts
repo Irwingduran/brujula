@@ -1,5 +1,5 @@
 import type { PainPoint, BranchConfig } from "./types"
-import { BRANCH_CONFIGS } from "./constants"
+import { BRANCH_CONFIGS, optionDisplayLabel } from "./constants"
 
 const BRANCH_FIELD_LABELS: Record<string, string> = {}
 for (const bc of BRANCH_CONFIGS) {
@@ -17,7 +17,7 @@ export function getBranchOptionLabel(fieldId: string, value: string): string {
     for (const f of bc.fields) {
       if (f.id === fieldId && f.options) {
         const opt = f.options.find((o) => o.value === value)
-        return opt?.label ?? value
+        return opt ? optionDisplayLabel(opt) : value
       }
     }
   }
