@@ -147,7 +147,7 @@ Genera un briefing COMPLETO con estos campos:
 REGLAS CRÍTICAS:
 - Este briefing es PARA EL FREELANCER, no para el cliente. Sé directo, analítico, sin marketing.
 - Usa los datos REALES del prospecto. No inventes información que no esté en el contexto.
-- Los precios deben ser realistas para PYMEs en LATAM (USD).
+- Los precios deben ser realistas para PyMEs mexicanas (MXN).
 - Las señales de compra y riesgos deben estar basados en datos concretos de las respuestas.
 - El tono es de colega a colega: "Este prospecto tiene X, cuidado con Y, la oportunidad es Z".
 - Español LATAM, profesional pero directo.

@@ -3,6 +3,7 @@
 import { useState } from "react"
 import useSWR from "swr"
 import { ChunkFormModal } from "./chunk-form-modal"
+import { KNOWLEDGE_INDUSTRIES } from "@/lib/constants"
 
 const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
@@ -37,16 +38,7 @@ interface ChunksResponse {
   totalPages: number
 }
 
-const INDUSTRIES = [
-  { value: "", label: "Todas" },
-  { value: "retail", label: "Retail" },
-  { value: "servicios_profesionales", label: "Servicios Profesionales" },
-  { value: "restaurante", label: "Restaurante" },
-  { value: "salud", label: "Salud" },
-  { value: "inmobiliaria", label: "Inmobiliaria" },
-  { value: "logistica", label: "Logística" },
-  { value: "generico", label: "Genérico" },
-]
+const INDUSTRIES = [{ value: "", label: "Todas" }, ...KNOWLEDGE_INDUSTRIES]
 
 const TIPOS = [
   { value: "", label: "Todos" },

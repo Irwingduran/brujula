@@ -186,7 +186,7 @@ Enfócate en:
     },
     {
       metrica: "Costo por adquisición de paciente",
-      valor: "$15-40 USD",
+      valor: "$270-720 MXN",
       descripcion: "Costo promedio para atraer un nuevo paciente vía digital",
     },
     {
@@ -196,7 +196,7 @@ Enfócate en:
     },
     {
       metrica: "Ticket promedio por consulta",
-      valor: "$25-80 USD",
+      valor: "$450-1,440 MXN",
       descripcion: "Ingreso promedio por consulta en servicios de salud PYME",
     },
     {

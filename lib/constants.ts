@@ -9,13 +9,28 @@ export const INDUSTRIES = [
   { value: "retail", label: "Retail / Tienda" },
   { value: "servicios_profesionales", label: "Servicios Profesionales" },
   { value: "salud", label: "Salud / Bienestar" },
-  { value: "educacion", label: "Educacion / Capacitacion" },
+  { value: "educacion", label: "Educación / Capacitación" },
   { value: "inmobiliaria", label: "Inmobiliaria" },
-  { value: "tecnologia", label: "Tecnologia" },
-  { value: "manufactura", label: "Manufactura / Produccion" },
-  { value: "logistica", label: "Logistica / Transporte" },
+  { value: "tecnologia", label: "Tecnología" },
+  { value: "manufactura", label: "Manufactura / Producción" },
+  { value: "logistica", label: "Logística / Transporte" },
   { value: "otra", label: "Otra" },
 ] as const
+
+/**
+ * Industrias tal como se guardan en KnowledgeChunk.industria: son el
+ * industryCode del clasificador —donde "otra" se guarda como "otro"— más
+ * "generico" para el contenido transversal. Derivada de INDUSTRIES a
+ * propósito: las pantallas de knowledge tenían su propia copia y se
+ * quedaron sin tecnología, manufactura ni educación al agregarlas.
+ */
+export const KNOWLEDGE_INDUSTRIES: { value: string; label: string }[] = [
+  ...INDUSTRIES.map((i) => ({
+    value: i.value === "otra" ? "otro" : i.value,
+    label: i.label,
+  })),
+  { value: "generico", label: "Genérico (transversal)" },
+]
 
 // ============================
 // Company size options
@@ -42,7 +57,7 @@ export const PAIN_POINTS: { value: PainPoint; label: string; description: string
   {
     value: "falta_visibilidad",
     label: "Falta de visibilidad",
-    description: "No sabes como va tu negocio en tiempo real",
+    description: "No sabes cómo va tu negocio en tiempo real",
   },
   {
     value: "ventas_estancadas",
@@ -51,7 +66,7 @@ export const PAIN_POINTS: { value: PainPoint; label: string; description: string
   },
   {
     value: "presencia_online",
-    label: "Presencia online debil",
+    label: "Presencia online débil",
     description: "Poca presencia digital o sin estrategia",
   },
   {
@@ -61,7 +76,7 @@ export const PAIN_POINTS: { value: PainPoint; label: string; description: string
   },
   {
     value: "atencion_cliente",
-    label: "Atencion al cliente",
+    label: "Atención al cliente",
     description: "Dificultad para dar seguimiento y soporte",
   },
   {
@@ -392,8 +407,8 @@ export const INDUSTRY_PAIN_OVERRIDES: Record<
 
 export const CURRENT_TOOLS: { value: CurrentTool; label: string }[] = [
   { value: "whatsapp", label: "WhatsApp" },
-  { value: "excel", label: "Excel / Hojas de calculo" },
-  { value: "crm_basico", label: "CRM basico" },
+  { value: "excel", label: "Excel / Hojas de cálculo" },
+  { value: "crm_basico", label: "CRM básico" },
   { value: "redes_sociales", label: "Redes sociales" },
   { value: "email_manual", label: "Email manual" },
   { value: "nada", label: "Nada / Todo manual" },
@@ -404,12 +419,17 @@ export const CURRENT_TOOLS: { value: CurrentTool; label: string }[] = [
 // Budget ranges
 // ============================
 
+// Los `value:` (menos_500, 500_1500...) quedan igual aunque ya no describan
+// montos en dólares literalmente: son claves internas usadas en scoring
+// (lib/scoring.ts), clasificación de urgencia (lib/diagnostico/classifier.ts)
+// y sugerencia de servicios (lib/servicios/suggester.ts) — renombrarlas
+// implicaría migrar el campo `presupuesto` de los leads ya guardados.
 export const BUDGET_RANGES: { value: BudgetRange; label: string }[] = [
-  { value: "menos_500", label: "Menos de $500 USD/mes" },
-  { value: "500_1500", label: "$500 - $1,500 USD/mes" },
-  { value: "1500_3000", label: "$1,500 - $3,000 USD/mes" },
-  { value: "3000_plus", label: "Mas de $3,000 USD/mes" },
-  { value: "no_definido", label: "Aun no lo he definido" },
+  { value: "menos_500", label: "Menos de $9,000 MXN/mes" },
+  { value: "500_1500", label: "$9,000 - $27,000 MXN/mes" },
+  { value: "1500_3000", label: "$27,000 - $54,000 MXN/mes" },
+  { value: "3000_plus", label: "Más de $54,000 MXN/mes" },
+  { value: "no_definido", label: "Aún no lo he definido" },
 ]
 
 // ============================
@@ -434,7 +454,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
     fields: [
       {
         id: "proceso_mas_lento",
-        label: "Cual es el proceso que mas tiempo te consume?",
+        label: "¿Cuál es el proceso que más tiempo te consume?",
         type: "select",
         options: [
           { value: "facturacion", label: "Facturación" },
@@ -448,13 +468,13 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
       },
       {
         id: "horas_semana",
-        label: "Cuantas horas a la semana dedicas a tareas repetitivas?",
+        label: "¿Cuántas horas a la semana dedicas a tareas repetitivas?",
         type: "select",
         options: [
           { value: "menos_5", label: "Menos de 5 horas" },
           { value: "5_15", label: "5-15 horas" },
           { value: "15_30", label: "15-30 horas" },
-          { value: "mas_30", label: "Mas de 30 horas" },
+          { value: "mas_30", label: "Más de 30 horas" },
         ],
       },
     ],
@@ -465,7 +485,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
     fields: [
       {
         id: "metricas_actuales",
-        label: "Que metricas monitoreas actualmente?",
+        label: "¿Qué métricas monitoreas actualmente?",
         type: "multiselect",
         exclusiveOptions: ["ninguna"],
         options: [
@@ -479,11 +499,11 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
       },
       {
         id: "decisiones_datos",
-        label: "Como tomas decisiones hoy?",
+        label: "¿Cómo tomas decisiones hoy?",
         type: "select",
         options: [
-          { value: "intuicion", label: "Por intuicion" },
-          { value: "datos_basicos", label: "Con datos basicos (Excel)" },
+          { value: "intuicion", label: "Por intuición" },
+          { value: "datos_basicos", label: "Con datos básicos (Excel)" },
           { value: "reportes", label: "Con reportes estructurados" },
           { value: "otro", label: "Otro" },
         ],
@@ -496,10 +516,10 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
     fields: [
       {
         id: "canal_principal",
-        label: "Cual es tu canal principal de ventas?",
+        label: "¿Cuál es tu canal principal de ventas?",
         type: "select",
         options: [
-          { value: "tienda_fisica", label: "Tienda fisica" },
+          { value: "tienda_fisica", label: "Tienda física" },
           { value: "online", label: "Tienda online" },
           { value: "redes", label: "Redes sociales" },
           { value: "referidos", label: "Referidos / Boca a boca" },
@@ -509,7 +529,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
       },
       {
         id: "problema_ventas",
-        label: "Cual crees que es el principal freno de tus ventas?",
+        label: "¿Cuál crees que es el principal freno de tus ventas?",
         type: "select",
         options: [
           { value: "pocos_leads", label: "Pocos leads / prospectos" },
@@ -524,23 +544,23 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
   },
   {
     pain: "presencia_online",
-    title: "Presencia online debil",
+    title: "Presencia online débil",
     fields: [
       {
         id: "presencia_actual",
-        label: "Que presencia online tienes actualmente?",
+        label: "¿Qué presencia online tienes actualmente?",
         type: "select",
         options: [
           { value: "nada", label: "Ninguna" },
-          { value: "redes_basicas", label: "Redes sociales basicas" },
-          { value: "web_basica", label: "Web basica / landing" },
+          { value: "redes_basicas", label: "Redes sociales básicas" },
+          { value: "web_basica", label: "Web básica / landing" },
           { value: "web_completa", label: "Web completa + redes" },
           { value: "otro", label: "Otro" },
         ],
       },
       {
         id: "objetivo_online",
-        label: "Que te gustaria lograr con tu presencia online?",
+        label: "¿Qué te gustaría lograr con tu presencia online?",
         type: "multiselect",
         options: [
           { value: "mas_clientes", label: "Conseguir más clientes" },
@@ -559,7 +579,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
     fields: [
       {
         id: "que_rastrear",
-        label: "Que es lo mas importante que necesitas rastrear?",
+        label: "¿Qué es lo más importante que necesitas rastrear?",
         type: "select",
         options: [
           { value: "clientes", label: "Clientes y contactos" },
@@ -571,7 +591,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
       },
       {
         id: "perdida_trazabilidad",
-        label: "Que problemas te ha causado no tener trazabilidad?",
+        label: "¿Qué problemas te ha causado no tener trazabilidad?",
         type: "multiselect",
         options: [
           { value: "pedidos_perdidos", label: "Pedidos perdidos" },
@@ -586,15 +606,15 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
   },
   {
     pain: "atencion_cliente",
-    title: "Atencion al cliente",
+    title: "Atención al cliente",
     fields: [
       {
         id: "canales_atencion",
-        label: "Por que canales atiendes a tus clientes?",
+        label: "¿Por qué canales atiendes a tus clientes?",
         type: "multiselect",
         options: [
           { value: "whatsapp_solo", label: "Solo WhatsApp" },
-          { value: "telefono", label: "Telefono" },
+          { value: "telefono", label: "Teléfono" },
           { value: "email", label: "Email" },
           { value: "varios", label: "Varios canales sin centralizar" },
           { value: "otro", label: "Otro" },
@@ -602,7 +622,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
       },
       {
         id: "problema_atencion",
-        label: "Cual es tu mayor desafio con la atencion al cliente?",
+        label: "¿Cuál es tu mayor desafío con la atención al cliente?",
         type: "select",
         options: [
           { value: "tiempo_respuesta", label: "Tiempo de respuesta lento" },
@@ -622,7 +642,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
     fields: [
       {
         id: "como_captas_clientes",
-        label: "Cómo captas nuevos clientes actualmente?",
+        label: "¿Cómo captas nuevos clientes actualmente?",
         type: "multiselect",
         options: [
           { value: "referidos", label: "Solo referidos / boca a boca" },
@@ -635,7 +655,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
       },
       {
         id: "canal_mas_efectivo",
-        label: "Qué canal te ha dado mejores clientes?",
+        label: "¿Qué canal te ha dado mejores clientes?",
         type: "select",
         options: [
           { value: "referidos", label: "Referidos de clientes actuales" },
@@ -654,7 +674,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
     fields: [
       {
         id: "como_rastreas_horas",
-        label: "Cómo rastreas las horas que dedicas a cada cliente?",
+        label: "¿Cómo rastreas las horas que dedicas a cada cliente?",
         type: "select",
         options: [
           { value: "ninguno", label: "No rastreo / facturo por memoria" },
@@ -666,7 +686,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
       },
       {
         id: "como_creas_propuestas",
-        label: "Cómo creas y envías propuestas a tus clientes?",
+        label: "¿Cómo creas y envías propuestas a tus clientes?",
         type: "select",
         options: [
           { value: "desde_cero", label: "Desde cero cada vez" },
@@ -684,7 +704,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
     fields: [
       {
         id: "como_facturas",
-        label: "Cómo facturas tus servicios?",
+        label: "¿Cómo facturas tus servicios?",
         type: "select",
         options: [
           { value: "excel", label: "Excel / Word / factura manual" },
@@ -696,7 +716,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
       },
       {
         id: "como_pones_precios",
-        label: "Cómo estructuras tus precios?",
+        label: "¿Cómo estructuras tus precios?",
         type: "select",
         options: [
           { value: "por_hora", label: "Por hora" },
@@ -715,7 +735,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
     fields: [
       {
         id: "seguimiento_postservicio",
-        label: "Das seguimiento a clientes después de entregar un proyecto?",
+        label: "¿Das seguimiento a clientes después de entregar un proyecto?",
         type: "select",
         options: [
           { value: "nada", label: "No, espero a que ellos vuelvan" },
@@ -727,7 +747,7 @@ export const BRANCH_CONFIGS: BranchConfig[] = [
       },
       {
         id: "como_mides_satisfaccion",
-        label: "Cómo mides la satisfacción de tus clientes?",
+        label: "¿Cómo mides la satisfacción de tus clientes?",
         type: "select",
         options: [
           { value: "nada", label: "No la mido" },
@@ -751,7 +771,7 @@ export const ANALYSIS_MESSAGES = [
   "Evaluando tus procesos actuales...",
   "Calculando impacto potencial...",
   "Identificando oportunidades de mejora...",
-  "Preparando tu diagnostico personalizado...",
+  "Preparando tu diagnóstico personalizado...",
 ]
 
 // ============================

@@ -5,6 +5,9 @@ import { RESTAURANTE_PACK } from "./restaurante"
 import { SALUD_PACK } from "./salud"
 import { INMOBILIARIA_PACK } from "./inmobiliaria"
 import { LOGISTICA_PACK } from "./logistica"
+import { TECNOLOGIA_PACK } from "./tecnologia"
+import { MANUFACTURA_PACK } from "./manufactura"
+import { EDUCACION_PACK } from "./educacion"
 
 const KNOWLEDGE_PACKS: Record<string, KnowledgePack> = {
   servicios_profesionales: SERVICIOS_PROFESIONALES_PACK,
@@ -13,6 +16,9 @@ const KNOWLEDGE_PACKS: Record<string, KnowledgePack> = {
   salud: SALUD_PACK,
   inmobiliaria: INMOBILIARIA_PACK,
   logistica: LOGISTICA_PACK,
+  tecnologia: TECNOLOGIA_PACK,
+  manufactura: MANUFACTURA_PACK,
+  educacion: EDUCACION_PACK,
 }
 
 const MIN_CHUNKS_THRESHOLD = parseInt(process.env.RAG_MIN_CHUNKS || "5")

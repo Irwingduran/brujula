@@ -199,7 +199,7 @@ Enfócate en:
     },
     {
       metrica: "Costo por entrega",
-      valor: "$3-12 USD",
+      valor: "$54-216 MXN",
       descripcion: "Costo promedio por entrega en operaciones de last mile PYME",
     },
     {

@@ -159,7 +159,7 @@ NO trates este negocio como una consultoría o servicio profesional.`,
     },
     {
       metrica: "Ticket promedio",
-      valor: "$15-45 USD",
+      valor: "$270-810 MXN",
       descripcion: "Gasto promedio por transacción en tiendas PYME",
     },
     {

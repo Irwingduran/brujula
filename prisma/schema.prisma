@@ -154,7 +154,7 @@ model Service {
   tags              String[]  // @default([])
 
   // Detalles comerciales
-  price_monthly     String?   // e.g., "$500 - $1,000 USD/mes"
+  price_monthly     String?   // e.g., "$9,000 - $18,000 MXN/mes"
   price_setup       String?   // Pago único de implementación
   timeline          String?   // e.g., "2-3 semanas"
   deliverables      String[]  // Qué incluye

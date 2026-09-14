@@ -11,9 +11,11 @@ out
 
 # Documentation and scripts (local only)
 /scripts/*
-# Excepción: los scripts que escriben en la BD de producción se versionan,
-# para que sus guardas no dependan de la copia local de cada máquina.
+# Excepciones: los scripts que escriben en la BD de producción o que corren
+# en CI se versionan, para no depender de la copia local de cada máquina.
 !/scripts/reindex-knowledge.ts
+!/scripts/precios-mxn-db.ts
+!/scripts/check-copy.mjs
 /docs
 
 # macOS system files
