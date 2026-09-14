@@ -1,7 +1,11 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { requireAdmin } from "@/lib/auth/require-admin"
 
 export async function GET() {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   try {
     const [porIndustria, porTipo, porFuente, total, pendientes] = await Promise.all([
       prisma.$queryRawUnsafe<{ industria: string; total: bigint }[]>(
@@ -16,8 +20,11 @@ export async function GET() {
       prisma.$queryRawUnsafe<{ total: bigint }[]>(
         `SELECT COUNT(*) as total FROM "KnowledgeChunk" WHERE activo = true`
       ),
+      // Pendiente = nadie lo ha juzgado todavía (revisadoEn IS NULL). Antes
+      // contaba activo = true, que son justo los ya aprobados: la tarjeta
+      // marcaba 0 con 241 esperando en la cola.
       prisma.$queryRawUnsafe<{ total: bigint }[]>(
-        `SELECT COUNT(*) as total FROM "KnowledgeChunk" WHERE fuente = 'auto_generado' AND activo = true`
+        `SELECT COUNT(*) as total FROM "KnowledgeChunk" WHERE fuente = 'auto_generado' AND "revisadoEn" IS NULL`
       ),
     ])
 

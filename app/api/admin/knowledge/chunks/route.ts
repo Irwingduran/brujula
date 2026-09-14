@@ -1,10 +1,14 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { embed, toPgVectorLiteral } from "@/lib/rag/embeddings"
+import { requireAdmin } from "@/lib/auth/require-admin"
 
 const PAGE_SIZE = 20
 
 export async function GET(request: Request) {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   try {
     const { searchParams } = new URL(request.url)
     const page = Math.max(1, parseInt(searchParams.get("page") || "1"))
@@ -46,8 +50,8 @@ export async function GET(request: Request) {
     const offset = (page - 1) * PAGE_SIZE
 
     const [rows, countResult] = await Promise.all([
-      prisma.$queryRawUnsafe<{ id: string; contenido: string; industria: string; segmento: string | null; tipo: string; fuente: string; activo: boolean; creadoEn: Date }[]>(
-        `SELECT "id", "contenido", "industria", "segmento", "tipo", "fuente", "activo", "creadoEn"
+      prisma.$queryRawUnsafe<{ id: string; contenido: string; industria: string; segmento: string | null; tipo: string; fuente: string; activo: boolean; revisadoEn: Date | null; creadoEn: Date }[]>(
+        `SELECT "id", "contenido", "industria", "segmento", "tipo", "fuente", "activo", "revisadoEn", "creadoEn"
          FROM "KnowledgeChunk"
          WHERE ${whereClause}
          ORDER BY "creadoEn" DESC
@@ -63,7 +67,11 @@ export async function GET(request: Request) {
     ])
 
     return NextResponse.json({
-      chunks: rows.map((r) => ({ ...r, creadoEn: r.creadoEn.toISOString() })),
+      chunks: rows.map((r) => ({
+        ...r,
+        creadoEn: r.creadoEn.toISOString(),
+        revisadoEn: r.revisadoEn?.toISOString() ?? null,
+      })),
       total: Number(countResult[0]?.total ?? 0),
       page,
       pageSize: PAGE_SIZE,
@@ -76,6 +84,9 @@ export async function GET(request: Request) {
 }
 
 export async function POST(request: Request) {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   try {
     const body = await request.json()
     const { contenido, industria, segmento, tipo } = body

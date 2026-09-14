@@ -1,11 +1,15 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { embed, toPgVectorLiteral } from "@/lib/rag/embeddings"
+import { requireAdmin } from "@/lib/auth/require-admin"
 
 export async function PATCH(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   try {
     const { id } = await params
     const body = await request.json()
@@ -42,6 +46,9 @@ export async function DELETE(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   try {
     const { id } = await params
     await prisma.$executeRawUnsafe(`DELETE FROM "KnowledgeChunk" WHERE "id" = $1`, id)
