@@ -186,42 +186,6 @@ Enfócate en:
 - Experiencia del cliente: reservaciones, servicio, fidelización
 - Gestión de personal y turnos`,
 
-  maturityDimensions: [
-    {
-      nombre: "Gestión de costos",
-      descripcion: "Control de inventario, mermas y compras",
-      niveles: [
-        "Sin control, todo por instinto",
-        "Registro manual en cuaderno o Excel",
-        "Software de inventario básico",
-        "POS con control de mermas y compras",
-        "Sistema integrado con alertas y reportes automáticos",
-      ],
-    },
-    {
-      nombre: "Canales de venta",
-      descripcion: "Venta en local, delivery y eventos",
-      niveles: [
-        "Solo venta en local",
-        "Local + apps de delivery (Rappi, Uber Eats)",
-        "Local + delivery propio (WhatsApp/web)",
-        "Múltiples canales con menú unificado",
-        "Omnicanal con pedidos en línea y eventos",
-      ],
-    },
-    {
-      nombre: "Experiencia del cliente",
-      descripcion: "Atención, fidelización y presencia digital",
-      niveles: [
-        "Sin programa de fidelización ni presencia digital",
-        "Google Business activo sin estrategia",
-        "Redes sociales con contenido regular",
-        "Programa de lealtad + reservaciones digitales",
-        "Experiencia completa con datos y personalización",
-      ],
-    },
-  ],
-
   benchmarks: [
     {
       metrica: "Costo de alimentos",

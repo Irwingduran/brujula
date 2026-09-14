@@ -178,42 +178,6 @@ Enfócate en:
 - Presencia digital y captación de pacientes (usa como_atraes_pacientes)
 - Control de insumos y materiales clínicos`,
 
-  maturityDimensions: [
-    {
-      nombre: "Gestión de citas",
-      descripcion: "Agenda, recordatorios y seguimiento",
-      niveles: [
-        "Agenda en papel o WhatsApp sin estructura",
-        "Agenda digital sin recordatorios",
-        "Sistema de citas con recordatorios automáticos",
-        "Agenda integrada con historia clínica",
-        "Sistema completo con teleconsulta y métricas",
-      ],
-    },
-    {
-      nombre: "Historial clínico",
-      descripcion: "Expediente y continuidad del tratamiento",
-      niveles: [
-        "Expediente en papel sin respaldo digital",
-        "Fotos o escaneos sin organización",
-        "Software de expediente clínico básico",
-        "Historial digital con búsqueda y alertas",
-        "Sistema integrado con imágenes, labs y evolución",
-      ],
-    },
-    {
-      nombre: "Captación de pacientes",
-      descripcion: "Canales para atraer nuevos pacientes",
-      niveles: [
-        "Solo referidos y boca en boca",
-        "Google Business activo sin estrategia",
-        "Redes sociales con contenido regular",
-        "Contenido educativo + encuestas de satisfacción",
-        "Embudo digital completo con teleconsulta",
-      ],
-    },
-  ],
-
   benchmarks: [
     {
       metrica: "Tasa de no-shows",

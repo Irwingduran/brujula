@@ -199,42 +199,6 @@ Enfócate en:
 - Su presencia digital profesional (LinkedIn, portafolio, casos de éxito)
 - La consistencia de sus precios y propuestas`,
 
-  maturityDimensions: [
-    {
-      nombre: "Captación de clientes",
-      descripcion: "Canales y procesos para atraer nuevos clientes",
-      niveles: [
-        "Solo referidos, sin captación activa",
-        "Redes sociales sin estrategia",
-        "LinkedIn activo + web profesional",
-        "Pipeline de ventas con CRM",
-        "Múltiples canales con métricas de conversión",
-      ],
-    },
-    {
-      nombre: "Administración y facturación",
-      descripcion: "Gestión financiera y operativa",
-      niveles: [
-        "Facturación manual en Excel/Word",
-        "Facturación con plantillas semiautomáticas",
-        "Software de facturación básico",
-        "Facturación automatizada + cobranza digital",
-        "Sistema integrado con métricas de rentabilidad",
-      ],
-    },
-    {
-      nombre: "Seguimiento y retención",
-      descripcion: "Gestión de la relación con clientes existentes",
-      niveles: [
-        "Sin seguimiento post-servicio",
-        "Contacto esporádico sin proceso",
-        "Check-ins programados manualmente",
-        "CRM con automatización de seguimiento",
-        "Programa de retención con métricas y referidos",
-      ],
-    },
-  ],
-
   benchmarks: [
     {
       metrica: "Tasa de utilización",

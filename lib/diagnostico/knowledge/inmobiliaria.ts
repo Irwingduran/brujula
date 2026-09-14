@@ -185,42 +185,6 @@ Enfócate en:
 - Análisis de mercado y pricing de propiedades
 - Seguimiento post-venta y generación de referidos`,
 
-  maturityDimensions: [
-    {
-      nombre: "Gestión de leads",
-      descripcion: "Captación y seguimiento de prospectos",
-      niveles: [
-        "Sin CRM, leads en WhatsApp o Excel",
-        "Excel estructurado con seguimiento manual",
-        "CRM básico con pipeline de ventas",
-        "CRM con automatización de seguimiento",
-        "Sistema completo con lead scoring y métricas",
-      ],
-    },
-    {
-      nombre: "Presencia digital",
-      descripcion: "Marketing y visibilidad online",
-      niveles: [
-        "Solo portales inmobiliarios",
-        "Portales + Google Business",
-        "Portales + web propia + redes sociales",
-        "Contenido profesional + tours virtuales",
-        "Embudo digital completo con captación propia",
-      ],
-    },
-    {
-      nombre: "Procesos de cierre",
-      descripcion: "Documentación y transacción",
-      niveles: [
-        "Todo en papel, reuniones presenciales",
-        "Documentos escaneados, firma manual",
-        "Firma digital, documentos en la nube",
-        "Proceso semi-automatizado con checklists",
-        "Cierre digital completo con seguimiento post-venta",
-      ],
-    },
-  ],
-
   benchmarks: [
     {
       metrica: "Tiempo promedio de cierre",

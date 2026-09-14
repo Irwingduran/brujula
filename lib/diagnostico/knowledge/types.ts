@@ -15,12 +15,6 @@ export interface KnowledgeAction {
   industryOnly?: boolean
 }
 
-export interface MaturityDimension {
-  nombre: string
-  descripcion: string
-  niveles: string[]
-}
-
 export interface IndustryBenchmark {
   metrica: string
   valor: string
@@ -35,7 +29,6 @@ export interface KnowledgePack {
   diagnosticFocus: string[]
   promptGuidance: string
 
-  maturityDimensions: MaturityDimension[]
   benchmarks: IndustryBenchmark[]
 
   symptoms: KnowledgeSymptom[]
