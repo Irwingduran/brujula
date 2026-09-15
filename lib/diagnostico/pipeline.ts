@@ -371,6 +371,7 @@ Tu tarea: convertirlo en un diagnóstico en español de a pie, como se lo diría
 Responde ÚNICAMENTE con JSON válido, sin texto adicional, sin bloques de código markdown.
 No tomes decisiones nuevas — solo comunica lo que ya está en el JSON de entrada.
 El resumen no repite el nivel de madurez ni el riesgo con esas palabras: arranca con lo más concreto que vimos y cierra con lo que eso le cuesta hoy.
+Cada paso del plan lleva una "medida": cómo sabrá el dueño, en dos a cuatro semanas, si el paso funcionó. Es algo que él mismo pueda contar o ver sin comprar nada: mensajes de clientes que quedaron sin contestar en la semana, reservas que llegaron por Maps, veces que cobró distinto por el mismo trabajo. Una sola frase, con lo que va a contar, cuándo y hacia dónde tiene que moverse ("menos compras urgentes que esta semana", "ninguna reserva sin contestar el mismo día"); no basta con decir que tendrá una lista o un reporte. Prohibido en la medida: porcentajes, "KPI", "conversión", "ROI", "métrica" y cifras que no salgan del diagnóstico.
 
 ${TONO_BRUJULA}`
 
@@ -393,7 +394,7 @@ ${erroresPrevios.length ? `LA REDACCIÓN ANTERIOR FUE RECHAZADA. Corrige todos e
   "resumen": "máx 60 palabras y nunca más de 400 caracteres, en la voz de Brújula",
   "sintomasPrincipales": ["exactamente 3 frases cortas que digan qué pasa, no el nombre del síntoma", "frase 2", "frase 3"],
   "planDeAccion": [
-    { "paso": "título en imperativo, de 3 a 8 palabras", "descripcion": "qué hacer exactamente y por qué primero, en dos o tres frases", "urgencia": "inmediata/corto/largo" }
+    { "paso": "título en imperativo, de 3 a 8 palabras", "descripcion": "qué hacer exactamente y por qué primero, en dos o tres frases", "urgencia": "inmediata/corto/largo", "medida": "una frase: qué va a contar o ver el dueño, y cuándo, para saber que funcionó" }
   ],
   "scoreTexto": "Tu negocio está en nivel X de 5"
 }`
@@ -410,13 +411,34 @@ ${erroresPrevios.length ? `LA REDACCIÓN ANTERIOR FUE RECHAZADA. Corrige todos e
   }
 
   const genericity = validarGenericity(clasificacion, redaccion.resumen, redaccion.sintomasPrincipales)
-  if (genericity.valido) {
+  const errores = [...genericity.errores, ...validarMedidas(redaccion.planDeAccion)]
+  if (errores.length === 0) {
     return redaccion
   }
   if (intento < MAX_RETRIES) {
-    return llamarLLMRedaccion(clasificacion, sintomas, acciones, intento + 1, genericity.errores, visita)
+    return llamarLLMRedaccion(clasificacion, sintomas, acciones, intento + 1, errores, visita)
   }
-  throw new Error(`Redacción genérica o incompatible tras ${MAX_RETRIES} reintentos: ${genericity.errores.join("; ")}`)
+  throw new Error(`Redacción genérica o incompatible tras ${MAX_RETRIES} reintentos: ${errores.join("; ")}`)
+}
+
+const MEDIDA_PROHIBIDA = /%|\bkpi\b|conversi[oó]n|\broi\b|m[eé]trica/i
+
+/**
+ * La medida es lo que la landing promete como "cómo sabrás si funcionó": el
+ * schema la deja opcional por los diagnósticos guardados, pero a la redacción
+ * nueva no se le acepta un paso sin ella ni una que hable en porcentajes.
+ */
+function validarMedidas(plan: RedaccionResult["planDeAccion"]): string[] {
+  const errores: string[] = []
+  plan.forEach((paso, i) => {
+    const medida = paso.medida?.trim() ?? ""
+    if (!medida) {
+      errores.push(`El paso ${i + 1} ("${paso.paso}") no trae "medida": di qué va a contar o ver el dueño para saber que funcionó.`)
+    } else if (MEDIDA_PROHIBIDA.test(medida)) {
+      errores.push(`La medida del paso ${i + 1} usa porcentajes o lenguaje de tablero ("${medida}"); cámbiala por algo que el dueño cuente o vea él mismo.`)
+    }
+  })
+  return errores
 }
 
 /**
@@ -549,9 +571,24 @@ function generarFallback(campos: FormularioCampos, evidence: EvidenceItem[]): Di
             { paso: "Tercer mes", descripcion: fb.plan.dia_90, urgencia: "largo" },
           ]
         : [
-            { paso: "Organiza tu comunicación", descripcion: "Implementa WhatsApp Business para separar clientes de lo personal", urgencia: "inmediata" },
-            { paso: "Capacita a tu equipo", descripcion: "Prepara a tu equipo para usar herramientas digitales básicas", urgencia: "corto" },
-            { paso: "Audita tus procesos", descripcion: "Identifica qué procesos manuales puedes digitalizar primero", urgencia: "largo" },
+            {
+              paso: "Separa los mensajes de clientes de los personales",
+              descripcion: "Abre un WhatsApp Business solo para el negocio y contesta desde ahí. Así nada de un cliente se pierde entre lo demás.",
+              urgencia: "inmediata",
+              medida: "Al cierre de la semana, cuenta cuántos mensajes de clientes llevan más de un día sin respuesta. La meta es cero.",
+            },
+            {
+              paso: "Pon a tu equipo a contestar contigo",
+              descripcion: "Decide quién contesta y a qué hora cuando tú no puedes. Escríbanlo y péguenlo donde todos lo vean.",
+              urgencia: "corto",
+              medida: "En dos semanas, revisa cuántos mensajes contestó alguien que no fueras tú.",
+            },
+            {
+              paso: "Apunta qué haces a mano cada día",
+              descripcion: "Durante una semana anota cada cosa que copias, cuentas o buscas a mano. Lo que más se repita es lo primero que conviene quitar.",
+              urgencia: "largo",
+              medida: "Al terminar la semana tendrás la lista; sabrás que sirvió cuando quites la primera tarea de ahí.",
+            },
           ],
       scoreTexto: `Tu negocio está en nivel ${clasificacion.madurezDigital} de 5 de madurez digital`,
     },

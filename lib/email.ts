@@ -219,6 +219,7 @@ export function renderDiagnosticoCompletoHtml(data: DiagnosticoCompletoEmailData
       <div ${CARD}>
         <p style="margin: 0; font-weight: bold; color: #1E293B;">${HORIZONTE_LABEL[horizonteDe(p.urgencia, i)]}: ${escapeHtml(p.paso)}</p>
         <p ${MUTED}>${escapeHtml(p.descripcion)}</p>
+        ${p.medida ? `<p ${MUTED}><strong>Cómo sabrás si funcionó:</strong> ${escapeHtml(p.medida)}</p>` : ""}
       </div>`).join("")
 
   const prioridadesHtml = extendido.priorities.map((p) => `
