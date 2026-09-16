@@ -91,12 +91,14 @@ export default async function ResultadoPage({
           <p className="mt-2 text-muted-foreground">Esto es lo que encontramos después de analizar tu negocio.</p>
         </div>
 
-        {/* PLAN-MEJORAS #5 — antes esta tarjeta sólo aparecía en el paso 4
-            del wizard mientras se generaba el diagnóstico, y desaparecía
-            para siempre en cuanto el redirect automático llegaba aquí. */}
-        <div className="mt-8">
-          <CopyResultLink token={id} />
-        </div>
+        {/* El correo es el camino al enlace. Sólo si el envío no se hizo
+            (sendDiagnosticoEmailOnce revierte el estado a wizard_completado
+            cuando falla) se le pide a la persona que guarde esta página. */}
+        {lead.estado_pipeline === "wizard_completado" && (
+          <div className="mt-8">
+            <CopyResultLink token={id} />
+          </div>
+        )}
 
         {diagnosticoV2 ? (
           <DiagnosisV2Renderer
