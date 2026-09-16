@@ -2,7 +2,8 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
-import { UserCircle, Envelope, Ticket, CalendarCheck, Sparkle } from "@phosphor-icons/react"
+import { UserCircle, Envelope, Ticket, CalendarCheck, Sparkle, ArrowRight } from "@phosphor-icons/react"
+import { cn } from "@/lib/utils"
 import type { Cupon } from "@/lib/origen"
 import type { ExtensionEventType } from "@/lib/diagnosis-extension/analytics"
 import { SolicitarLlamadaModal } from "./solicitar-llamada-modal"
@@ -87,56 +88,55 @@ export function ResultadoCTAs({ leadId, email, telefono, segmento, ctaMessages, 
         </div>
       )}
 
-      <div className="rounded-xl border border-primary/20 bg-primary/5 p-6">
-        <div className="flex flex-col items-center text-center sm:flex-row sm:items-start sm:gap-5 sm:text-left">
-          <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-primary/10">
-            <UserCircle className="h-8 w-8 text-primary" />
-          </div>
-          <div className="mt-4 sm:mt-0">
-            <h3 className="font-sans text-lg font-bold text-foreground">
-              ¿Quieres profundizar en tu diagnóstico?
-            </h3>
-            <p className="mt-2 text-sm text-muted-foreground">
-              {ctaMessages[segmento] || ctaMessages.COLD}
-            </p>
-            {/* Tres caminos al mismo nivel; el diagnóstico a fondo sólo
-                existe con enlace público (resultToken). */}
-            <div className={`mt-5 grid gap-3 ${resultToken ? "sm:grid-cols-3" : "sm:grid-cols-2"}`}>
-              <button
-                type="button"
-                onClick={openLlamada}
-                className="flex flex-col items-start gap-1.5 rounded-lg bg-primary p-4 text-left transition-all hover:opacity-90"
-              >
-                <CalendarCheck className="h-5 w-5 text-primary-foreground" />
-                <span className="text-sm font-semibold text-primary-foreground">Llamada con un experto</span>
-                <span className="text-xs text-primary-foreground/80">20 minutos por videollamada, sin compromiso.</span>
-              </button>
-              {resultToken && (
-                <button
-                  type="button"
-                  onClick={continueDiagnosis}
-                  disabled={continuing}
-                  className="flex flex-col items-start gap-1.5 rounded-lg border-2 border-primary/30 bg-white p-4 text-left transition-all hover:border-primary/50 hover:bg-primary/5 disabled:opacity-60"
-                >
-                  <Sparkle className="h-5 w-5 text-primary" />
-                  <span className="text-sm font-semibold text-foreground">{continuing ? "Abriendo..." : "Diagnóstico a fondo"}</span>
-                  <span className="text-xs text-muted-foreground">Hasta 7 preguntas más y un análisis automático.</span>
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setPropuestaOpen(true)}
-                className="flex flex-col items-start gap-1.5 rounded-lg border-2 border-primary/30 bg-white p-4 text-left transition-all hover:border-primary/50 hover:bg-primary/5"
-              >
-                <Envelope className="h-5 w-5 text-primary" />
-                <span className="text-sm font-semibold text-foreground">Recibirlo por correo</span>
-                <span className="text-xs text-muted-foreground">El diagnóstico completo con la propuesta, en tu email.</span>
-              </button>
+      <section className="relative overflow-hidden rounded-2xl border border-primary/15 bg-white p-6 shadow-sm sm:p-8">
+        {/* Halos de color al fondo, sólo decorativos. */}
+        <div aria-hidden className="pointer-events-none absolute -right-16 -top-16 h-56 w-56 rounded-full bg-primary/10 blur-3xl" />
+        <div aria-hidden className="pointer-events-none absolute -bottom-20 -left-12 h-56 w-56 rounded-full bg-accent/10 blur-3xl" />
+
+        <div className="relative">
+          <div className="flex flex-col items-center gap-4 text-center sm:flex-row sm:items-center sm:gap-5 sm:text-left">
+            <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl bg-linear-to-br from-primary to-primary/75 shadow-lg shadow-primary/25">
+              <UserCircle className="h-8 w-8 text-primary-foreground" weight="fill" />
             </div>
-            {extensionError && <p className="mt-2 text-sm text-destructive">{extensionError}</p>}
+            <div>
+              <h3 className="font-sans text-xl font-bold tracking-tight text-foreground sm:text-2xl">
+                ¿Quieres profundizar en tu diagnóstico?
+              </h3>
+              <p className="mt-1.5 text-sm leading-relaxed text-muted-foreground sm:text-base">
+                {ctaMessages[segmento] || ctaMessages.COLD}
+              </p>
+            </div>
           </div>
+
+          {/* Tres caminos al mismo nivel; el diagnóstico a fondo sólo
+              existe con enlace público (resultToken). */}
+          <div className={cn("mt-6 grid gap-3", resultToken ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+            <Opcion
+              destacada
+              Icon={CalendarCheck}
+              titulo="Llamada con un experto"
+              detalle="20 minutos por videollamada, sin compromiso."
+              onClick={openLlamada}
+            />
+            {resultToken && (
+              <Opcion
+                Icon={Sparkle}
+                titulo={continuing ? "Abriendo..." : "Diagnóstico a fondo"}
+                detalle="Hasta 7 preguntas más y un análisis automático."
+                onClick={continueDiagnosis}
+                disabled={continuing}
+              />
+            )}
+            <Opcion
+              Icon={Envelope}
+              titulo="Recibirlo por correo"
+              detalle="El diagnóstico completo con la propuesta, en tu email."
+              onClick={() => setPropuestaOpen(true)}
+            />
+          </div>
+          {extensionError && <p className="mt-3 text-sm text-destructive">{extensionError}</p>}
         </div>
-      </div>
+      </section>
 
       <SolicitarLlamadaModal
         leadId={leadId}
@@ -154,5 +154,56 @@ export function ResultadoCTAs({ leadId, email, telefono, segmento, ctaMessages, 
         source="result_primary_cta"
       />
     </>
+  )
+}
+
+function Opcion({
+  Icon,
+  titulo,
+  detalle,
+  onClick,
+  destacada,
+  disabled,
+}: {
+  Icon: typeof CalendarCheck
+  titulo: string
+  detalle: string
+  onClick: () => void
+  destacada?: boolean
+  disabled?: boolean
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      disabled={disabled}
+      className={cn(
+        // En móvil va en fila (icono · texto · flecha) para no apilar tres
+        // tarjetas altas; en columnas desde sm.
+        "group flex items-center gap-4 rounded-xl px-4 py-5 text-left transition-all duration-200 hover:-translate-y-0.5 disabled:opacity-60 disabled:hover:translate-y-0 sm:flex-col sm:items-start",
+        destacada
+          ? "bg-linear-to-br from-primary to-primary/80 text-primary-foreground shadow-lg shadow-primary/25 hover:shadow-xl hover:shadow-primary/30"
+          : "border border-border bg-white text-foreground shadow-sm hover:border-primary/40 hover:shadow-md",
+      )}
+    >
+      <span
+        className={cn(
+          "flex h-10 w-10 shrink-0 items-center justify-center rounded-full",
+          destacada ? "bg-white/15" : "bg-primary/10",
+        )}
+      >
+        <Icon className={cn("h-5 w-5", destacada ? "text-primary-foreground" : "text-primary")} weight="fill" />
+      </span>
+      <span className="flex-1">
+        <span className="block text-[15px] font-semibold leading-snug">{titulo}</span>
+        <span className={cn("mt-1 block text-sm leading-relaxed", destacada ? "text-primary-foreground/80" : "text-muted-foreground")}>
+          {detalle}
+        </span>
+      </span>
+      <ArrowRight
+        className={cn("h-4 w-4 shrink-0 transition-transform group-hover:translate-x-1", destacada ? "text-primary-foreground/80" : "text-primary")}
+        weight="bold"
+      />
+    </button>
   )
 }
