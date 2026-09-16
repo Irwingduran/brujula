@@ -1,6 +1,6 @@
 "use client"
 
-import { useState } from "react"
+import { useEffect, useRef, useState } from "react"
 import {
   Dialog,
   DialogContent,
@@ -8,7 +8,8 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog"
-import { CheckCircle, Phone } from "@phosphor-icons/react"
+import { ArrowSquareOut, CalendarCheck, CheckCircle, Phone } from "@phosphor-icons/react"
+import { AGENDA_URL, agendaEmbedUrl } from "@/lib/agenda"
 
 interface Props {
   leadId: string
@@ -18,7 +19,64 @@ interface Props {
   source?: "extension_choice"
 }
 
-export function SolicitarLlamadaModal({ leadId, telefono, open, onClose, source }: Props) {
+/**
+ * Con calendario configurado la persona elige su horario ahí mismo; si no,
+ * se le pide la disponibilidad en texto libre y se coordina a mano.
+ */
+export function SolicitarLlamadaModal(props: Props) {
+  return AGENDA_URL
+    ? <AgendaCalendarioModal {...props} agendaUrl={AGENDA_URL} />
+    : <SolicitudPorTextoModal {...props} />
+}
+
+function AgendaCalendarioModal({ leadId, open, onClose, source, agendaUrl }: Props & { agendaUrl: string }) {
+  // El iframe de Google no avisa cuando la cita se confirma: se registra al
+  // abrir, una sola vez por visita, y la cita real queda en Google Calendar.
+  const registradoRef = useRef(false)
+  useEffect(() => {
+    if (!open || registradoRef.current) return
+    registradoRef.current = true
+    void fetch(`/api/leads/${leadId}/solicitar-llamada`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ via: "calendario", source }),
+    }).catch(() => {})
+  }, [open, leadId, source])
+
+  return (
+    <Dialog open={open} onOpenChange={(v) => { if (!v) onClose() }}>
+      <DialogContent className="max-h-[calc(100vh-2rem)] overflow-y-auto sm:max-w-2xl">
+        <DialogHeader>
+          <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
+            <CalendarCheck className="h-5 w-5 text-primary" />
+          </div>
+          <DialogTitle className="mt-2">Agenda tu sesión</DialogTitle>
+          <DialogDescription>
+            Elige el día y la hora que te acomoden. La invitación con el enlace de la videollamada te llega a tu correo.
+          </DialogDescription>
+        </DialogHeader>
+
+        <iframe
+          src={agendaEmbedUrl(agendaUrl)}
+          title="Calendario para agendar tu sesión"
+          className="h-[65vh] min-h-[420px] w-full rounded-lg border border-border bg-white"
+        />
+
+        <a
+          href={agendaUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="inline-flex items-center gap-1.5 self-start text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+        >
+          <ArrowSquareOut className="h-4 w-4" />
+          ¿No carga el calendario? Ábrelo en una pestaña nueva
+        </a>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function SolicitudPorTextoModal({ leadId, telefono, open, onClose, source }: Props) {
   const [preferencia, setPreferencia] = useState("")
   const [telefonoEdit, setTelefonoEdit] = useState(telefono ?? "")
   const [enviando, setEnviando] = useState(false)

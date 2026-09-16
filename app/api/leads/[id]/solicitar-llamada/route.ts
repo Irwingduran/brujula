@@ -9,14 +9,21 @@ export async function POST(
   try {
     const { id } = await params
     const body = await request.json()
-    const { preferencia_horaria, telefono, source } = body
+    const { telefono, source } = body
 
-    if (!preferencia_horaria || typeof preferencia_horaria !== "string") {
+    // Con calendario (lib/agenda.ts) la persona elige el horario en Google y
+    // aquí sólo queda constancia de que lo abrió; la cita real no pasa por
+    // la app. Sin calendario llega su disponibilidad en texto libre.
+    const viaCalendario = body.via === "calendario"
+    if (!viaCalendario && (!body.preferencia_horaria || typeof body.preferencia_horaria !== "string")) {
       return NextResponse.json(
         { error: "preferencia_horaria es requerida" },
         { status: 400 },
       )
     }
+    const preferencia_horaria: string = viaCalendario
+      ? "Abrió el calendario de citas desde su diagnóstico"
+      : body.preferencia_horaria
 
     // DATA-012: el teléfono es opcional en el Lead; esta ruta es uno de
     // los puntos donde puede llegar tarde, editado en el propio modal de
@@ -61,6 +68,7 @@ export async function POST(
       telefono: telefonoTrim || lead.telefono || "",
       industria: lead.industria,
       preferencia_horaria,
+      via_calendario: viaCalendario,
       id: lead.id,
       score_total: (lead.score as { total?: number } | null)?.total,
       cupon: lead.cupon,
