@@ -5,6 +5,7 @@ import type { DiagnosticoDisplay } from "@/lib/diagnostico/compat"
 import type { ExtendedDiagnosisResult } from "@/lib/diagnosis-extension/result"
 import { getPublicSymptomLabel } from "@/lib/diagnostico/symptoms-catalog"
 import { CUPONES } from "@/lib/origen"
+import { AGENDA_URL } from "@/lib/agenda"
 
 // Inicializar cliente solo si la API key está disponible
 function getBrevoClient() {
@@ -26,6 +27,20 @@ function escapeHtml(value: string): string {
 
 function firstName(nombre: string): string {
   return nombre.trim().split(/\s+/)[0] || ""
+}
+
+/**
+ * Invitación a la sesión al pie de los correos de diagnóstico. Con calendario
+ * configurado la persona agenda sola; si no, responde y se coordina a mano.
+ */
+function veamosJuntosHtml(): string {
+  const invitacion = AGENDA_URL
+    ? `<a href="${AGENDA_URL}" style="color: #1E40AF;">agenda 20 minutos</a> el día que te acomode`
+    : "responde este correo y platicamos 20 minutos"
+  return `
+      <p style="color: #64748B; font-size: 14px; margin-top: 24px;">
+        Si quieres que lo veamos juntos, ${invitacion}. Sin compromiso.
+      </p>`
 }
 
 export type EmailSendFailureCode =
@@ -156,9 +171,7 @@ export async function sendDiagnosticoEmail(lead: LeadEmailData): Promise<Diagnos
                 border-radius: 8px; text-decoration: none; font-weight: bold; margin: 4px 0 16px;">
         Ver tu diagnóstico completo →
       </a>
-      <p style="color: #64748B; font-size: 14px; margin-top: 24px;">
-        Si quieres que lo veamos juntos, responde este correo y platicamos 20 minutos. Sin compromiso.
-      </p>
+      ${veamosJuntosHtml()}
       <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 24px 0;" />
       <p style="color: #94A3B8; font-size: 12px;">Brújula · Te buscamos como te buscaría un cliente nuevo</p>
     </div>
@@ -285,9 +298,7 @@ export function renderDiagnosticoCompletoHtml(data: DiagnosticoCompletoEmailData
                 border-radius: 8px; text-decoration: none; font-weight: bold; margin: 16px 0;">
         Ver tu diagnóstico en línea →
       </a>
-      <p style="color: #64748B; font-size: 14px; margin-top: 24px;">
-        Si quieres que lo veamos juntos, responde este correo y platicamos 20 minutos. Sin compromiso.
-      </p>
+      ${veamosJuntosHtml()}
       <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 24px 0;" />
       <p style="color: #94A3B8; font-size: 12px;">Brújula · Te buscamos como te buscaría un cliente nuevo</p>
     </div>
@@ -324,6 +335,8 @@ interface LlamadaRequestData {
   telefono?: string | null
   industria: string
   preferencia_horaria: string
+  /** Abrió el calendario de citas (lib/agenda.ts): la cita, si la confirmó, está en Google Calendar. */
+  via_calendario?: boolean
   id: string
   score_total?: number
   cupon?: string | null
@@ -357,17 +370,22 @@ export async function sendSolicitudLlamadaNotification(lead: LlamadaRequestData)
   const fromEmail = process.env.FROM_EMAIL || "hola@brujula.digital"
   const fromName = process.env.FROM_NAME || "Brújula"
 
+  const titulo = lead.via_calendario ? "📅 Abrió el calendario" : "📞 Solicitud de llamada"
+  const intro = lead.via_calendario
+    ? `${lead.nombre} abrió tu calendario de citas desde su diagnóstico. Si la cita está en tu Google Calendar, ya quedó; si no aparece, no la confirmó y vale la pena escribirle.`
+    : `${lead.nombre} quiere agendar una llamada.`
+
   const htmlContent = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2 style="color: #1E40AF;">📞 Solicitud de llamada</h2>
-      <p style="color: #64748B;">${lead.nombre} quiere agendar una llamada.</p>
+      <h2 style="color: #1E40AF;">${titulo}</h2>
+      <p style="color: #64748B;">${intro}</p>
       <table style="width: 100%; border-collapse: collapse; margin: 16px 0;">
         <tr><td style="padding: 8px; color: #94A3B8;">Nombre</td><td style="padding: 8px; font-weight: bold;">${lead.nombre}</td></tr>
         <tr><td style="padding: 8px; color: #94A3B8;">Email</td><td style="padding: 8px;">${lead.email}</td></tr>
         <tr><td style="padding: 8px; color: #94A3B8;">Teléfono</td><td style="padding: 8px;">${lead.telefono ? escapeHtml(lead.telefono) : "No proporcionado"}</td></tr>
         <tr><td style="padding: 8px; color: #94A3B8;">Industria</td><td style="padding: 8px;">${lead.industria}</td></tr>
         ${lead.score_total ? `<tr><td style="padding: 8px; color: #94A3B8;">Score</td><td style="padding: 8px; font-weight: bold;">${lead.score_total}/100</td></tr>` : ""}
-        <tr><td style="padding: 8px; color: #94A3B8;">Disponibilidad</td><td style="padding: 8px; font-style: italic;">${lead.preferencia_horaria}</td></tr>
+        ${lead.via_calendario ? "" : `<tr><td style="padding: 8px; color: #94A3B8;">Disponibilidad</td><td style="padding: 8px; font-style: italic;">${escapeHtml(lead.preferencia_horaria)}</td></tr>`}
         ${lead.cupon ? `<tr><td style="padding: 8px; color: #94A3B8;">Cupón</td><td style="padding: 8px; font-weight: bold; color: #7C3AED;">${escapeHtml(lead.cupon)}${CUPONES[lead.cupon]?.beneficio ? ` · ${CUPONES[lead.cupon].beneficio}` : ""}</td></tr>` : ""}
       </table>
       <a href="${baseUrl}/admin" 
@@ -379,7 +397,7 @@ export async function sendSolicitudLlamadaNotification(lead: LlamadaRequestData)
   `
 
   await client.transactionalEmails.sendTransacEmail({
-    subject: `📞 Solicitud de llamada — ${lead.nombre} — ${lead.industria}`,
+    subject: `${titulo} — ${lead.nombre} — ${lead.industria}`,
     sender: { email: fromEmail, name: fromName },
     to: [{ email: process.env.ADMIN_NOTIFICATION_EMAIL }],
     htmlContent,
@@ -476,8 +494,10 @@ export async function sendPropuestaEmail(lead: PropuestaData): Promise<"sent"> {
       </a>
 
       <p style="color: #64748B; font-size: 14px;">
-        ¿Prefieres hablar con un especialista? 
-        <a href="${propuestaUrl}" style="color: #1E40AF;">Agenda una llamada gratuita</a> desde tu diagnóstico.
+        ¿Prefieres hablar con un especialista?
+        ${AGENDA_URL
+          ? `<a href="${AGENDA_URL}" style="color: #1E40AF;">Agenda 20 minutos</a> el día que te acomode.`
+          : `<a href="${propuestaUrl}" style="color: #1E40AF;">Agenda una llamada gratuita</a> desde tu diagnóstico.`}
       </p>
 
       <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 24px 0;" />
