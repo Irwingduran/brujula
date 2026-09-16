@@ -9,7 +9,6 @@ import { CheckCircle } from "@phosphor-icons/react"
 import { DiagnosisSummary } from "@/components/diagnosis/diagnosis-summary"
 import { DiagnosisV2Renderer, DIAGNOSIS_CTA_MESSAGES } from "@/components/diagnosis/diagnosis-v2-renderer"
 import { ResultadoCTAs } from "@/components/diagnosis/resultado-ctas"
-import { CopyResultLink } from "@/components/diagnosis/copy-result-link"
 import { getCuponActivo, loadOrigen, type Cupon } from "@/lib/origen"
 
 interface Step4Props {
@@ -192,13 +191,6 @@ export function Step4Results({ diagnosis, score, nombre, email, leadId, resultTo
           Basado en tus respuestas, esto es lo que encontramos.
         </p>
       </motion.div>
-
-      {/* Enlace propio al resultado (PLAN-MEJORAS #5): queda guardado desde
-          que se crea el Lead, antes de que termine el pipeline v2. También
-          vive en /resultado/[id] — el redirect de abajo saca de esta
-          pantalla en cuanto termina, así que aquí es sólo un adelanto
-          mientras se genera. */}
-      {resultToken && <CopyResultLink token={resultToken} />}
 
       {/* Diagnosis Summary — v2 or v1 */}
       {hasV2 ? (

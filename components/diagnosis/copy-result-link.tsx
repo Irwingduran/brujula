@@ -5,13 +5,12 @@ import { motion } from "framer-motion"
 import { Copy, Check as CheckIcon } from "@phosphor-icons/react"
 
 /**
- * PLAN-MEJORAS #5 — "Tu enlace" con botón de copiar.
+ * Red de seguridad para cuando el correo con el diagnóstico no salió.
  *
- * Antes vivía sólo en el paso 4 del wizard mientras se generaba el
- * diagnóstico; en cuanto el pipeline v2 terminaba, un redirect automático
- * llevaba a /resultado/<token> y la tarjeta desaparecía para siempre — el
- * usuario perdía la única oportunidad de copiar su enlace. Se comparte
- * aquí para que también viva en la página permanente del resultado.
+ * El camino normal es el correo: lleva el botón a /resultado/<token> y es
+ * donde la persona espera encontrarlo después. Exhibir la URL en pantalla
+ * era redundante y se decidió quitarlo. Esta tarjeta sólo aparece cuando el
+ * envío falló, para que la página que está viendo no sea la única copia.
  */
 export function CopyResultLink({ token }: { token: string }) {
   const [url, setUrl] = useState<string | null>(null)
@@ -44,11 +43,13 @@ export function CopyResultLink({ token }: { token: string }) {
       initial={{ opacity: 0, y: 10 }}
       animate={{ opacity: 1, y: 0 }}
       transition={{ duration: 0.4, delay: 0.1 }}
-      className="glass-card flex flex-col gap-3 rounded-2xl p-4 sm:flex-row sm:items-center sm:justify-between"
+      role="status"
+      className="glass-card flex flex-col gap-3 rounded-2xl border-l-4 border-l-amber-500 p-4 sm:flex-row sm:items-center sm:justify-between"
     >
       <div className="min-w-0">
-        <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">Tu enlace</p>
-        <p className="truncate text-sm font-medium text-foreground">{url}</p>
+        <p className="text-sm font-semibold text-foreground">No pudimos enviarlo a tu correo</p>
+        <p className="mt-0.5 text-sm text-muted-foreground">Guarda esta página: es tu enlace para volver al diagnóstico.</p>
+        <p className="mt-1 truncate text-xs text-muted-foreground">{url}</p>
       </div>
       <button
         type="button"
