@@ -20,8 +20,9 @@ export const metadata: Metadata = {
 /**
  * Landing pública. Es un componente de servidor: sólo las animaciones y el
  * acordeón del FAQ se hidratan en el cliente. El orden cuenta la misma
- * historia que el resultado: qué revisamos por fuera, qué recibes, qué no te
- * vamos a vender y cómo empezar.
+ * historia que el producto: el diagnóstico empieza por tu negocio, lo de
+ * fuera lo complementa, se cruzan en lo que recibes, qué no te vamos a
+ * vender y cómo empezar.
  */
 export default function LandingPage() {
   return (
