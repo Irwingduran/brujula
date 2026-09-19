@@ -17,86 +17,123 @@
 export const HERO = {
   badge: "Diagnóstico gratuito · PyMEs en México",
   headline: {
-    prefix: "Te buscamos como te buscaría",
-    highlight: "un cliente nuevo.",
-    suffix: "Y te contamos qué vimos.",
+    prefix: "Te decimos",
+    highlight: "qué arreglar primero",
+    suffix: "y qué no comprar todavía.",
   },
   subtitle:
-    "Brújula mira tu negocio como lo ve alguien que no te conoce: si te encuentra, si entiende qué vendes y si alguien le contesta. Luego te pregunta cómo vendes y atiendes hoy. Al final te dice qué arreglar primero y qué no comprar todavía.",
+    "Brújula empieza por tu negocio: cómo te llegan clientes, quién les da seguimiento, cómo cobras. Luego te busca por fuera, como te buscaría un cliente nuevo. Cruza las dos cosas y te dice por dónde empezar.",
   primaryCta: "Empezar mi diagnóstico gratis",
   secondaryCta: "Ver qué recibes",
   trustPills: ["Gratis, sin tarjeta", "Resultado en minutos", "Sin palabras de consultor"],
 } as const
 
-// ── TARJETA DE EJEMPLO DEL HERO ──
-// Es la tarjeta "Cómo te ve un cliente nuevo" con la que abre el resultado
-// (components/diagnosis/presencia-exterior.tsx). Los textos son los del
-// catálogo real (lib/presencia/veredicto.ts y lib/visitas/items.ts), para
-// que lo que se promete en la landing sea lo que se entrega.
+// ── CONVERGENCIA DEL HERO ──
+// Ilustración del hero: el producto completo como convergencia. Dos fuentes
+// con el mismo peso —lo que nos cuentas tú (la base) y lo que vemos por
+// fuera (el complemento)— se cruzan en la tarjeta del plan. La forma en Y
+// dice lo que la cadena lineal no podía: ninguna de las dos es "el" flujo.
+// Los textos salen del catálogo real (lib/presencia/veredicto.ts y el
+// ejemplo de RECIBES), para que lo que se enseña sea lo que se entrega.
 
-export const VEREDICTO_EJEMPLO = {
-  eyebrow: "Cómo te ve un cliente nuevo",
-  tag: "Ejemplo",
-  titulo: "Fue muy difícil encontrarte.",
-  frase:
-    "Te encontramos, pero nos costó. Un sistema tiene paciencia; un cliente con el celular en la mano se va con el de al lado.",
-  ejes: [
-    { label: "¿Te encuentran?", pct: 45 },
-    { label: "¿Te entienden?", pct: 30 },
-    { label: "¿Estás vivo?", pct: 60 },
-  ],
-  hallazgos: [
-    { tono: "bad", texto: "Quien busca lo que vendes sin saber tu nombre, no te encuentra." },
-    { tono: "bad", texto: "Quien llega a tu sitio no tiene cómo contactarte en un clic." },
-    { tono: "mid", texto: "Tu sitio no enlaza ninguna red social: no hay dónde ver si sigues activo." },
-    { tono: "good", texto: "Tu ficha de Google Maps está completa." },
-  ],
-  noLabel: "Todavía no",
-  no: "No inviertas en anuncios ni en una página nueva mientras la base esté a medias: más tráfico a una puerta mal señalizada no vende más.",
+export const HERO_SECUENCIA = {
+  dentro: {
+    label: "Nos cuentas cómo vendes",
+    citas: ["Me escriben por WhatsApp y ahí se queda todo.", "Cada cotización la armo desde cero."],
+    nota: "En tus palabras y según tu giro.",
+  },
+  fuera: {
+    label: "Te buscamos por fuera",
+    busqueda: { texto: "tornillería", resaltado: "cerca de mí" },
+    hueco: "¿y tú?",
+    veredicto: "Fue muy difícil encontrarte.",
+  },
+  cruce: "Cruzamos las dos cosas",
+  plan: {
+    label: "Y te decimos qué hacer",
+    pasos: [
+      {
+        horizonte: "Primero",
+        texto: "Apunta cada prospecto en un solo lugar y decide quién le da seguimiento.",
+      },
+      {
+        horizonte: "Después",
+        texto: "Pon un botón de WhatsApp en tu sitio que llegue a esa misma lista.",
+      },
+    ],
+    no: {
+      horizonte: "Todavía no",
+      tachado: "Un CRM con automatizaciones",
+      resto: "hoy sumaría costo sin resolver el seguimiento básico.",
+    },
+  },
   disclaimer: "Ejemplo con la estructura real del resultado.",
 } as const
 
-export type VeredictoTono = (typeof VEREDICTO_EJEMPLO)["hallazgos"][number]["tono"]
-
 // ── QUÉ REVISAMOS ──
-// Los tres ejes del veredicto (EJE_LABEL en lib/presencia/veredicto.ts), con
-// lo que Brújula puede verificar hoy en cada uno. Cada escena se ilustra en
-// components/landing/escenas.tsx a partir de su `id`.
+// Las dos mitades del diagnóstico, en el orden real del producto: primero lo
+// que nos cuenta el dueño (la base) y luego la mirada de fuera (los tres ejes
+// de EJE_LABEL en lib/presencia/veredicto.ts, el complemento). Cada tema y
+// cada escena se ilustran en components/landing/escenas.tsx por su `id`.
 
 export const REVISAMOS = {
   id: "que-revisamos",
   eyebrow: "Qué revisamos",
-  title: "Tres cosas que un cliente nuevo decide en un minuto.",
+  title: "El diagnóstico empieza por dentro.",
   description:
-    "Antes de preguntarte nada, hacemos lo que haría alguien que te necesita hoy y no te conoce.",
-  escenas: [
-    {
-      id: "encuentran",
-      pregunta: "¿Te encuentran?",
-      texto:
-        "Te buscamos en Google por tu nombre y por lo que vendes, como si estuviéramos a tres cuadras. Si no apareces en la primera página, para ese cliente no existes.",
-    },
-    {
-      id: "entienden",
-      pregunta: "¿Te entienden?",
-      texto:
-        "Entramos a tu sitio desde un celular. En diez segundos tiene que quedar claro qué vendes y cómo escribirte en un clic. Si no, el cliente cierra la pestaña.",
-    },
-    {
-      id: "vivo",
-      pregunta: "¿Estás vivo?",
-      texto:
-        "Miramos si tu última reseña es reciente, si tu sitio dice algo de este año y si desde ahí se llega a tus redes. Un negocio que no se mueve parece cerrado.",
-    },
-  ],
-  luego: {
-    titulo: "Luego te preguntamos a ti.",
-    texto:
-      "Lo de fuera es la mitad. La otra mitad la sabes tú: cómo llegan tus clientes, quién les da seguimiento, cómo cobras. Son unas cuantas preguntas, en tus palabras, y cambian según tu giro.",
+    "Cómo vendes, quién da seguimiento, cómo cobras: eso nos lo cuentas tú. Lo de fuera lo revisamos nosotros, como lo haría un cliente nuevo, y cruzamos las dos cosas.",
+  dentro: {
+    titulo: "Lo que nos cuentas tú",
+    texto: "Unas cuantas preguntas, en tus palabras. Cambian según tu giro y son la base del diagnóstico.",
+    temas: [
+      {
+        id: "llegan",
+        pregunta: "¿Cómo te llegan clientes?",
+        texto:
+          "Recomendados, WhatsApp, los que pasan por la puerta. Te preguntamos por dónde te llegan de verdad, porque cada camino se cuida distinto.",
+      },
+      {
+        id: "seguimiento",
+        pregunta: "¿Quién les da seguimiento?",
+        texto:
+          "Un prospecto que escribe y no recibe respuesta ese día se enfría. Te preguntamos quién responde, cuándo y dónde queda apuntado.",
+      },
+      {
+        id: "cobras",
+        pregunta: "¿Cómo cotizas y cobras?",
+        texto:
+          "Si cada cotización se arma desde cero, cada una sale distinta. Te preguntamos cómo pones precio, para ver dónde se te va dinero.",
+      },
+    ],
+  },
+  fuera: {
+    titulo: "Lo que revisamos nosotros",
+    texto: "Tres cosas que alguien que te necesita hoy y no te conoce decide en un minuto.",
+    escenas: [
+      {
+        id: "encuentran",
+        pregunta: "¿Te encuentran?",
+        texto:
+          "Te buscamos en Google por tu nombre y por lo que vendes, como si estuviéramos a tres cuadras. Si no apareces en la primera página, para ese cliente no existes.",
+      },
+      {
+        id: "entienden",
+        pregunta: "¿Te entienden?",
+        texto:
+          "Entramos a tu sitio desde un celular. En diez segundos tiene que quedar claro qué vendes y cómo escribirte en un clic. Si no, el cliente cierra la pestaña.",
+      },
+      {
+        id: "vivo",
+        pregunta: "¿Estás vivo?",
+        texto:
+          "Miramos si tu última reseña es reciente, si tu sitio dice algo de este año y si desde ahí se llega a tus redes. Un negocio que no se mueve parece cerrado.",
+      },
+    ],
   },
 } as const
 
-export type EscenaId = (typeof REVISAMOS)["escenas"][number]["id"]
+export type TemaId = (typeof REVISAMOS)["dentro"]["temas"][number]["id"]
+export type EscenaId = (typeof REVISAMOS)["fuera"]["escenas"][number]["id"]
 
 // ── LO QUE RECIBES ──
 // Anatomía del resultado (components/diagnosis/v2-diagnosis-summary.tsx):
@@ -173,7 +210,7 @@ export const TODAVIA_NO = {
   eyebrow: "Lo que no te vamos a decir",
   title: "También te decimos qué no comprar.",
   description:
-    "El diagnóstico no depende de lo que vendemos. Si lo que te frena se arregla con lo que ya tienes, eso es lo que te decimos.",
+    "Brújula apunta a lo que te frena, no a lo que vendemos. Si se arregla con lo que ya tienes, eso es lo que te decimos.",
   tachados: [
     {
       consejo: "Cómprate un CRM",
@@ -198,7 +235,7 @@ export const TODAVIA_NO = {
 export const COMO_FUNCIONA = {
   id: "como-funciona",
   eyebrow: "Cómo funciona",
-  title: "Cinco minutos. Sin preparar nada.",
+  title: "Un par de minutos: sin preparar nada.",
   pasos: [
     {
       id: "datos",
@@ -219,7 +256,8 @@ export const COMO_FUNCIONA = {
       texto: "Te buscamos por fuera, cruzamos todo y te lo decimos en tus palabras. Te llega al correo y queda en un enlace tuyo.",
     },
   ],
-  despues: "Después tú decides: lo haces por tu cuenta o platicamos 20 minutos.",
+  despues:
+    "Después tú decides: hazlo tú, platícalo con un experto o pide tu propuesta. Cotizamos sólo lo que tu plan marca, sin costos operativos de agencia.",
   gratis: ["Gratis", "Sin tarjeta", "Sin llamadas de venta"],
   cta: "Empezar mi diagnóstico gratis",
 } as const
@@ -252,6 +290,11 @@ export const FAQ: {
       "Las preguntas cambian según tu giro, tu tamaño y lo que ya usas. Y si con lo que nos diste no alcanza para afirmar algo, te lo decimos en vez de inventarlo.",
   },
   {
+    question: "¿Para quién es Brújula? ¿Y para quién no?",
+    answer:
+      "Para pymes en México que ya venden y quieren orden: el taller, la ferretería, el despacho, quien fabrica o da servicio. No es para ti si tu negocio todavía no arranca, porque el diagnóstico pregunta cómo vendes hoy. Y si lo que buscas es que alguien te dé la razón para comprar una herramienta, tampoco: a veces te vamos a decir que no la compres.",
+  },
+  {
     question: "¿Cuánto tarda?",
     answer:
       "Unos cinco minutos de preguntas. No necesitas preparar nada: basta con saber cómo funciona hoy tu negocio y contestar con honestidad.",
@@ -259,12 +302,22 @@ export const FAQ: {
   {
     question: "¿Qué me llega al final?",
     answer:
-      "Cómo te ve un cliente nuevo, lo que vimos con su evidencia, por qué te pasa y qué hacer primero, después y todavía no. Te llega al correo y queda en un enlace tuyo.",
+      "Lo que vimos con su evidencia, por qué te pasa y qué hacer primero, después y todavía no. También cómo te ve un cliente nuevo. Te llega al correo y queda en un enlace tuyo.",
+  },
+  {
+    question: "¿Y si necesito que alguien lo haga por mí?",
+    answer:
+      "Lo platicas con un experto en una llamada de 20 minutos y te mandamos una propuesta que sale de tu plan: lo que hace falta arreglar, con su precio. Pagas por ese trabajo, no una iguala mensual de agencia. Y lo que tu plan marca como «todavía no», tampoco te lo vamos a cotizar.",
   },
   {
     question: "¿Me van a querer vender algo?",
     answer:
       "El diagnóstico no depende de lo que vendemos. Primero te decimos qué te frena y qué hacer. Si algo de eso lo hacemos nosotros, te lo mostramos aparte y tú decides.",
+  },
+  {
+    question: "¿Quién está detrás de Brújula?",
+    answer:
+      "Soy Irwing. Brújula tiene como objetivo que la digitalización de pymes en México sea un standard, no un lujo: negocios que no dependan de la memoria del dueño ni de herramientas compradas al azar. El diagnóstico es la primera pieza de eso.",
   },
   {
     question: "¿Qué pasa con mis datos?",
@@ -276,7 +329,7 @@ export const FAQ: {
 // ── CTA FINAL ──
 
 export const FINAL_CTA = {
-  title: "Tu negocio ya da señales. Vamos a verlas.",
+  title: "Tu negocio ya da señales. Brújula te dice hacia dónde apuntan.",
   subtitle: "Cinco minutos de preguntas y te decimos qué arreglar primero, y qué no comprar todavía.",
   cta: "Empezar mi diagnóstico gratis",
 } as const

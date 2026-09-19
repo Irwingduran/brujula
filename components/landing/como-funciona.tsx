@@ -1,16 +1,14 @@
 import Link from "next/link"
-import type { Icon } from "@phosphor-icons/react"
-import { ArrowRight, Check, ChatCircleDots, EnvelopeSimple, UserCircle } from "@phosphor-icons/react/dist/ssr"
-import { COMO_FUNCIONA, DIAGNOSTIC_PATH, type PasoId } from "@/lib/landing-content"
+import { ArrowRight, Check } from "@phosphor-icons/react/dist/ssr"
+import { COMO_FUNCIONA, DIAGNOSTIC_PATH } from "@/lib/landing-content"
+import { ESCENAS_PASOS } from "./escenas"
 import { Reveal } from "./reveal"
 
-const ICONOS: Record<PasoId, Icon> = {
-  datos: UserCircle,
-  preguntas: ChatCircleDots,
-  resultado: EnvelopeSimple,
-}
-
-/** Los tres pasos del wizard, con su tiempo, y la decisión que queda después. */
+/**
+ * Los tres pasos del wizard, cada uno con la viñeta que lo enseña (el
+ * formulario, la pregunta con sus opciones, el resultado saliendo del
+ * sobre), y la decisión que queda después.
+ */
 export function ComoFunciona() {
   return (
     <section id={COMO_FUNCIONA.id} className="scroll-mt-20 border-t border-gray-100 px-5 py-20 sm:px-6 lg:py-28">
@@ -20,24 +18,15 @@ export function ComoFunciona() {
           <h2 className="mt-4 text-3xl font-bold tracking-[-0.035em] text-gray-950 sm:text-5xl">{COMO_FUNCIONA.title}</h2>
         </Reveal>
 
-        <ol className="relative mt-14 grid gap-6 md:grid-cols-3">
-          <span
-            aria-hidden="true"
-            className="absolute left-[16.66%] right-[16.66%] top-7 hidden h-px bg-gradient-to-r from-violet-200 via-violet-300 to-emerald-300 md:block"
-          />
+        <ol className="mt-14 grid gap-6 md:grid-cols-3">
           {COMO_FUNCIONA.pasos.map((paso, index) => {
-            const PasoIcon = ICONOS[paso.id]
-            const ultimo = index === COMO_FUNCIONA.pasos.length - 1
+            const Escena = ESCENAS_PASOS[paso.id]
             return (
               <li key={paso.id}>
-                <Reveal delay={index * 0.08} className="relative flex h-full flex-col items-center text-center">
-                  <span
-                    className={`relative z-10 flex h-14 w-14 items-center justify-center rounded-2xl border-4 border-white shadow-sm ${
-                      ultimo ? "bg-emerald-50 text-emerald-700" : "bg-violet-50 text-violet-700"
-                    }`}
-                  >
-                    <PasoIcon className="h-7 w-7" weight="fill" aria-hidden="true" />
-                  </span>
+                <Reveal delay={index * 0.08} className="flex h-full flex-col items-center text-center">
+                  <div className="w-full rounded-2xl border border-gray-100 bg-gray-50 px-6 pb-2 pt-4">
+                    <Escena />
+                  </div>
                   <span className="mt-4 rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-semibold text-gray-600">
                     {paso.tiempo}
                   </span>

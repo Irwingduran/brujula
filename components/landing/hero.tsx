@@ -1,13 +1,14 @@
 import Link from "next/link"
 import { ArrowRight, Check } from "@phosphor-icons/react/dist/ssr"
 import { DIAGNOSTIC_PATH, HERO, RECIBES } from "@/lib/landing-content"
-import { VeredictoCard } from "./veredicto-card"
+import { HeroSecuencia } from "./hero-secuencia"
 import { Reveal } from "./reveal"
 
 /**
  * Primera pantalla: qué hace Brújula, dicho como se lo diríamos al dueño, y
- * a la derecha la tarjeta con la que abre el resultado. Contiene el único
- * `h1` de la página.
+ * a la derecha la convergencia que muestra el producto completo: lo que nos
+ * cuentas tú y lo que vemos por fuera se cruzan en el plan. Contiene el
+ * único `h1` de la página.
  *
  * Desde `lg` la sección ocupa exactamente una pantalla descontando el
  * encabezado fijo de 4rem, y su contenido queda centrado en ese espacio. Se usa
@@ -62,9 +63,8 @@ export function Hero() {
           </ul>
         </Reveal>
 
-        <Reveal delay={0.1}>
-          <VeredictoCard />
-        </Reveal>
+        {/* La secuencia anima sus tarjetas por su cuenta, con retardos escalonados. */}
+        <HeroSecuencia />
       </div>
     </section>
   )
