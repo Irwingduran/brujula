@@ -7,7 +7,7 @@ const labels: Record<string, string> = {
   extension_choice_opened: "Selector abierto",
   extension_choice_continue: "Eligió continuar",
   extension_choice_call: "Eligió llamada",
-  extension_choice_dismissed: "Ahora no",
+  extension_choice_dismissed: "Ahora no", 
   extension_started: "Sesiones iniciadas",
   extension_resumed: "Sesiones reanudadas",
   extension_answer_saved: "Respuestas guardadas",
