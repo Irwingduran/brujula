@@ -9,6 +9,8 @@ import type { WizardStep1Data, WizardStep2Data } from "@/lib/types"
 import { cn } from "@/lib/utils"
 import { StepNavTop, scrollToFirstError } from "./step-nav-top"
 import { CaretDown, Envelope, ArrowLeft, ArrowRight, Shield } from "@phosphor-icons/react"
+import { AvisoPrivacidadLink } from "@/components/shared/aviso-privacidad-link"
+import { PRIVACIDAD_VERSION, TEXTOS_PRIVACIDAD } from "@/lib/privacidad"
 
 interface Step2Props {
   step1Data: WizardStep1Data
@@ -57,6 +59,8 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
     return selections
   })
   const [email, setEmail] = useState(data?.email ?? "")
+  // FORM-010: sin marcar salvo que la persona ya la haya marcado y vuelva con "Atrás".
+  const [pideSeguimiento, setPideSeguimiento] = useState(data?.pide_seguimiento ?? false)
   const [errors, setErrors] = useState<Record<string, string>>({})
 
   function updateBranch(fieldId: string, value: string) {
@@ -128,6 +132,8 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
       respuestas_branch: branchAnswers,
       respuestas_normalizadas: buildBranchNormalizedAnswers(),
       email: email.trim(),
+      privacidad_version: PRIVACIDAD_VERSION,
+      pide_seguimiento: pideSeguimiento,
     })
   }
 
@@ -312,12 +318,27 @@ export function Step2Situation({ step1Data, data, onComplete, onBack }: Step2Pro
         </div>
       </motion.div>
 
-      {/* Privacy notice */}
-      <motion.div variants={itemVariants} className="flex items-start gap-3 px-2">
-        <Shield className="h-5 w-5 text-accent shrink-0 mt-0.5" />
-        <p className="text-sm text-muted-foreground">
-          Tus datos están protegidos y solo se usarán para enviarte tu diagnóstico personalizado.
-        </p>
+      {/* FORM-010: la misma promesa de la landing y la casilla opcional de seguimiento */}
+      <motion.div variants={itemVariants} className="flex flex-col gap-4 px-2">
+        <div className="flex items-start gap-3">
+          <Shield className="h-5 w-5 text-accent shrink-0 mt-0.5" />
+          <p className="text-sm text-muted-foreground">
+            {TEXTOS_PRIVACIDAD.promesa} <AvisoPrivacidadLink />
+          </p>
+        </div>
+        <label htmlFor="pide_seguimiento" className="flex cursor-pointer items-start gap-3">
+          <input
+            id="pide_seguimiento"
+            type="checkbox"
+            checked={pideSeguimiento}
+            onChange={(e) => setPideSeguimiento(e.target.checked)}
+            className="mt-0.5 h-5 w-5 shrink-0 cursor-pointer accent-primary"
+          />
+          <span className="text-sm">
+            <span className="font-medium text-foreground">{TEXTOS_PRIVACIDAD.casilla}</span>
+            <span className="mt-0.5 block text-muted-foreground">{TEXTOS_PRIVACIDAD.casillaAyuda}</span>
+          </span>
+        </label>
       </motion.div>
 
       {/* Actions */}

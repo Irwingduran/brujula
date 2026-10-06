@@ -76,6 +76,11 @@ export interface WizardStep2Data {
   respuestas_branch: Record<string, string>
   respuestas_normalizadas: NormalizedAnswer[]
   email: string
+  // FORM-010: versión de los textos de privacidad que mostró el paso 2 y
+  // casilla «quiero que me ayuden después». Ausentes en borradores de antes
+  // de la casilla, para que el servidor no confunda "sin constancia" con "no".
+  privacidad_version?: string
+  pide_seguimiento?: boolean
 }
 export interface WizardStep3Data {
   respuestas_ia: string[]
@@ -272,6 +277,9 @@ export interface Lead {
   origen?: string | null
   cupon?: string | null
   visita_codigo?: string | null
+  // Privacidad (FORM-010): NULL en leads anteriores, sin constancia
+  aviso_version?: string | null
+  consentimiento_seguimiento_at?: string | null
   // Pipeline
   segmento: LeadSegment
   estado_pipeline: PipelineStage

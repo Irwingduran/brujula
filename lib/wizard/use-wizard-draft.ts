@@ -2,6 +2,7 @@
 
 import { useCallback, useRef } from "react"
 import type { WizardData } from "@/lib/types"
+import { PRIVACIDAD_VERSION } from "@/lib/privacidad"
 
 /**
  * Espejo local + sincronización a `WizardSession` (DATA-011).
@@ -132,7 +133,12 @@ export function useWizardDraft(initialServerSessionActive = false) {
  */
 export async function createWizardSession(): Promise<boolean> {
   try {
-    const res = await fetch("/api/wizard-session", { method: "POST" })
+    const res = await fetch("/api/wizard-session", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      // FORM-010: versión de los textos de privacidad que muestra esta página.
+      body: JSON.stringify({ privacidad_version: PRIVACIDAD_VERSION }),
+    })
     return res.ok
   } catch {
     return false

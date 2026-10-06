@@ -3,6 +3,7 @@ import { Footer } from "@/components/landing/footer"
 import Link from "next/link"
 import { ArrowLeft } from "@phosphor-icons/react/dist/ssr"
 import type { Metadata } from "next"
+import { TEXTOS_PRIVACIDAD } from "@/lib/privacidad"
 
 export const metadata: Metadata = {
   // La marca la agrega la plantilla `%s | Brújula` del layout raíz.
@@ -31,8 +32,9 @@ export default function PrivacidadPage() {
         <h1 className="text-3xl font-bold tracking-tight md:text-4xl">
           Aviso de Privacidad
         </h1>
+        {/* FORM-010: al cambiar este aviso, agregar una versión en lib/privacidad.ts */}
         <p className="mt-2 text-sm text-muted-foreground">
-          Última actualización: abril 2026
+          Última actualización: {TEXTOS_PRIVACIDAD.avisoActualizado}
         </p>
 
         <div className="mt-10 space-y-8 text-muted-foreground leading-relaxed">

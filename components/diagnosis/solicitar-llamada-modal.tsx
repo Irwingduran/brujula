@@ -10,6 +10,8 @@ import {
 } from "@/components/ui/dialog"
 import { ArrowSquareOut, CalendarCheck, CheckCircle, Phone } from "@phosphor-icons/react"
 import { AGENDA_URL, agendaEmbedUrl } from "@/lib/agenda"
+import { AvisoPrivacidadLink } from "@/components/shared/aviso-privacidad-link"
+import { TEXTOS_PRIVACIDAD } from "@/lib/privacidad"
 
 interface Props {
   leadId: string
@@ -174,6 +176,10 @@ function SolicitudPorTextoModal({ leadId, telefono, open, onClose, source }: Pro
                   placeholder="+52 55 1234 5678"
                   className="w-full rounded-lg border border-border bg-background px-3 py-2 text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
                 />
+                {/* FORM-010: el teléfono es el único dato que se pide fuera del wizard */}
+                <p className="mt-1.5 text-xs text-muted-foreground">
+                  {TEXTOS_PRIVACIDAD.antesDelEnlace} <AvisoPrivacidadLink>aviso de privacidad</AvisoPrivacidadLink>
+                </p>
               </div>
 
               {error && (

@@ -14,6 +14,7 @@ import { OrigenSchema, leadOrigenFields } from "@/lib/origen"
 import { vincularVisitaParaLead } from "@/lib/visitas/vincular"
 import { limitLeadCreate } from "@/lib/rate-limit"
 import { getClientIp } from "@/lib/http/client-ip"
+import { versionPrivacidadConocida } from "@/lib/privacidad"
  
 // GET /api/leads — Solo admin: expone datos completos de todos los leads.
 export async function GET() {
@@ -67,6 +68,10 @@ export async function POST(request: Request) {
     const score = calculateScore(wizardData)
     const diagnosis = generateDiagnosis(wizardData)
 
+    // FORM-010: el paso 2 manda la versión de los textos que mostró y la
+    // casilla. Un borrador de antes no trae ninguna y queda sin constancia.
+    const avisoVersion = versionPrivacidadConocida(step2.privacidad_version)
+
     const lead = await prisma.lead.create({
       data: {
         nombre: step1.nombre,
@@ -96,6 +101,8 @@ export async function POST(request: Request) {
         formulario_version: "v2",
         contexto_externo_json: externalContext as object,
         ...origenFields,
+        aviso_version: avisoVersion,
+        consentimiento_seguimiento_at: avisoVersion && step2.pide_seguimiento === true ? new Date() : null,
       },
     })
 
