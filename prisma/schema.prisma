@@ -41,6 +41,10 @@ model Lead {
   cupon                 String?   // código canjeado, normalizado en mayúsculas (?cupon=)
   visita_codigo         String?   // código de la tarjeta "Brújula te visitó" (?v=), para cruzar con la investigación previa
 
+  // Privacidad (FORM-010). NULL en leads anteriores: no hay constancia de qué vieron.
+  aviso_version                 String?   // versión de lib/privacidad.ts que vio al dar sus datos; la fecha es created_at
+  consentimiento_seguimiento_at DateTime? // marcó «quiero que me ayuden después»; NULL = no lo pidió
+
   // Calificación
   presupuesto           String
   urgencia              String
@@ -215,6 +219,7 @@ model WizardSession {
   email       String?
   lead_id     String?   @unique // se llena al promoverse a Lead; congela escrituras futuras
   purge_at    DateTime  // fijado una sola vez en la creación (created_at + 30 días)
+  aviso_version String? // FORM-010: textos de privacidad a la vista al crearse (lib/privacidad.ts); NULL = sin constancia
 
   @@index([lead_id])
   @@index([purge_at])

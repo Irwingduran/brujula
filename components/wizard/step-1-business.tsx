@@ -8,6 +8,8 @@ import { Check, CaretDown, Buildings, UsersThree, Warning, Wrench, ArrowRight, S
 import { cn } from "@/lib/utils"
 import { StepNavTop, scrollToFirstError } from "./step-nav-top"
 import { CuponField } from "./cupon-field"
+import { AvisoPrivacidadLink } from "@/components/shared/aviso-privacidad-link"
+import { TEXTOS_PRIVACIDAD } from "@/lib/privacidad"
 
 interface Step1Props {
   data: WizardStep1Data | null
@@ -357,6 +359,10 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
           className="w-full rounded-xl border-2 border-border bg-white px-4 py-3.5 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
         />
         {errors.nombre && <p className="mt-2 text-sm text-destructive font-medium">{errors.nombre}</p>}
+        {/* FORM-010: a la vista antes de escribir el nombre, que es cuando se crea la sesión */}
+        <p className="mt-3 text-sm text-muted-foreground">
+          {TEXTOS_PRIVACIDAD.antesDelEnlace} <AvisoPrivacidadLink>aviso de privacidad</AvisoPrivacidadLink>
+        </p>
       </motion.div>
 
       {/* Industry */}

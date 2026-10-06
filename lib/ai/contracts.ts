@@ -237,6 +237,11 @@ export const WizardStep2Schema = z.object({
   respuestas_branch: z.record(z.string()).default({}),
   respuestas_normalizadas: z.array(NormalizedAnswerSchema).default([]),
   email: z.string().trim().email(),
+  // FORM-010: sin `.default()`, porque ausente significa "sin constancia", no
+  // "no". El `.catch()` evita que un valor raro tumbe la creación del lead:
+  // la constancia nunca debe impedir el diagnóstico.
+  privacidad_version: z.string().max(40).optional().catch(undefined),
+  pide_seguimiento: z.boolean().optional().catch(undefined),
 })
 
 // DATA-012: el teléfono se captura de forma opcional después de mostrar el

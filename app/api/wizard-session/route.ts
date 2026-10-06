@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { limitWizardSessionCreate, limitWizardSessionPatch } from "@/lib/rate-limit"
 import { getWizardSessionId, setWizardSessionCookie } from "@/lib/wizard/session-cookie"
 import { getClientIp } from "@/lib/http/client-ip"
+import { versionPrivacidadConocida } from "@/lib/privacidad"
 
 // DATA-011 — progreso incremental del wizard antes de completarse.
 // El identificador de sesión vive en una cookie httpOnly generada aquí;
@@ -16,7 +17,8 @@ import { getClientIp } from "@/lib/http/client-ip"
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000
 
 // POST /api/wizard-session — Crea una sesión nueva y devuelve la cookie.
-// Sin cuerpo. Se llama al capturar el nombre, al inicio del wizard.
+// Se llama al capturar el nombre, al inicio del wizard. El cuerpo sólo trae
+// la versión de los textos de privacidad que muestra la página (FORM-010).
 export async function POST(request: Request) {
   try {
     const ip = getClientIp(request)
@@ -32,10 +34,16 @@ export async function POST(request: Request) {
     const now = new Date()
     const purgeAt = new Date(now.getTime() + THIRTY_DAYS_MS)
 
+    // FORM-010: el enlace al aviso está junto al campo del nombre, así que
+    // created_at es la fecha en que se mostró. Una página anterior no manda
+    // cuerpo y la sesión queda sin constancia.
+    const body = await request.json().catch(() => null)
+
     await prisma.wizardSession.create({
       data: {
         id,
         purge_at: purgeAt,
+        aviso_version: versionPrivacidadConocida(body?.privacidad_version),
       },
     })
 

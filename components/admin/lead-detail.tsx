@@ -8,7 +8,7 @@ import { CUPONES } from "@/lib/origen"
 import { ScoreBadge } from "./score-badge"
 import { LeadServices } from "./lead-services"
 import { cn } from "@/lib/utils"
-import { ArrowLeft, Envelope, Phone, Buildings, Calendar, FloppyDisk, Target, WarningCircle, ChatCircleText, TrendUp, Clock, Lightbulb, Globe, VideoCamera, PaperPlaneTilt, MagnifyingGlass, Compass, CalendarBlank, ListChecks, Ticket } from "@phosphor-icons/react"
+import { ArrowLeft, Envelope, Phone, Buildings, Calendar, FloppyDisk, Target, WarningCircle, ChatCircleText, TrendUp, Clock, Lightbulb, Globe, VideoCamera, PaperPlaneTilt, MagnifyingGlass, Compass, CalendarBlank, ListChecks, Ticket, ShieldCheck } from "@phosphor-icons/react"
 import Link from "next/link"
 import useSWR, { mutate } from "swr"
 
@@ -231,6 +231,20 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
               )}
             </div>
           )}
+          {/* FORM-010: si pidió que le ayuden después; los leads anteriores no tienen constancia */}
+          <p className="mt-2 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+            <ShieldCheck className="h-3.5 w-3.5" />
+            {lead.consentimiento_seguimiento_at ? (
+              <span className="font-medium text-accent">
+                Pidió seguimiento el {new Date(lead.consentimiento_seguimiento_at).toLocaleDateString("es-MX")}
+              </span>
+            ) : lead.aviso_version ? (
+              "No pidió seguimiento"
+            ) : (
+              "Sin constancia: llegó antes de la casilla de seguimiento"
+            )}
+            {lead.aviso_version && <span>· versión {lead.aviso_version}</span>}
+          </p>
         </div>
         {lead.score && <ScoreBadge score={lead.score.total} segment={lead.segmento} />}
       </div>
