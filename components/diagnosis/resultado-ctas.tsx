@@ -123,7 +123,7 @@ export function ResultadoCTAs({ leadId, email, telefono, segmento, ctaMessages, 
               <Opcion
                 Icon={Envelope}
                 titulo="Recibirlo por correo"
-                detalle="El diagnóstico completo con la propuesta, en tu email."
+                detalle="El diagnóstico completo, en tu correo."
                 onClick={() => setPropuestaOpen(true)}
               />
             </div>

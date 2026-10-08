@@ -53,7 +53,7 @@ export function EnviarPropuestaModal({ leadId, email, open, onClose, source }: P
       if (!res.ok) {
         const code = typeof data.code === "string" ? data.code : undefined
         setError({
-          message: code ? PROPOSAL_ERROR_MESSAGES[code] ?? data.error : data.error || "No pudimos enviar la propuesta.",
+          message: code ? PROPOSAL_ERROR_MESSAGES[code] ?? data.error : data.error || "No pudimos enviar tu diagnóstico.",
           code,
           incidentId: typeof data.incidentId === "string" ? data.incidentId : undefined,
           providerStatus: typeof data.providerStatus === "number" ? data.providerStatus : undefined,
@@ -86,7 +86,7 @@ export function EnviarPropuestaModal({ leadId, email, open, onClose, source }: P
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-green-100">
               <CheckCircle className="h-8 w-8 text-green-600" weight="fill" />
             </div>
-            <h3 className="mt-4 text-lg font-bold text-foreground">Propuesta enviada</h3>
+            <h3 className="mt-4 text-lg font-bold text-foreground">Diagnóstico enviado</h3>
             <p className="mt-2 text-sm text-muted-foreground">
               Revisa tu bandeja de entrada en <strong>{email}</strong>. Si no lo ves, revisa la carpeta de spam.
             </p>
@@ -97,9 +97,9 @@ export function EnviarPropuestaModal({ leadId, email, open, onClose, source }: P
               <div className="flex h-10 w-10 items-center justify-center rounded-full bg-primary/10">
                 <Envelope className="h-5 w-5 text-primary" />
               </div>
-              <DialogTitle className="mt-2">Recibir propuesta por email</DialogTitle>
+              <DialogTitle className="mt-2">Recibir mi diagnóstico por correo</DialogTitle>
               <DialogDescription>
-                Te enviaremos el diagnóstico completo a <strong>{email}</strong> con todos los detalles, el plan de acción y las recomendaciones.
+                Te enviaremos el diagnóstico completo a <strong>{email}</strong> con lo que encontramos y tu plan de acción.
               </DialogDescription>
             </DialogHeader>
 
@@ -123,7 +123,7 @@ export function EnviarPropuestaModal({ leadId, email, open, onClose, source }: P
                 disabled={enviando}
                 className="flex-1 rounded-lg bg-primary px-4 py-2.5 text-sm font-semibold text-primary-foreground transition-all hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {enviando ? "Enviando..." : "Enviar propuesta"}
+                {enviando ? "Enviando..." : "Enviármelo"}
               </button>
             </div>
           </>
