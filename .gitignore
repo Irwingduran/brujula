@@ -27,3 +27,7 @@ next-env.d.ts
 
 # Email sender (local only)
 /email-sender
+
+# QA-008: resultados de Playwright
+/test-results/
+/playwright-report/
