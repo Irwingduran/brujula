@@ -92,46 +92,57 @@ function MeetingLinkForm({ leadId, currentLink }: { leadId: string; currentLink:
   )
 }
 
-function WhatsAppButton({ leadId, telefono }: { leadId: string; telefono?: string | null }) {
-  const [enviando, setEnviando] = useState(false)
-  const [enviado, setEnviado] = useState(false)
+// BUG-023: abre el WhatsApp del admin con el mensaje escrito (sin score ni
+// etiquetas internas) en vez de enviar por la API de Meta. Arriba recuerda si
+// el lead pidió contacto, que es lo que promete la landing.
+function WhatsAppButton({ leadId, telefono, pidioSeguimientoAt, pidioLlamadaAt }: {
+  leadId: string
+  telefono?: string | null
+  pidioSeguimientoAt?: string | null
+  pidioLlamadaAt?: string | null
+}) {
+  const [abriendo, setAbriendo] = useState(false)
   const [error, setError] = useState("")
 
-  async function handleSend() {
-    if (!telefono) {
-      setError("El lead no tiene teléfono registrado")
-      return
-    }
+  const permiso = pidioSeguimientoAt
+    ? { texto: "Pidió seguimiento", clase: "text-green-700" }
+    : pidioLlamadaAt
+      ? { texto: "Pidió una llamada", clase: "text-green-700" }
+      : { texto: "No pidió que lo contactaran", clase: "text-amber-700" }
 
-    setEnviando(true)
+  async function abrirWhatsApp() {
     setError("")
-
+    // La pestaña se abre en el mismo clic; si se abre después del fetch, el
+    // navegador la trata como ventana emergente y la bloquea.
+    const ventana = window.open("about:blank", "_blank")
+    setAbriendo(true)
     try {
-      const res = await fetch(`/api/leads/${leadId}/enviar-whatsapp`, { method: "POST" })
-
-      if (res.ok) {
-        setEnviado(true)
-        mutate(`/api/leads/${leadId}`)
-        setTimeout(() => setEnviado(false), 5000)
+      const res = await fetch(`/api/leads/${leadId}/whatsapp-enlace`, { method: "POST" })
+      const data = await res.json()
+      if (!res.ok || !data.url) throw new Error(data.error || "No pudimos armar el enlace")
+      if (ventana) {
+        ventana.opener = null
+        ventana.location.href = data.url
       } else {
-        const data = await res.json()
-        setError(data.error || "Error al enviar")
+        window.location.href = data.url
       }
-    } catch {
-      setError("Error de conexión")
+    } catch (e) {
+      ventana?.close()
+      setError(e instanceof Error ? e.message : "Error de conexión")
     } finally {
-      setEnviando(false)
+      setAbriendo(false)
     }
   }
 
   return (
     <div className="space-y-1">
+      <p className={cn("text-[10px] font-medium", permiso.clase)}>{permiso.texto}</p>
       <button
-        onClick={handleSend}
-        disabled={enviando || enviado}
+        onClick={abrirWhatsApp}
+        disabled={abriendo || !telefono}
         className="w-full rounded-lg bg-green-50 px-3 py-2 text-left text-xs font-semibold text-green-700 hover:bg-green-100 disabled:opacity-50"
       >
-        {enviando ? "Enviando..." : enviado ? "✓ Enviado por WhatsApp" : "Enviar diagnóstico por WhatsApp"}
+        {!telefono ? "Sin teléfono para WhatsApp" : abriendo ? "Abriendo WhatsApp..." : "Escribirle por WhatsApp"}
       </button>
       {error && <p className="text-[10px] text-red-600">{error}</p>}
     </div>
@@ -941,7 +952,12 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
           <div className="rounded-xl border border-border bg-card p-5">
             <h2 className="mb-3 text-sm font-semibold text-card-foreground">Acciones rápidas</h2>
             <div className="flex flex-col gap-2">
-              <WhatsAppButton leadId={leadId} telefono={lead.telefono} />
+              <WhatsAppButton
+                leadId={leadId}
+                telefono={lead.telefono}
+                pidioSeguimientoAt={lead.consentimiento_seguimiento_at}
+                pidioLlamadaAt={lead.llamada_agendada_at}
+              />
               <button
                 onClick={handleGenerateDevPlan}
                 disabled={generatingDevPlan}

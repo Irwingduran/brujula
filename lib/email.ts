@@ -342,7 +342,10 @@ interface LlamadaRequestData {
   cupon?: string | null
 }
 
-interface PropuestaData {
+// BUG-022: este correo no lleva servicio ni precio. El briefing comercial es
+// interno y su precio lo inventa la IA (DEC-R05); el precio real llega en la
+// propuesta, después de la llamada.
+export interface PropuestaData {
   nombre: string
   email: string
   id: string
@@ -353,9 +356,6 @@ interface PropuestaData {
   sintomas?: { sintomaId: string; score: number; evidencia: string }[]
   plan_accion?: { paso: string; descripcion: string; urgencia: string }[]
   score_texto?: string
-  servicio_recomendado?: string
-  servicio_titulo?: string
-  rango_precio?: string
   beneficios?: string[]
 }
 
@@ -404,6 +404,86 @@ export async function sendSolicitudLlamadaNotification(lead: LlamadaRequestData)
   })
 }
 
+// El correo de «Recibirlo por correo»: el diagnóstico completo. Todo texto se
+// escapa, empezando por el nombre, que lo escribe la persona.
+export function renderPropuestaHtml(lead: PropuestaData, propuestaUrl: string): string {
+  const sintomasHtml = lead.sintomas?.length
+    ? `
+    <div style="margin: 16px 0;">
+      <h3 style="color: #1E40AF; margin: 0 0 8px;">🔍 Síntomas detectados</h3>
+      ${lead.sintomas.map((s) => `
+        <div style="background: #F8FAFC; border-radius: 6px; padding: 12px; margin-bottom: 8px; border-left: 4px solid #3B82F6;">
+          <p style="margin: 0; font-weight: bold; color: #1E293B;">${escapeHtml(getPublicSymptomLabel(s.sintomaId))}</p>
+          <p style="margin: 4px 0 0; color: #64748B; font-size: 14px;">${escapeHtml(s.evidencia)}</p>
+          <p style="margin: 4px 0 0; color: #94A3B8; font-size: 12px;">Severidad: ${Number(s.score)}/5</p>
+        </div>
+      `).join("")}
+    </div>`
+    : ""
+
+  const planHtml = lead.plan_accion?.length
+    ? `
+    <div style="margin: 16px 0;">
+      <h3 style="color: #1E40AF; margin: 0 0 8px;">📋 Tu plan de acción</h3>
+      ${lead.plan_accion.map((a) => `
+        <div style="background: #EFF6FF; border-radius: 6px; padding: 12px; margin-bottom: 8px;">
+          <p style="margin: 0; font-weight: bold; color: #1E40AF;">${escapeHtml(a.paso)}</p>
+          <p style="margin: 4px 0 0; color: #475569; font-size: 14px;">${escapeHtml(a.descripcion)}</p>
+          <p style="margin: 4px 0 0; color: #94A3B8; font-size: 12px; text-transform: capitalize;">${escapeHtml(a.urgencia)}</p>
+        </div>
+      `).join("")}
+    </div>`
+    : ""
+
+  const beneficiosHtml = lead.beneficios?.length
+    ? `
+    <div style="margin: 16px 0;">
+      <h3 style="color: #1E40AF; margin: 0 0 8px;">✅ Beneficios clave</h3>
+      ${lead.beneficios.map((b) => `
+        <div style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px;">
+          <span style="color: #16A34A; font-size: 18px;">✓</span>
+          <span style="color: #475569; font-size: 14px;">${escapeHtml(b)}</span>
+        </div>
+      `).join("")}
+    </div>`
+    : ""
+
+  return `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #334155;">
+      <h2 style="color: #1E40AF;">Hola ${escapeHtml(firstName(lead.nombre))},</h2>
+      <p>Aquí está tu diagnóstico completo.</p>
+
+      <div style="background: #EFF6FF; border-radius: 8px; padding: 16px; margin: 16px 0;">
+        <p style="margin: 0; color: #475569; font-size: 15px; line-height: 1.5;">${escapeHtml(lead.diagnostico_texto)}</p>
+        ${lead.score_texto ? `<p style="margin: 8px 0 0; font-weight: bold; color: #1E40AF;">${escapeHtml(lead.score_texto)}</p>` : ""}
+      </div>
+
+      ${beneficiosHtml}
+      ${sintomasHtml}
+      ${planHtml}
+
+      <a href="${escapeHtml(propuestaUrl)}"
+         style="display: inline-block; background: #1E40AF; color: white; padding: 14px 28px;
+                border-radius: 8px; text-decoration: none; font-weight: bold; margin: 16px 0;">
+        Ver diagnóstico completo en línea →
+      </a>
+
+      <p style="color: #64748B; font-size: 14px;">
+        ¿Prefieres revisarlo con alguien? En una llamada de 20 minutos lo vemos contigo y, si hace falta, te mandamos la propuesta con su precio.
+        ${AGENDA_URL
+          ? `<a href="${escapeHtml(AGENDA_URL)}" style="color: #1E40AF;">Agenda la llamada</a> el día que te acomode.`
+          : `<a href="${escapeHtml(propuestaUrl)}" style="color: #1E40AF;">Pídela desde tu diagnóstico</a>.`}
+      </p>
+
+      <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 24px 0;" />
+      <p style="color: #94A3B8; font-size: 12px;">
+        Brújula · Te buscamos como te buscaría un cliente nuevo<br/>
+        Si tienes dudas, responde este correo.
+      </p>
+    </div>
+  `
+}
+
 export async function sendPropuestaEmail(lead: PropuestaData): Promise<"sent"> {
   requireEmailConfiguration()
 
@@ -421,99 +501,12 @@ export async function sendPropuestaEmail(lead: PropuestaData): Promise<"sent"> {
   const fromEmail = process.env.FROM_EMAIL || "hola@brujula.digital"
   const fromName = process.env.FROM_NAME || "Brújula"
 
-  const sintomasHtml = lead.sintomas?.length
-    ? `
-    <div style="margin: 16px 0;">
-      <h3 style="color: #1E40AF; margin: 0 0 8px;">🔍 Síntomas detectados</h3>
-      ${lead.sintomas.map((s) => `
-        <div style="background: #F8FAFC; border-radius: 6px; padding: 12px; margin-bottom: 8px; border-left: 4px solid #3B82F6;">
-          <p style="margin: 0; font-weight: bold; color: #1E293B;">${escapeHtml(getPublicSymptomLabel(s.sintomaId))}</p>
-          <p style="margin: 4px 0 0; color: #64748B; font-size: 14px;">${escapeHtml(s.evidencia)}</p>
-          <p style="margin: 4px 0 0; color: #94A3B8; font-size: 12px;">Severidad: ${s.score}/5</p>
-        </div>
-      `).join("")}
-    </div>`
-    : ""
-
-  const planHtml = lead.plan_accion?.length
-    ? `
-    <div style="margin: 16px 0;">
-      <h3 style="color: #1E40AF; margin: 0 0 8px;">📋 Tu plan de acción</h3>
-      ${lead.plan_accion.map((a) => `
-        <div style="background: #EFF6FF; border-radius: 6px; padding: 12px; margin-bottom: 8px;">
-          <p style="margin: 0; font-weight: bold; color: #1E40AF;">${a.paso}</p>
-          <p style="margin: 4px 0 0; color: #475569; font-size: 14px;">${a.descripcion}</p>
-          <p style="margin: 4px 0 0; color: #94A3B8; font-size: 12px; text-transform: capitalize;">${a.urgencia}</p>
-        </div>
-      `).join("")}
-    </div>`
-    : ""
-
-  const beneficiosHtml = lead.beneficios?.length
-    ? `
-    <div style="margin: 16px 0;">
-      <h3 style="color: #1E40AF; margin: 0 0 8px;">✅ Beneficios clave</h3>
-      ${lead.beneficios.map((b) => `
-        <div style="display: flex; align-items: flex-start; gap: 8px; margin-bottom: 8px;">
-          <span style="color: #16A34A; font-size: 18px;">✓</span>
-          <span style="color: #475569; font-size: 14px;">${b}</span>
-        </div>
-      `).join("")}
-    </div>`
-    : ""
-
-  const servicioNombre = lead.servicio_recomendado || lead.servicio_titulo
-  const servicioHtml = servicioNombre
-    ? `
-    <div style="background: #F0FDF4; border-radius: 8px; padding: 16px; margin: 16px 0;">
-      <h3 style="margin: 0 0 8px; color: #166534;">💼 Servicio recomendado</h3>
-      <p style="margin: 0; font-size: 18px; font-weight: bold; color: #15803D;">${escapeHtml(servicioNombre)}</p>
-      ${lead.rango_precio ? `<p style="margin: 8px 0 0; color: #475569;"><strong>Inversión:</strong> ${escapeHtml(lead.rango_precio)}</p>` : ""}
-    </div>`
-    : ""
-
-  const htmlContent = `
-    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto; color: #334155;">
-      <h2 style="color: #1E40AF;">Hola ${lead.nombre.split(" ")[0]},</h2>
-      <p>Aquí está tu propuesta completa basada en el diagnóstico que completaste.</p>
-
-      <div style="background: #EFF6FF; border-radius: 8px; padding: 16px; margin: 16px 0;">
-        <p style="margin: 0; color: #475569; font-size: 15px; line-height: 1.5;">${lead.diagnostico_texto}</p>
-        ${lead.score_texto ? `<p style="margin: 8px 0 0; font-weight: bold; color: #1E40AF;">${lead.score_texto}</p>` : ""}
-      </div>
-
-      ${beneficiosHtml}
-      ${sintomasHtml}
-      ${planHtml}
-      ${servicioHtml}
-
-      <a href="${propuestaUrl}" 
-         style="display: inline-block; background: #1E40AF; color: white; padding: 14px 28px; 
-                border-radius: 8px; text-decoration: none; font-weight: bold; margin: 16px 0;">
-        Ver diagnóstico completo en línea →
-      </a>
-
-      <p style="color: #64748B; font-size: 14px;">
-        ¿Prefieres hablar con un especialista?
-        ${AGENDA_URL
-          ? `<a href="${AGENDA_URL}" style="color: #1E40AF;">Agenda 20 minutos</a> el día que te acomode.`
-          : `<a href="${propuestaUrl}" style="color: #1E40AF;">Agenda una llamada gratuita</a> desde tu diagnóstico.`}
-      </p>
-
-      <hr style="border: none; border-top: 1px solid #E2E8F0; margin: 24px 0;" />
-      <p style="color: #94A3B8; font-size: 12px;">
-        Brújula · Te buscamos como te buscaría un cliente nuevo<br/>
-        Si tienes dudas, responde este correo.
-      </p>
-    </div>
-  `
-
   try {
     await client.transactionalEmails.sendTransacEmail({
-      subject: `Tu propuesta completa, ${lead.nombre.split(" ")[0]} — Brújula`,
+      subject: `Tu diagnóstico completo, ${firstName(lead.nombre)} — Brújula`,
       sender: { email: fromEmail, name: fromName },
       to: [{ email: lead.email, name: lead.nombre }],
-      htmlContent,
+      htmlContent: renderPropuestaHtml(lead, propuestaUrl),
     })
   } catch (error) {
     throw toEmailSendError(error)

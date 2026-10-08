@@ -25,7 +25,6 @@ export async function POST(
     let plan_accion: { paso: string; descripcion: string; urgencia: string }[] | undefined
     let score_texto: string | undefined
     let beneficios: string[] | undefined
-    let servicio_titulo: string | undefined
 
     if (isV2 && lead.diagnostico_v2) {
       const parsedV2 = DiagnosticoFinalSchema.safeParse(lead.diagnostico_v2)
@@ -50,7 +49,6 @@ export async function POST(
         diagnostico_texto?: string
         descripcion?: string
         beneficios?: string[]
-        titulo_servicio?: string
       } | null
       const legacyIA = lead.diagnostico_ia as {
         diagnostico_texto?: string
@@ -62,7 +60,6 @@ export async function POST(
       diagnostico_texto = texto
 
       beneficios = legacyIA?.beneficios ?? legacy?.beneficios
-      servicio_titulo = legacy?.titulo_servicio
 
       if (legacyIA?.plan_30_60_90) {
         const p = legacyIA.plan_30_60_90
@@ -73,14 +70,6 @@ export async function POST(
         ]
       }
     }
-
-    const briefing = lead.briefing_profesional as {
-      propuesta_sugerida?: {
-        servicio_primario?: string
-        rango_precio_sugerido?: string
-        roi_argumento?: string
-      }
-    } | null
 
     const nombre = lead.nombre || ""
 
@@ -98,12 +87,8 @@ export async function POST(
         plan_accion,
         score_texto,
         beneficios,
-        servicio_titulo,
-        servicio_recomendado: briefing?.propuesta_sugerida?.servicio_primario,
-        rango_precio: briefing?.propuesta_sugerida?.rango_precio_sugerido,
-        // No se envía roi_estimado: era un string libre de IA sin evidencia,
-        // en contradicción con la regla de no prometer cifras de retorno
-        // (ver lib/landing-content.ts). Ver docs/tasks/CHANGELOG.md, BUG-007.
+        // BUG-022: ni servicio ni precio del briefing comercial, que es interno
+        // y generado por IA (DEC-R05); tampoco roi_estimado (BUG-007).
       })
     } catch (error) {
       if (error instanceof EmailSendError) {
@@ -116,7 +101,7 @@ export async function POST(
         })
         return NextResponse.json(
           {
-            error: "No pudimos enviar la propuesta. Intenta de nuevo.",
+            error: "No pudimos enviar tu diagnóstico. Intenta de nuevo.",
             code: error.code,
             incidentId,
             providerStatus: error.providerStatus,
@@ -156,7 +141,7 @@ export async function POST(
   } catch (error) {
     console.error("Error en enviar-propuesta:", error)
     return NextResponse.json(
-      { error: "No pudimos enviar la propuesta. Intenta de nuevo." },
+      { error: "No pudimos enviar tu diagnóstico. Intenta de nuevo." },
       { status: 500 },
     )
   }

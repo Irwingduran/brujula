@@ -2,24 +2,9 @@ import { afterAll, describe, expect, it } from "vitest"
 import { PRIVACIDAD_VERSION, versionPrivacidadConocida } from "@/lib/privacidad"
 import { base } from "../support/base"
 import { PUERTO_API } from "../support/vitest-servidor"
+import { envioValido } from "../support/datos"
 
 const API = `http://127.0.0.1:${PUERTO_API}`
-
-function envioValido(email: string, step2Extra: Record<string, unknown> = {}) {
-  return {
-    wizardData: {
-      step1: {
-        nombre: "QA API",
-        industria: "servicios_profesionales",
-        tamano_empresa: "2_5",
-        dolores_principales: ["falta_seguimiento"],
-        herramientas_actuales: ["whatsapp"],
-      },
-      step2: { respuestas_branch: {}, respuestas_normalizadas: [], email, ...step2Extra },
-      step3: { respuestas_ia: [], respuestas_normalizadas: [], presupuesto: "no_definido", urgencia: "solo_explorando" },
-    },
-  }
-}
 
 const postJson = (ruta: string, body: unknown) =>
   fetch(`${API}${ruta}`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) })
