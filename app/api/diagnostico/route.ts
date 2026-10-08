@@ -5,8 +5,15 @@ import { FormularioCamposSchema } from "@/lib/diagnostico/schemas"
 import { prepararEntradaPipeline } from "@/lib/diagnostico/entrada"
 import { sendDiagnosticoEmailOnce } from "@/lib/diagnostico/send-email"
 import { assignSuggestedServices } from "@/lib/servicios/suggester"
+import { requireAdmin } from "@/lib/auth/require-admin"
 
+// SEC-010: corre el pipeline completo (varias llamadas a OpenAI) y con un
+// leadId reescribe su diagnóstico. La app pública usa /api/diagnostico/stream;
+// esta ruta queda sólo para el admin.
 export async function POST(request: Request) {
+  const denied = await requireAdmin()
+  if (denied) return denied
+
   try {
     const body = await request.json()
     const { formData, leadId } = body

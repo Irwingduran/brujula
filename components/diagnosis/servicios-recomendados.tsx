@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { Wrench, Check, CurrencyCircleDollar, Clock, CaretRight } from "@phosphor-icons/react"
+import { Wrench, Check, Clock, CaretRight } from "@phosphor-icons/react"
 import type { LeadServiceAssignment, LeadServiceStatus } from "@/lib/servicios/types"
 import type { ServiceCategory } from "@/lib/servicios/catalog"
 import { SERVICE_CATEGORIES } from "@/lib/servicios/catalog"
@@ -88,12 +88,6 @@ export function ServiciosRecomendados({ leadId }: { leadId: string }) {
                     {svc.short_description}
                   </p>
                   <div className="mt-2 flex flex-wrap items-center gap-3 text-xs text-muted-foreground">
-                    {svc.price_monthly && (
-                      <span className="flex items-center gap-1">
-                        <CurrencyCircleDollar className="h-3.5 w-3.5" />
-                        {svc.price_monthly}
-                      </span>
-                    )}
                     {svc.timeline && (
                       <span className="flex items-center gap-1">
                         <Clock className="h-3.5 w-3.5" />
@@ -126,13 +120,6 @@ export function ServiciosRecomendados({ leadId }: { leadId: string }) {
                           </li>
                         ))}
                       </ul>
-                    </div>
-                  )}
-
-                  {svc.roi_estimate && (
-                    <div className="rounded-lg bg-accent/10 border border-accent/20 p-3">
-                      <span className="text-xs font-bold text-accent">ROI estimado: </span>
-                      <span className="text-sm text-foreground">{svc.roi_estimate}</span>
                     </div>
                   )}
                 </div>

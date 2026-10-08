@@ -3,6 +3,8 @@ import { prisma } from "@/lib/prisma"
 import { createPublicResultAccess } from "@/lib/public-result-access"
 import { sendPropuestaEmail, EmailSendError } from "@/lib/email"
 import { DiagnosticoFinalSchema } from "@/lib/diagnostico/schemas"
+import { limitLeadEmail } from "@/lib/rate-limit"
+import { getClientIp } from "@/lib/http/client-ip"
 
 export async function POST(
   request: Request,
@@ -10,6 +12,14 @@ export async function POST(
 ) {
   try {
     const { id } = await params
+    // Cada llamada manda un correo al lead: tope por lead y por IP.
+    const { success } = await limitLeadEmail(id, getClientIp(request))
+    if (!success) {
+      return NextResponse.json(
+        { error: "Ya te lo enviamos hace poco. Revisa tu correo, también la carpeta de spam, o inténtalo en una hora.", code: "rate_limited" },
+        { status: 429 },
+      )
+    }
     const body = await request.json().catch(() => ({}))
     const source = body?.source === "result_primary_cta" ? body.source : undefined
 

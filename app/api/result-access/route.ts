@@ -1,4 +1,6 @@
 import { NextResponse } from "next/server"
+import { limitResultAccess } from "@/lib/rate-limit"
+import { getClientIp } from "@/lib/http/client-ip"
 import { prisma } from "@/lib/prisma"
 import { resolvePublicResultAccess } from "@/lib/public-result-access"
 import { setDiagnosisExtensionAccessCookie } from "@/lib/diagnosis-extension/session-cookie"
@@ -6,6 +8,11 @@ import { isExtensionEventType } from "@/lib/diagnosis-extension/analytics"
 
 /** Canjea una capacidad de URL por una cookie httpOnly para la Fase 2A. */
 export async function POST(request: Request) {
+  const { success } = await limitResultAccess(getClientIp(request))
+  if (!success) {
+    return NextResponse.json({ error: "Demasiados intentos. Espera un momento." }, { status: 429 })
+  }
+
   try {
     const body = await request.json()
     const token = typeof body?.token === "string" ? body.token : ""

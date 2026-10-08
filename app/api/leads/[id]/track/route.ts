@@ -1,12 +1,19 @@
 import { prisma } from "@/lib/prisma"
 import { sendHotLeadNotification } from "@/lib/email"
 import { NextResponse } from "next/server"
+import { limitLeadTrack } from "@/lib/rate-limit"
+import { getClientIp } from "@/lib/http/client-ip"
 
 // POST /api/leads/[id]/track — Registrar eventos de tracking
 export async function POST(
   request: Request,
   { params }: { params: Promise<{ id: string }> }
 ) {
+  const { success } = await limitLeadTrack(getClientIp(request))
+  if (!success) {
+    return NextResponse.json({ error: "Demasiados intentos. Espera un momento." }, { status: 429 })
+  }
+
   try {
     const { id } = await params
     const { evento, valor } = await request.json()

@@ -31,6 +31,10 @@ test("el wizard completo termina en un resultado con sus tres caminos, abrible p
   const lead = await base.lead.findFirstOrThrow({ where: { email: datos.email } })
   expect(lead.diagnostico_v2).not.toBeNull()
 
+  // BUG-024: ni precio mensual ni retorno estimado en lo público.
+  await expect(page.getByText(/MXN\/mes/)).toHaveCount(0)
+  await expect(page.getByText(/ROI estimado/)).toHaveCount(0)
+
   // El enlace funciona en otro navegador, sin la sesión ni el borrador de quien lo llenó.
   const otro = await browser.newContext()
   const visita = await otro.newPage()
