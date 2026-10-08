@@ -3,6 +3,10 @@ import { prisma } from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth/require-admin"
 
 // GET es público: la página de resultado muestra los servicios sugeridos al propio lead.
+// BUG-024: al público no le llegan el precio mensual ni el retorno estimado.
+// La landing promete «pagas por el trabajo, no una iguala mensual» (DEC-022)
+// y el retorno es una cifra escrita a mano sin línea base (DEC-R07). El
+// admin, que usa esta misma ruta, sí los ve.
 export async function GET(
   _request: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -37,6 +41,14 @@ export async function GET(
       orderBy: { assigned_at: "desc" },
     })
 
+    if (await requireAdmin()) {
+      return NextResponse.json(
+        services.map(({ service, ...resto }) => ({
+          ...resto,
+          service: { ...service, price_monthly: null, roi_estimate: null },
+        })),
+      )
+    }
     return NextResponse.json(services)
   } catch (error) {
     console.error("Error al obtener servicios del lead:", error)

@@ -1,6 +1,8 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { sendSolicitudLlamadaNotification } from "@/lib/email"
+import { limitLeadLlamada } from "@/lib/rate-limit"
+import { getClientIp } from "@/lib/http/client-ip"
 
 export async function POST(
   request: Request,
@@ -8,6 +10,11 @@ export async function POST(
 ) {
   try {
     const { id } = await params
+    // Cada solicitud manda un correo al admin.
+    const { success } = await limitLeadLlamada(id, getClientIp(request))
+    if (!success) {
+      return NextResponse.json({ error: "Demasiados intentos. Espera un momento." }, { status: 429 })
+    }
     const body = await request.json()
     const { telefono, source } = body
 

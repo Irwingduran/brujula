@@ -56,6 +56,15 @@ const websiteAnalyzeLimiter = createLimiter("website-analyze", 10, "10 m")
 const presenciaAnalyzeLimiter = createLimiter("presencia-analyze", 10, "10 m")
 const diagnosticoStreamLimiter = createLimiter("diagnostico-stream", 5, "10 m")
 const leadCreateLimiter = createLimiter("lead-create", 10, "10 m")
+// Rutas públicas por leadId (CHANGELOG, «Rutas públicas por leadId sin límite»).
+// Las que mandan correo se limitan por lead, para no llenar el buzón de nadie,
+// y por IP, para no recorrer muchos leads gastando la cuota de Brevo.
+const leadEmailPorLeadLimiter = createLimiter("lead-email-lead", 3, "1 h")
+const leadEmailPorIpLimiter = createLimiter("lead-email-ip", 10, "1 h")
+const leadLlamadaPorLeadLimiter = createLimiter("lead-llamada-lead", 3, "1 h")
+const leadLlamadaPorIpLimiter = createLimiter("lead-llamada-ip", 10, "1 h")
+const leadTrackLimiter = createLimiter("lead-track", 60, "10 m")
+const resultAccessLimiter = createLimiter("result-access", 60, "10 m")
 
 async function limit(limiter: Ratelimit | null, identifier: string) {
   if (!limiter) return ALLOWED_WHEN_UNCONFIGURED
@@ -130,4 +139,33 @@ export function limitDiagnosticoStream(ip: string) {
 /** Crear un lead desde el wizard. Identificador: IP. */
 export function limitLeadCreate(ip: string) {
   return limit(leadCreateLimiter, ip)
+}
+
+// Pasa sólo si pasan todos los limitadores; se detiene en el primero que niega.
+async function limitAll(checks: [Ratelimit | null, string][]) {
+  for (const [limiter, identifier] of checks) {
+    const result = await limit(limiter, identifier)
+    if (!result.success) return result
+  }
+  return ALLOWED_WHEN_UNCONFIGURED
+}
+
+/** Mandar el diagnóstico completo por correo. 3 por lead y 10 por IP cada hora. */
+export function limitLeadEmail(leadId: string, ip: string) {
+  return limitAll([[leadEmailPorLeadLimiter, leadId], [leadEmailPorIpLimiter, ip]])
+}
+
+/** Solicitar una llamada (avisa por correo al admin). 3 por lead y 10 por IP cada hora. */
+export function limitLeadLlamada(leadId: string, ip: string) {
+  return limitAll([[leadLlamadaPorLeadLimiter, leadId], [leadLlamadaPorIpLimiter, ip]])
+}
+
+/** Eventos de comportamiento del resultado. Identificador: IP. */
+export function limitLeadTrack(ip: string) {
+  return limit(leadTrackLimiter, ip)
+}
+
+/** Canjear o registrar eventos del enlace de resultado. Identificador: IP. */
+export function limitResultAccess(ip: string) {
+  return limit(resultAccessLimiter, ip)
 }
