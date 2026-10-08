@@ -18,8 +18,10 @@ export async function GET(
       return NextResponse.json({ error: "Lead no encontrado" }, { status: 404 })
     }
 
+    const admin = !(await requireAdmin())
     const services = await prisma.leadService.findMany({
-      where: { lead_id: id },
+      // La Fase E exige que un servicio inactivo nunca llegue a la página pública.
+      where: admin ? { lead_id: id } : { lead_id: id, service: { active: true } },
       include: {
         service: {
           select: {
@@ -41,7 +43,7 @@ export async function GET(
       orderBy: { assigned_at: "desc" },
     })
 
-    if (await requireAdmin()) {
+    if (!admin) {
       return NextResponse.json(
         services.map(({ service, ...resto }) => ({
           ...resto,

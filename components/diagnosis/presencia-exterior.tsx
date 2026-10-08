@@ -60,7 +60,7 @@ export function PresenciaExterior({ presencia }: { presencia: PresenciaResumen }
         )}
         {!visita && presencia.ejes.enc === null && (
           <p className="mt-2 text-xs text-muted-foreground">
-            Esta lectura es de tu sitio web; la búsqueda en Google Maps se activará más adelante.
+            Esta lectura es de tu sitio web.
           </p>
         )}
         {!visita && presencia.ejes.enc !== null && (presencia.nombre_negocio || presencia.ciudad) && (
