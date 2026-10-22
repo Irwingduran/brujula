@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 
 const NAV_ITEMS = [
   { href: "/admin", label: "Dashboard", icon: SquaresFour },
+  { href: "/admin/contactos", label: "Contactos y seguimiento", icon: UserCircle },
   { href: "/admin/pipeline", label: "Pipeline", icon: Columns },
   { href: "/admin/diagnostico-extendido", label: "Diagnóstico extendido", icon: ChartLine },
   { href: "/admin/expo", label: "Expo PyME", icon: Storefront },

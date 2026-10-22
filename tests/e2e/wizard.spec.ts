@@ -56,5 +56,7 @@ test("pedir una llamada sin agenda guarda el teléfono y muestra el aviso junto 
   await expect(modal.getByText("¡Listo!")).toBeVisible()
   const lead = await base.lead.findFirstOrThrow({ where: { email: datos.email } })
   expect(lead.telefono).toBe("5512345678")
-  expect(lead.llamada_agendada_at).not.toBeNull()
+  expect(lead.llamada_solicitada_at).not.toBeNull()
+  expect(lead.llamada_confirmada_at).toBeNull()
+  expect(lead.llamada_agendada_at).toBeNull()
 })

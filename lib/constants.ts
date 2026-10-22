@@ -790,7 +790,8 @@ export const ANALYSIS_MESSAGES = [
 export const PIPELINE_STAGES = [
   { value: "wizard_completado" as const, label: "Wizard Completado", color: "bg-blue-100 text-blue-800" },
   { value: "email_enviado" as const, label: "Email Enviado", color: "bg-amber-100 text-amber-800" },
-  { value: "llamada_agendada" as const, label: "Llamada Agendada", color: "bg-emerald-100 text-emerald-800" },
+  { value: "llamada_solicitada" as const, label: "Llamada por confirmar", color: "bg-orange-100 text-orange-800" },
+  { value: "llamada_agendada" as const, label: "Llamada confirmada", color: "bg-emerald-100 text-emerald-800" },
   { value: "cerrado" as const, label: "Cerrado", color: "bg-green-100 text-green-800" },
   { value: "archivado" as const, label: "Archivado", color: "bg-zinc-100 text-zinc-600" },
 ]

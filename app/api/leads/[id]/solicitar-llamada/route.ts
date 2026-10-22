@@ -48,12 +48,34 @@ export async function POST(
       await tx.lead.update({
         where: { id },
         data: {
-          llamada_agendada_at: ahora,
+          llamada_solicitada_at: ahora,
           notas_llamada: preferencia_horaria,
-          estado_pipeline: "llamada_agendada",
           ...(telefonoTrim ? { telefono: telefonoTrim } : {}),
         },
       })
+      await tx.lead.updateMany({
+        where: { id, estado_pipeline: { in: ["wizard_completado", "email_enviado"] } },
+        data: { estado_pipeline: "llamada_solicitada" },
+      })
+      const contacto = await tx.contactoComercial.findUnique({ where: { lead_id: id } })
+      if (contacto) {
+        const requiereRevision = !["cerrado", "declinado", "pausado", "videollamada_confirmada", "propuesta", "contrato"].includes(contacto.etapa)
+        const changed = await tx.contactoComercial.updateMany({ where: { id: contacto.id, version: contacto.version }, data: {
+          version: { increment: 1 },
+          ...(requiereRevision ? {
+            etapa: "intervencion_humana", siguiente_tipo: "interna",
+            siguiente_accion: "Revisar solicitud de llamada y confirmar disponibilidad",
+            siguiente_fecha: ahora,
+          } : {}),
+        } })
+        if (changed.count !== 1) throw new Error("El contacto cambió durante la solicitud")
+        await tx.eventoComercial.create({ data: {
+          contacto_id: contacto.id,
+          request_id: `solicitud:${crypto.randomUUID()}`, tipo: "solicitud_llamada",
+          nota: preferencia_horaria,
+          estado: { confirmada: false, requiereRevision },
+        } })
+      }
       if (source === "extension_choice") {
         const extension = await tx.diagnosisExtensionSession.findUnique({
           where: { lead_id: id },
@@ -83,7 +105,8 @@ export async function POST(
 
     return NextResponse.json({
       success: true,
-      llamada_agendada_at: ahora.toISOString(),
+      llamada_solicitada_at: ahora.toISOString(),
+      confirmada: false,
     })
   } catch (error) {
     console.error("Error en solicitar-llamada:", error)

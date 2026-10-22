@@ -1,5 +1,8 @@
 "use client"
 
+import { ETAPAS } from "@/lib/comercial/contracts"
+import { toast } from "sonner"
+
 import { useState } from "react"
 import type { Lead, PipelineStage } from "@/lib/types"
 import { PIPELINE_STAGES, INDUSTRIES, PAIN_POINTS, COMPANY_SIZES, BUDGET_RANGES, URGENCY_OPTIONS, BRANCH_CONFIGS, optionDisplayLabel } from "@/lib/constants"
@@ -161,11 +164,12 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
   const displayNotes = notes ?? lead.notas_freelancer
 
   async function handlePipelineChange(stage: PipelineStage) {
-    await fetch(`/api/leads/${leadId}`, {
+    const response = await fetch(`/api/leads/${leadId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ estado_pipeline: stage }),
     })
+    if (!response.ok) toast.error((await response.json()).error || "No se pudo cambiar la etapa")
     mutate(`/api/leads/${leadId}`)
   }
 
@@ -885,11 +889,15 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
         <div className="flex flex-col gap-4">
           {/* Pipeline stage */}
           <div className="rounded-xl border border-border bg-card p-5">
-            <h2 className="mb-3 text-sm font-semibold text-card-foreground">Etapa del Pipeline</h2>
+            <h2 className="mb-3 text-sm font-semibold text-card-foreground">Seguimiento comercial</h2>
+            {lead.contacto_comercial && <p className="mb-2 text-sm">{ETAPAS[lead.contacto_comercial.etapa as keyof typeof ETAPAS]} · {lead.contacto_comercial.siguiente_accion || "Sin acción pendiente"}</p>}
+            <Link className="mb-3 block text-sm text-primary underline" href={`/admin/contactos?buscar=${encodeURIComponent(lead.nombre)}`}>Abrir contactos y seguimiento</Link>
+            <p className="mb-3 text-xs text-muted-foreground">Confirma reservas y registra el historial en Contactos y seguimiento.</p>
             <div className="flex flex-col gap-1.5">
               {PIPELINE_STAGES.map((stage) => (
                 <button
                   key={stage.value}
+                  disabled={Boolean(lead.contacto_comercial) || stage.value === "llamada_agendada"}
                   onClick={() => handlePipelineChange(stage.value)}
                   className={cn(
                     "flex items-center gap-2 rounded-lg px-3 py-2 text-left text-xs font-medium transition-colors",
@@ -934,9 +942,9 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
                   </a>
                 </div>
                 <MeetingLinkForm leadId={leadId} currentLink={lead.enlace_reunion} />
-                {lead.llamada_agendada_at && (
+                {lead.llamada_confirmada_at && (
                   <p className="text-[10px] text-muted-foreground">
-                    Agendada: {new Date(lead.llamada_agendada_at).toLocaleDateString("es-MX", { dateStyle: "long" })}
+                    Agendada: {new Date(lead.llamada_confirmada_at).toLocaleDateString("es-MX", { dateStyle: "long" })}
                   </p>
                 )}
               </div>
@@ -956,7 +964,7 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
                 leadId={leadId}
                 telefono={lead.telefono}
                 pidioSeguimientoAt={lead.consentimiento_seguimiento_at}
-                pidioLlamadaAt={lead.llamada_agendada_at}
+                pidioLlamadaAt={lead.llamada_solicitada_at}
               />
               <button
                 onClick={handleGenerateDevPlan}
@@ -992,10 +1000,10 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
                 <Calendar className="h-3.5 w-3.5" />
                 Ultima actividad: {new Date(lead.ultima_actividad_at).toLocaleDateString("es-MX")}
               </div>
-              {lead.llamada_agendada_at && (
+              {lead.llamada_confirmada_at && (
                 <div className="flex items-center gap-2 text-accent">
                   <Calendar className="h-3.5 w-3.5" />
-                  Llamada: {new Date(lead.llamada_agendada_at).toLocaleDateString("es-MX")}
+                  Llamada: {new Date(lead.llamada_confirmada_at).toLocaleDateString("es-MX")}
                 </div>
               )}
             </div>

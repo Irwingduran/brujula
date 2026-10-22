@@ -12,7 +12,7 @@ export async function GET(
 
   try {
     const { id } = await params
-    const lead = await prisma.lead.findUnique({ where: { id } })
+    const lead = await prisma.lead.findUnique({ where: { id }, include: { contacto_comercial: { select: { id: true, etapa: true, siguiente_accion: true, siguiente_fecha: true } } } })
     
     if (!lead) {
       return NextResponse.json({ error: "Lead no encontrado" }, { status: 404 })
@@ -36,6 +36,13 @@ export async function PATCH(
     const { id } = await params
     const body = await request.json()
 
+    // La fecha histórica y el tablero anterior no constituyen confirmación.
+    if (body.estado_pipeline === "llamada_agendada" || body.llamada_agendada_at !== undefined) {
+      return NextResponse.json({ error: "Confirma la videollamada con fecha y nota en Contactos y seguimiento." }, { status: 400 })
+    }
+    if (body.estado_pipeline !== undefined && await prisma.contactoComercial.findUnique({ where: { lead_id: id } })) {
+      return NextResponse.json({ error: "Este lead tiene seguimiento comercial. Cambia su etapa desde Contactos y seguimiento para conservar el historial y la siguiente acción." }, { status: 409 })
+    }
     // Whitelist of fields that can be updated via PATCH
     const allowedFields = [
       "estado_pipeline",
