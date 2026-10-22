@@ -12,6 +12,7 @@
     "create-admin": "npx tsx prisma/create-admin.ts",
     "test": "pnpm test:api && pnpm test:e2e",
     "test:api": "vitest run",
+    "test:unit": "vitest run --config vitest.unit.config.mts",
     "test:e2e": "playwright test"
   },
   "dependencies": {

@@ -32,9 +32,6 @@ export async function POST(
       data: {
         enlace_reunion,
         reunion_notificado_at: null,
-        estado_pipeline: lead.estado_pipeline === "wizard_completado"
-          ? "llamada_agendada"
-          : lead.estado_pipeline,
       },
     })
 

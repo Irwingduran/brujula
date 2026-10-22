@@ -1,3 +1,4 @@
+import { vincularPromocion } from "@/lib/comercial/events"
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { requireAdmin } from "@/lib/auth/require-admin"
@@ -123,9 +124,12 @@ export async function POST(request: Request) {
     try {
       const sessionId = await getWizardSessionId()
       if (sessionId) {
-        await prisma.wizardSession.updateMany({
-          where: { id: sessionId, lead_id: null },
-          data: { lead_id: lead.id },
+        await prisma.$transaction(async tx => {
+          const promoted = await tx.wizardSession.updateMany({
+            where: { id: sessionId, lead_id: null },
+            data: { lead_id: lead.id },
+          })
+          if (promoted.count) await vincularPromocion(tx, sessionId, lead.id)
         })
         await clearWizardSessionCookie()
       }

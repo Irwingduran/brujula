@@ -1,5 +1,7 @@
 "use client"
 
+import { toast } from "sonner"
+
 import { useState, useCallback } from "react"
 import type { Lead, PipelineStage, LeadSegment } from "@/lib/types"
 import { PIPELINE_STAGES, INDUSTRIES } from "@/lib/constants"
@@ -110,11 +112,12 @@ export function PipelineBoard() {
       false
     )
 
-    await fetch(`/api/leads/${leadId}`, {
+    const response = await fetch(`/api/leads/${leadId}`, {
       method: "PATCH",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({ estado_pipeline: stage }),
     })
+    if (!response.ok) toast.error((await response.json()).error || "No se pudo cambiar la etapa")
 
     mutate("/api/leads")
   }, [])

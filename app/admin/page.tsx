@@ -15,10 +15,11 @@ export default async function AdminDashboardPage() {
     // 1. Próximas reuniones
     prisma.lead.findMany({
       where: {
-        enlace_reunion: { not: null },
+        llamada_confirmada_at: { gte: new Date() },
+        OR: [{ contacto_comercial: null }, { contacto_comercial: { etapa: "videollamada_confirmada" } }],
         estado_pipeline: { notIn: ["cerrado", "archivado"] },
       },
-      orderBy: { llamada_agendada_at: "asc" },
+      orderBy: { llamada_confirmada_at: "asc" },
       take: 10,
     }),
 
@@ -55,9 +56,9 @@ export default async function AdminDashboardPage() {
   })
 
   const llamadasHoy = leadsConReunion.filter((l) => {
-    if (!l.llamada_agendada_at) return false
+    if (!l.llamada_confirmada_at) return false
     const hoy = new Date()
-    return l.llamada_agendada_at.toDateString() === hoy.toDateString()
+    return l.llamada_confirmada_at.toDateString() === hoy.toDateString()
   })
 
   return (
@@ -69,6 +70,8 @@ export default async function AdminDashboardPage() {
           <Link href="/admin/expo" className="text-primary hover:underline">{expoCount} de Expo PyME</Link>
         </p>
       </div>
+
+      <Link href="/admin/contactos" className="mb-6 inline-block rounded-md bg-primary px-4 py-2 text-sm text-primary-foreground">Registrar contactos y revisar acciones pendientes</Link>
 
       <div className="flex flex-col gap-6">
         {/* 1. PRÓXIMAS REUNIONES */}
@@ -87,10 +90,10 @@ export default async function AdminDashboardPage() {
             <div className="rounded-xl border border-dashed border-border bg-card p-8 text-center">
               <VideoCamera className="mx-auto h-8 w-8 text-muted-foreground/50" />
               <p className="mt-2 text-sm text-muted-foreground">
-                No hay reuniones agendadas aún.
+                No hay próximas reuniones confirmadas.
               </p>
               <p className="text-xs text-muted-foreground/60 mt-1">
-                Cuando guardes un enlace de Meet en un lead, aparecerá aquí.
+                Cuando confirmes fecha y hora en Contactos y seguimiento, aparecerá aquí.
               </p>
             </div>
           ) : (
@@ -115,9 +118,9 @@ export default async function AdminDashboardPage() {
                     </span>
                   </div>
 
-                  {lead.llamada_agendada_at && (
+                  {lead.llamada_confirmada_at && (
                     <div className="mt-2 text-xs text-muted-foreground">
-                      {new Date(lead.llamada_agendada_at).toLocaleDateString("es-MX", {
+                      {new Date(lead.llamada_confirmada_at).toLocaleDateString("es-MX", {
                         weekday: "long", day: "numeric", month: "long",
                       })}
                     </div>

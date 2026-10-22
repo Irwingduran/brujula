@@ -1,3 +1,4 @@
+import { registrarDiagnostico } from "@/lib/comercial/events"
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { ejecutarPipelineDiagnostico } from "@/lib/diagnostico/pipeline"
@@ -65,6 +66,7 @@ export async function POST(request: Request) {
 
       if (persisted) {
         try {
+          await registrarDiagnostico(leadId).catch(e => console.error("Error registrando hito comercial:", e))
           const emailStatus = await sendDiagnosticoEmailOnce(leadId, resultado)
           if (emailStatus !== "sent" && emailStatus !== "already_sent") {
             console.warn(`Diagnóstico persistido, pero correo no enviado: ${emailStatus}`)

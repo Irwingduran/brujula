@@ -5,6 +5,7 @@
 export type PipelineStage =
   | "wizard_completado"
   | "email_enviado"
+  | "llamada_solicitada"
   | "llamada_agendada"
   | "cerrado"
   | "archivado"
@@ -283,6 +284,9 @@ export interface Lead {
   // Pipeline
   segmento: LeadSegment
   estado_pipeline: PipelineStage
+  contacto_comercial?: { id: string; etapa: string; siguiente_accion: string | null; siguiente_fecha: string | null } | null
+  llamada_solicitada_at?: string | null
+  llamada_confirmada_at?: string | null
   llamada_agendada_at: string | null
   enlace_reunion?: string | null
   reunion_notificado_at?: string | null

@@ -16,6 +16,12 @@ model Lead {
   created_at            DateTime  @default(now())
   ultima_actividad_at   DateTime  @default(now()) @updatedAt
 
+  contacto_comercial    ContactoComercial?
+  diagnostico_email_claimed_at DateTime?
+  llamada_solicitada_at DateTime?
+  // Confirmación explícita; llamada_agendada_at histórica no prueba una reserva.
+  llamada_confirmada_at DateTime?
+
   // Contacto
   nombre                String
   email                 String
@@ -221,6 +227,8 @@ model WizardSession {
   purge_at    DateTime  // fijado una sola vez en la creación (created_at + 30 días)
   aviso_version String? // FORM-010: textos de privacidad a la vista al crearse (lib/privacidad.ts); NULL = sin constancia
 
+  contacto_comercial ContactoComercial?
+
   @@index([lead_id])
   @@index([purge_at])
 }
@@ -307,4 +315,46 @@ model DiagnosisExtensionEvent {
   @@index([session_id, occurred_at])
   @@index([lead_id, occurred_at])
   @@index([event_type, occurred_at])
+}
+
+// Seguimiento manual desde el primer encuentro, independiente del diagnóstico.
+model ContactoComercial {
+  id String @id @default(uuid())
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+  version Int @default(0)
+  nombre String
+  negocio String
+  origen String
+  email String?
+  telefono String?
+  canal String @default("sin_canal")
+  etapa String @default("contacto_inicial")
+  siguiente_accion String?
+  siguiente_tipo String?
+  siguiente_fecha DateTime?
+  llamada_confirmada_at DateTime?
+  lead_id String? @unique
+  lead Lead? @relation(fields: [lead_id], references: [id], onDelete: SetNull)
+  wizard_session_id String? @unique
+  wizard_session WizardSession? @relation(fields: [wizard_session_id], references: [id], onDelete: SetNull)
+  eventos EventoComercial[]
+
+  @@index([siguiente_fecha])
+  @@index([email])
+  @@index([telefono])
+}
+
+// Apéndice inmutable: cada cambio guarda nota y estado, con clave de reintento.
+model EventoComercial {
+  id String @id @default(cuid())
+  request_id String @unique
+  contacto_id String
+  contacto ContactoComercial @relation(fields: [contacto_id], references: [id], onDelete: Restrict)
+  created_at DateTime @default(now())
+  tipo String
+  nota String
+  estado Json
+
+  @@index([contacto_id, created_at])
 }

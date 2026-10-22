@@ -54,7 +54,8 @@ export default async function ExpoLeadsPage({ searchParams }: { searchParams: Pr
       ultima_actividad_at: true,
       visita_codigo: true,
       enlace_reunion: true,
-      llamada_agendada_at: true,
+      llamada_solicitada_at: true,
+      llamada_confirmada_at: true,
       madurez_digital: true,
       perfil_riesgo: true,
       public_result_access: { select: { last_used_at: true }, where: { revoked_at: null } },
@@ -103,14 +104,14 @@ export default async function ExpoLeadsPage({ searchParams }: { searchParams: Pr
       .map((a) => a.last_used_at)
       .filter((d): d is Date => !!d)
       .sort((a, b) => b.getTime() - a.getTime())[0] ?? null
-    const pidioSesion = lead.estado_pipeline === "llamada_agendada" || eventos.has("extension_call_requested") || !!lead.llamada_agendada_at
+    const pidioSesion = !!lead.llamada_solicitada_at || eventos.has("extension_call_requested")
     return {
       ...lead,
       extendido: !ext ? null : ext.estado === "completada" ? "completado" : `${ext.pregunta_actual}/${ext.preguntas_totales}`,
       correoCompleto: eventos.has("extension_email_sent"),
       propuesta: eventos.has("extension_proposal_requested"),
       pidioSesion,
-      sesionAgendada: !!lead.enlace_reunion,
+      sesionAgendada: !!lead.llamada_confirmada_at,
       ultimaActividad: [lead.ultima_actividad_at, ultimaVista]
         .filter((d): d is Date => !!d)
         .sort((a, b) => b.getTime() - a.getTime())[0],
@@ -235,10 +236,10 @@ export default async function ExpoLeadsPage({ searchParams }: { searchParams: Pr
                   {r.sesionAgendada ? (
                     <span className="inline-flex items-center gap-1 text-emerald-700">
                       <VideoCamera className="h-4 w-4" weight="fill" />
-                      {r.llamada_agendada_at ? fecha(r.llamada_agendada_at, { weekday: "short", day: "numeric", month: "short" }) : "Agendada"}
+                      {r.llamada_confirmada_at ? fecha(r.llamada_confirmada_at, { weekday: "short", day: "numeric", month: "short" }) : "Confirmada"}
                     </span>
                   ) : r.pidioSesion ? (
-                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">La pidió, falta agendar</span>
+                    <span className="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800">La pidió, falta confirmar</span>
                   ) : (
                     <span className="text-muted-foreground/60">—</span>
                   )}
