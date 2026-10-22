@@ -71,16 +71,18 @@ function Editor({ contacto, onClose, onSave }: { contacto: Detalle | null; onClo
   } : nuevo())
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const [posibleDuplicado, setPosibleDuplicado] = useState(false)
   const [query, setQuery] = useState("")
   const [selectedLabel, setSelectedLabel] = useState("")
   const [refs, setRefs] = useState<{ leads: { id: string; nombre: string; email: string }[]; borradores: { id: string; nombre: string | null; email: string | null; paso_actual: number }[] } | null>(null)
   function field<K extends keyof ContactoInput>(key: K, value: ContactoInput[K]) { setForm(f => ({ ...f, [key]: value })) }
-  async function guardar(e: FormEvent) {
-    e.preventDefault(); setBusy(true); setError("")
+  async function guardar(e?: FormEvent, confirmarDuplicado = false) {
+    e?.preventDefault(); setBusy(true); setError(""); setPosibleDuplicado(false)
     try {
-      const r = await fetch(`/api/admin/contactos${contacto ? `/${contacto.id}` : ""}`, { method: contacto ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) })
+      const datos = confirmarDuplicado ? { ...form, confirmar_duplicado: true } : form
+      const r = await fetch(`/api/admin/contactos${contacto ? `/${contacto.id}` : ""}`, { method: contacto ? "PATCH" : "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(datos) })
       const body = await r.json()
-      if (!r.ok) throw new Error(body.error)
+      if (!r.ok) { setPosibleDuplicado(body.code === "posible_duplicado"); throw new Error(body.error) }
       onSave(body)
     } catch (e) { setError((e as Error).message) }
     finally { setBusy(false) }
@@ -122,6 +124,7 @@ function Editor({ contacto, onClose, onSave }: { contacto: Detalle | null; onClo
         <label className="block text-sm">Nota para el historial<textarea required maxLength={4000} rows={3} className={inputClass} value={form.nota} onChange={e => field("nota", e.target.value)} placeholder="Contexto del encuentro, respuesta, hallazgos, constancia de reserva o resultado del cierre…" /></label>
       </fieldset>
       {error && <p role="alert" className="text-red-700">{error}</p>}
+      {posibleDuplicado && !contacto && <button type="button" disabled={busy} onClick={() => void guardar(undefined, true)} className="mr-3 rounded-md border px-4 py-2 text-sm disabled:opacity-50">Es otra persona: registrar de todos modos</button>}
       <button disabled={busy} className="rounded-md bg-primary px-4 py-2 text-primary-foreground disabled:opacity-50">{busy ? "Guardando…" : contacto ? "Guardar seguimiento" : "Guardar contacto"}</button>
     </form>
     {contacto && <div className="mt-6 space-y-3"><h3 className="font-semibold">Historial</h3>{contacto.eventos.map(e => <article key={e.id} className="rounded-md border p-3 text-sm"><p className="text-xs text-muted-foreground">{fecha(e.created_at)} · {e.tipo.replaceAll("_", " ")}</p><p className="mt-1 whitespace-pre-wrap">{e.nota}</p>{e.estado.etapa && <p className="mt-2 text-muted-foreground">{ETAPAS[e.estado.etapa]} · {e.estado.siguiente_accion || "Sin acción pendiente"}{e.estado.siguiente_fecha ? ` · ${fecha(e.estado.siguiente_fecha)}` : ""}</p>}</article>)}</div>}

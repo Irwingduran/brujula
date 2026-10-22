@@ -45,7 +45,12 @@ describe("seguimiento desde primer contacto", () => {
     expect((await retry.json()).id).toBe(saved.id)
     expect(await base.eventoComercial.count({ where: { contacto_id: saved.id } })).toBe(1)
     expect(await base.lead.count()).toBe(count)
-    expect((await request("/api/admin/contactos", "POST", { ...input, request_id: randomUUID() })).status).toBe(409)
+    const duplicado = await request("/api/admin/contactos", "POST", { ...input, request_id: randomUUID() })
+    expect(duplicado.status).toBe(409)
+    expect((await duplicado.json()).code).toBe("posible_duplicado")
+    const confirmado = await request("/api/admin/contactos", "POST", { ...input, request_id: randomUUID(), confirmar_duplicado: true })
+    expect(confirmado.status).toBe(201)
+    expect((await confirmado.json()).id).not.toBe(saved.id)
   })
   it("rechaza acciones sin fecha, sin canal y reservas sin fecha verificada", async () => {
     for (const extra of [{ siguiente_fecha: null }, { siguiente_tipo: "email" as const }, { etapa: "videollamada_confirmada" as const, siguiente_tipo: "preparar" as const }]) {

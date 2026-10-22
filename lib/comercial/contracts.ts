@@ -45,6 +45,8 @@ export const ContactoSchema = z.object({
   tipo: z.enum(["registro", "nota", "respuesta", "accion_completada", "cambio"]),
   request_id: z.string().uuid(),
   version: z.number().int().nonnegative(),
+  // El admin ya revisó el aviso de posible duplicado y confirma que es otra persona.
+  confirmar_duplicado: z.boolean().optional(),
 }).strict().superRefine((v, ctx) => {
   const error = (message: string) => ctx.addIssue({ code: "custom", message })
   const terminal = ["cerrado", "declinado"].includes(v.etapa)

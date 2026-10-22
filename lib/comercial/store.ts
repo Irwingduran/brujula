@@ -4,7 +4,7 @@ import { prisma } from "@/lib/prisma"
 import type { ContactoInput } from "./contracts"
 
 export class CommercialError extends Error {
-  constructor(message: string, public status = 409) { super(message) }
+  constructor(message: string, public status = 409, public code?: string) { super(message) }
 }
 
 export const detalle = {
@@ -42,7 +42,7 @@ export async function guardarContacto(input: ContactoInput, id?: string) {
     const lead = leadId ? await tx.lead.findUnique({ where: { id: leadId }, select: { id: true, diagnostico_v2: true, diagnostico_ia: true } }) : null
     if (leadId && !lead) throw new CommercialError("Diagnóstico no encontrado", 400)
     if (input.etapa === "diagnostico_completo" && !lead?.diagnostico_v2 && !lead?.diagnostico_ia) throw new CommercialError("Vincula un diagnóstico con resultado antes de marcarlo completo", 400)
-    const { request_id, nota, tipo, version, ...fields } = input
+    const { request_id, nota, tipo, version, confirmar_duplicado, ...fields } = input
     const data = {
       ...fields,
       lead_id: leadId,
@@ -56,10 +56,12 @@ export async function guardarContacto(input: ContactoInput, id?: string) {
       if (changed.count !== 1) throw new CommercialError("Otro cambio se guardó antes. Recarga el contacto para continuar.")
     } else {
       // Aviso de duplicado; nunca unir personas por correo o teléfono sin revisión.
+      // Dos personas pueden compartir el teléfono o el correo del negocio: el admin decide.
       const condiciones: Prisma.ContactoComercialWhereInput[] = [{ nombre: { equals: data.nombre, mode: "insensitive" }, negocio: { equals: data.negocio, mode: "insensitive" } }]
       if (data.email) condiciones.push({ email: data.email })
       if (data.telefono) condiciones.push({ telefono: data.telefono })
-      if (await tx.contactoComercial.findFirst({ where: { OR: condiciones } })) throw new CommercialError("Ya existe un contacto con esos datos. Búscalo antes de registrar otro.")
+      const parecido = confirmar_duplicado ? null : await tx.contactoComercial.findFirst({ where: { OR: condiciones }, select: { nombre: true, negocio: true } })
+      if (parecido) throw new CommercialError(`Ya existe un contacto parecido: ${parecido.nombre} (${parecido.negocio}). Búscalo antes de registrar otro; si es otra persona, confirma que quieres registrarla.`, 409, "posible_duplicado")
       contactoId = (await tx.contactoComercial.create({ data })).id
     }
     await tx.eventoComercial.create({ data: { contacto_id: contactoId!, request_id, nota, tipo: id ? tipo : "registro", estado: JSON.parse(JSON.stringify({ ...data, input_hash: inputHash })) } })

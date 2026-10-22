@@ -12,13 +12,14 @@ export function MetricsCards({ leads }: MetricsCardsProps) {
     : 0
   const hotCount = leads.filter((l) => l.segmento === "HOT").length
   const warmCount = leads.filter((l) => l.segmento === "WARM").length
-  const callsScheduled = leads.filter((l) => l.estado_pipeline === "llamada_agendada").length
+  // Una solicitud no es una cita: se cuentan las pedidas y las ya confirmadas.
+  const callsScheduled = leads.filter((l) => l.estado_pipeline === "llamada_solicitada" || l.estado_pipeline === "llamada_agendada").length
 
   const cards = [
     { label: "Total Leads", value: totalLeads, icon: UsersThree, color: "text-primary" },
     { label: "Score Promedio", value: avgScore, icon: TrendUp, color: "text-accent" },
     { label: "Leads HOT", value: hotCount, icon: Flame, color: "text-red-500" },
-    { label: "Llamadas Agendadas", value: callsScheduled, icon: Thermometer, color: "text-amber-500" },
+    { label: "Llamadas pedidas o confirmadas", value: callsScheduled, icon: Thermometer, color: "text-amber-500" },
   ]
 
   return (

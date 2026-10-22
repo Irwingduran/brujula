@@ -54,6 +54,12 @@ describe("guardado transaccional y reintentos (repositorio simulado)", () => {
     await expect(guardarContacto(input())).rejects.toThrow("Ya existe")
     expect(tx.contactoComercial.create).not.toHaveBeenCalled()
   })
+  it("un posible duplicado se registra si el admin confirma que es otra persona", async () => {
+    tx.contactoComercial.findFirst.mockResolvedValue({ id: "otro", nombre: "Ana", negocio: "Negocio" })
+    await guardarContacto({ ...input(), confirmar_duplicado: true })
+    expect(tx.contactoComercial.findFirst).not.toHaveBeenCalled()
+    expect(tx.contactoComercial.create).toHaveBeenCalledWith({ data: expect.not.objectContaining({ confirmar_duplicado: true }) })
+  })
   it("vincula el resultado cuando el borrador ya fue promovido", async () => {
     tx.wizardSession.findUnique.mockResolvedValue({ lead_id: "l" })
     tx.lead.findUnique.mockResolvedValue({ id: "l" })

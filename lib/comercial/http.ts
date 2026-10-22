@@ -10,7 +10,7 @@ export async function guardar(request: Request, id?: string) {
   try {
     return NextResponse.json(await guardarContacto(parsed.data, id), { status: id ? 200 : 201 })
   } catch (error) {
-    if (error instanceof CommercialError) return NextResponse.json({ error: error.message }, { status: error.status })
+    if (error instanceof CommercialError) return NextResponse.json({ error: error.message, ...(error.code ? { code: error.code } : {}) }, { status: error.status })
     if (error instanceof Prisma.PrismaClientKnownRequestError && ["P2002", "P2034"].includes(error.code)) {
       return NextResponse.json({ error: "Hay otro registro o cambio con estos datos. Recarga y revisa antes de reintentar." }, { status: 409 })
     }

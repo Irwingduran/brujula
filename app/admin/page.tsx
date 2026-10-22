@@ -212,7 +212,8 @@ export default async function AdminDashboardPage() {
                   <span className="font-medium text-foreground min-w-[120px]">{lead.nombre}</span>
                   <span className="text-muted-foreground">
                     {lead.enlace_reunion ? "🔗 Reunión agendada" :
-                     lead.estado_pipeline === "llamada_agendada" ? "📞 Llamada solicitada" :
+                     lead.estado_pipeline === "llamada_agendada" ? "📅 Llamada confirmada" :
+                     lead.estado_pipeline === "llamada_solicitada" ? "📞 Llamada por confirmar" :
                      lead.estado_pipeline === "email_enviado" ? "✉️ Email enviado" :
                      lead.estado_pipeline === "cerrado" ? "✅ Cerrado" :
                      "📋 Nuevo diagnóstico"}
