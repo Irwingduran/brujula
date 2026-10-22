@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest"
 import { PUERTO_API } from "../support/vitest-servidor"
 import { envioValido } from "../support/datos"
+import { base } from "../support/base"
 
 const API = `http://127.0.0.1:${PUERTO_API}`
 
@@ -31,5 +32,27 @@ describe("SEC-010: POST /api/diagnostico es sólo para el admin", () => {
       body: JSON.stringify({ formData: {} }),
     })
     expect(r.status).toBe(401)
+  })
+})
+
+describe("Servicios inactivos", () => {
+  it("un servicio desactivado no llega a la página pública", async () => {
+    const creado = await fetch(`${API}/api/leads`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(envioValido(`inactivo-${Date.now()}@example.com`)),
+    })
+    const { id } = await creado.json()
+    const antes = await (await fetch(`${API}/api/leads/${id}/services`)).json()
+    expect(antes.length).toBeGreaterThan(0)
+    const desactivado = antes[0].service.id
+    await base.service.update({ where: { id: desactivado }, data: { active: false } })
+    try {
+      const despues = await (await fetch(`${API}/api/leads/${id}/services`)).json()
+      expect(despues.map((s: { service: { id: string } }) => s.service.id)).not.toContain(desactivado)
+      expect(despues.length).toBe(antes.length - 1)
+    } finally {
+      await base.service.update({ where: { id: desactivado }, data: { active: true } })
+    }
   })
 })
