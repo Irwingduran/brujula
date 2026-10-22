@@ -1,0 +1,59 @@
+# Aviso en el PR cuando trae migraciones de Prisma. No bloquea: comenta y anota.
+# Ver scripts/ci/aviso-migraciones.sh.
+name: Migraciones
+
+on:
+  pull_request:
+    types: [opened, synchronize, reopened]
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  aviso:
+    name: Aviso de migraciones
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Buscar migraciones en el PR
+        id: buscar
+        run: |
+          scripts/ci/aviso-migraciones.sh \
+            "${{ github.event.pull_request.base.sha }}" \
+            "${{ github.event.pull_request.head.sha }}" \
+            aviso.md
+          if [ -f aviso.md ]; then
+            echo "hay=si" >> "$GITHUB_OUTPUT"
+            cat aviso.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "hay=no" >> "$GITHUB_OUTPUT"
+            echo "Este PR no trae migraciones." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+      - name: Comentar en el PR
+        # En un PR desde un fork el token no puede comentar; el aviso queda en el resumen.
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+          HAY: ${{ steps.buscar.outputs.hay }}
+        run: |
+          # Un solo comentario por PR: se actualiza en cada push.
+          previo="$(gh api "repos/$REPO/issues/$PR/comments" --paginate \
+            --jq '.[] | select(.user.login == "github-actions[bot]" and (.body | startswith("<!-- aviso-migraciones -->"))) | .id' | head -n 1)"
+          if [ "$HAY" = "si" ]; then
+            if [ -n "$previo" ]; then
+              gh api -X PATCH "repos/$REPO/issues/comments/$previo" -F body=@aviso.md > /dev/null
+            else
+              gh api -X POST "repos/$REPO/issues/$PR/comments" -F body=@aviso.md > /dev/null
+            fi
+          elif [ -n "$previo" ]; then
+            printf '<!-- aviso-migraciones -->\n✅ Este PR ya no trae migraciones.\n' > aviso.md
+            gh api -X PATCH "repos/$REPO/issues/comments/$previo" -F body=@aviso.md > /dev/null
+          fi

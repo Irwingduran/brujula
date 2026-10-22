@@ -16,6 +16,7 @@ out
 !/scripts/reindex-knowledge.ts
 !/scripts/precios-mxn-db.ts
 !/scripts/check-copy.mjs
+!/scripts/ci/
 /docs
 
 # macOS system files
