@@ -1,0 +1,76 @@
+# QA-008 — Pruebas automáticas en cada PR y en cada push a main.
+#
+# Corre lo mismo que `pnpm test:unit` y `pnpm test` en local: una base Postgres 17
+# con pgvector que las pruebas crean y borran solas (tests/support/entorno.mjs).
+# No usa ningún secreto: no hay .env, ni llaves, ni conexión a producción.
+name: Pruebas
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+concurrency:
+  group: pruebas-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  pruebas:
+    name: pnpm test
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      # Las pruebas buscan los binarios de Postgres aquí en vez de Homebrew.
+      PG_BIN: /usr/lib/postgresql/17/bin
+      LC_ALL: en_US.UTF-8
+      NEXT_TELEMETRY_DISABLED: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Postgres 17 con pgvector
+        run: |
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y --no-install-recommends postgresql-17 postgresql-17-pgvector
+          # El paquete arranca su propio servidor; las pruebas levantan el suyo.
+          sudo systemctl stop postgresql
+          sudo locale-gen en_US.UTF-8
+          "$PG_BIN/postgres" --version
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.15.1
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Dependencias
+        run: pnpm install --frozen-lockfile
+
+      - name: Chromium para Playwright
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Tipos
+        run: pnpm exec tsc --noEmit
+
+      - name: Pruebas unitarias
+        run: pnpm test:unit
+
+      - name: Pruebas de API
+        run: pnpm test:api
+
+      - name: Recorridos en el navegador
+        run: pnpm test:e2e
+
+      - name: Guardar trazas de Playwright si algo falló
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: trazas-playwright
+          path: test-results/
+          retention-days: 7
+          if-no-files-found: ignore
