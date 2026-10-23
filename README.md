@@ -34,6 +34,10 @@ pnpm build      # prisma generate + next build
 - **El logo del menú no alineaba con el contenido:** el menú ponía el relleno lateral dentro del
   ancho máximo y las secciones por fuera (24 px de diferencia); ahora usan el mismo.
 
+- **Con movimiento reducido, todas las secciones bajo el hero quedaban invisibles.** `Reveal` usaba
+  `useReducedMotion` de Motion, que en el primer render del navegador ya difiere del servidor; React
+  no corregía el `opacity: 0` del HTML. Ahora usa `hooks/use-menos-movimiento.ts`.
+
 ## DESIGN_NOTES
 
 - **Sistema de diseño:** `design-system/brujula/MASTER.md`, generado con UI/UX Pro Max
@@ -94,6 +98,16 @@ pnpm build      # prisma generate + next build
   orden con lo que todavía no conviene comprar, y lo que no inventamos. El plan es el mismo del
   caso "Seguimiento" del hero. En escritorio la nota va a la izquierda unida por una línea
   punteada; en móvil, encima de su bloque. Al pasar el puntero, nota y bloque se resaltan juntos.
+- **Tope de color:** el morado de la marca (`--primary`, `rgb(73, 24, 105)`) es el tono más oscuro
+  permitido. En `app/globals.css`, `violet-800`, `violet-900` y `violet-950` valen lo mismo que él.
+- **Todavía no** (`components/landing/todavia-no.tsx`): contrapunto en tarjetas partidas. En la mitad
+  morada, el consejo que todos te dan («Cómprate un CRM»), en blanco y tachado con raya blanca; en la
+  mitad blanca, lo que Brújula pone primero y una razón corta, sacados de `VERDICTS`. Se probaron
+  fondos casi negro, violeta tinta, grafito, lavanda, piedra y rosa; se quedó el morado de la marca.
+- **Cierre** (`components/landing/final-cta.tsx`): panel morado en lugar de franja; texto y botón a
+  la izquierda y, a la derecha, la brújula del sitio, cuya aguja gira al entrar en pantalla hasta
+  apuntar al botón (`brujula-cta.tsx`). Bajo el botón: «Gratis, sin tarjeta y sin llamadas de venta».
+- **Se quitó el bloque "Quién está detrás"** de la landing.
 - **Motion:** `MotionConfig reducedMotion="user"` en todo el sitio. Los botones principales
   (`boton-principal.tsx`) responden con resorte: 1.03 al pasar, 0.97 al presionar. Motion se usa en
   lo interactivo y continuo; las entradas son CSS para no depender de JS.
