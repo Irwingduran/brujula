@@ -165,10 +165,14 @@ export type EscenaId = (typeof REVISAMOS)["fuera"]["escenas"][number]["id"]
 
 export const RECIBES = {
   id: "lo-que-recibes",
-  title: "Un diagnóstico que se lee en cinco minutos y se entiende a la primera.",
-  description: "Sin gráficas de consultor. Lo que vimos, por qué te pasa y qué hacer primero.",
+  title: "Lo que recibes se lee en cinco minutos.",
+  description: "Así se ve el resultado. Al margen, para qué sirve cada parte.",
+  // Cada bloque lleva una `nota`: la anotación al margen que lo explica en
+  // una línea. Sustituye la lista que antes repetía en párrafos lo mismo que
+  // el documento ya decía.
   vimos: {
     label: "Lo que vimos",
+    nota: "Cada hallazgo dice de dónde salió.",
     items: [
       {
         texto: "Los prospectos se te enfrían sin que nadie lo note.",
@@ -178,47 +182,43 @@ export const RECIBES = {
         texto: "Quien llega a tu sitio no tiene cómo escribirte.",
         evidencia: "Vimos en tu sitio: sin botón de WhatsApp ni formulario.",
       },
-      {
-        texto: "Cobras distinto por lo mismo.",
-        evidencia: "Nos contaste: «cada cotización la armo desde cero».",
-      },
     ],
   },
   porque: {
     label: "Por qué te pasa",
+    nota: "La causa de fondo, no una lista de fallas.",
     titulo: "Tu negocio funciona porque tú te acuerdas de todo.",
-    texto:
-      "Cada prospecto vive en tu cabeza o en un chat. El día que se te olvide uno, no hay red. A ese ritmo, lo normal es que se te vayan dos o tres al mes sin que lo notes.",
   },
   plan: {
     label: "Qué hacer",
+    nota: "En orden, y con lo que todavía no conviene comprar.",
+    // Mismo plan que el caso "seguimiento" del hero (HERO_INSTRUMENTO).
     pasos: [
       {
         horizonte: "Primero",
         estado: "ahora",
-        texto: "Apunta cada prospecto en un solo lugar y decide quién le da seguimiento y cuándo.",
+        texto: "Apunta cada prospecto en un solo lugar y decide quién le da seguimiento.",
         medida: "Cuántos prospectos recibieron respuesta el mismo día.",
       },
       {
         horizonte: "Después",
         estado: "despues",
         texto: "Pon un botón de WhatsApp en tu sitio que llegue a esa misma lista.",
-        medida: "Cuando la lista ya se use a diario.",
+        medida: null,
       },
       {
         horizonte: "Todavía no",
         estado: "no",
-        texto: "Un CRM con automatizaciones: hoy sumaría costo sin resolver el seguimiento básico.",
+        texto: "Un CRM con automatizaciones.",
         medida: null,
       },
     ],
   },
   faltante: {
     label: "Lo que no pudimos ver",
-    texto:
-      "Cuántos prospectos recibes por semana y cuántos terminan en venta. Eso no lo inventamos: lo sabremos cuando lo midas dos semanas.",
+    nota: "Si no hay datos, no los inventamos.",
+    texto: "Cuántos prospectos terminan en venta. Lo sabremos cuando lo midas.",
   },
-  nota: "Si con lo que nos diste no alcanza para afirmar algo, te lo decimos. No fabricamos certeza para que suene mejor.",
   disclaimer: "Ejemplo con la estructura real del resultado.",
 } as const
 
