@@ -1,66 +1,33 @@
 "use client"
 
-import { useEffect, useRef, useState } from "react"
+import { useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
-import {
-  motion,
-  useMotionValue,
-  useReducedMotion,
-  useScroll,
-  useSpring,
-  useTransform,
-  type MotionValue,
-} from "framer-motion"
+import { motion, useMotionValue, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion"
+import { useMenosMovimiento } from "@/hooks/use-menos-movimiento"
 
 /**
- * Fondo ambiental del sitio (receta 1 de la skill diseno1.1: constelación +
- * figuras en CSS 3D), adaptado a Brújula: antes de la brújula se navegaba por
- * las estrellas.
+ * Fondo ambiental del sitio: una sola brújula en CSS 3D, grande y tenue,
+ * acostada en perspectiva a la derecha y recortada por el borde, para que
+ * acompañe sin amontonar. Detalle de la marca, no decoración genérica.
  *
- * - Capa lejana: campo de estrellas en canvas que avanza muy despacio hacia
- *   quien mira y se une en constelaciones. Una estrella fija y más brillante
- *   arriba a la derecha hace de estrella del norte.
- * - Capa cercana: esferas armilares (anillos que giran en 3D), el instrumento
- *   de navegación clásico, con más parallax que las estrellas.
- * - Parallax por scroll en ambas capas y por puntero fino en escritorio.
- * - Completa en la landing, tranquila en el resto; en /admin no se monta,
- *   porque sus pantallas tapan el fondo y sería trabajo invisible.
- * - Móvil: la mitad de estrellas y de esferas, `devicePixelRatio` máximo 2.
- * - El canvas se detiene con la pestaña oculta; con movimiento reducido se
- *   pinta un solo cuadro y nada se mueve.
- * - Sin aurora ni haces de luz de la receta original: la landing ya no usa
- *   manchas difuminadas.
+ * Dos capas con parallax distinto:
+ * - Lejana: una carta náutica (anillos de distancia y líneas de rumbo) que
+ *   sólo se desliza con el scroll.
+ * - Cercana: la brújula, con canto, carátula, rosa de los vientos, aguja y
+ *   aro de cristal a distintas alturas (`translateZ`). Al inclinarse con el
+ *   puntero (escritorio) y acostarse con el scroll, cada pieza se mueve
+ *   distinto: profundidad real, no una imagen plana.
+ *
+ * La carátula gira muy despacio y la aguja casi no: como una brújula de
+ * verdad, la caja se mueve y la aguja sigue al norte, con un temblor leve.
+ * Completa en la landing, tranquila en el resto, apagada en /admin (sus
+ * pantallas la tapan). En móvil, sin números ni la mitad de las marcas.
+ * Con movimiento reducido todo queda quieto. Colores desde `--primary`.
  */
-
-interface Esfera {
-  x: string
-  y: string
-  /** Diámetro en px. */
-  size: number
-  /** 0 lejos … 1 cerca: escala, opacidad y fuerza del parallax. */
-  depth: number
-  /** Segundos por vuelta. */
-  spin: number
-  /** Se queda en móvil. */
-  mobile?: boolean
-}
-
-const COMPLETA: Esfera[] = [
-  // Abajo a la derecha, fuera del panel del hero: dos círculos juntos se amontonan.
-  { x: "84%", y: "88%", size: 260, depth: 0.85, spin: 48, mobile: true },
-  { x: "-4%", y: "14%", size: 180, depth: 0.6, spin: 40 },
-  { x: "30%", y: "86%", size: 120, depth: 0.4, spin: 34, mobile: true },
-]
-
-const TRANQUILA: Esfera[] = [{ x: "82%", y: "70%", size: 200, depth: 0.5, spin: 60, mobile: true }]
-
-/** Inclinación de cada anillo de la esfera armilar. */
-const ANILLOS = ["rotateY(0deg)", "rotateY(60deg)", "rotateY(120deg)", "rotateX(90deg)", "rotateX(90deg) scale(0.62)"]
-
 export function AmbientBackground() {
   const pathname = usePathname()
-  const reducir = useReducedMotion() ?? false
-  const [movil, setMovil] = useState(true)
+  const reducir = useMenosMovimiento()
+  const [movil, setMovil] = useState(false)
 
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 767px)")
@@ -70,11 +37,11 @@ export function AmbientBackground() {
     return () => mq.removeEventListener("change", actualizar)
   }, [])
 
-  // Parallax de puntero (sólo puntero fino), suavizado con un resorte.
+  // Puntero (sólo puntero fino), suavizado con un resorte: inclina la brújula.
   const rawX = useMotionValue(0)
   const rawY = useMotionValue(0)
-  const px = useSpring(rawX, { stiffness: 40, damping: 18 })
-  const py = useSpring(rawY, { stiffness: 40, damping: 18 })
+  const px = useSpring(rawX, { stiffness: 30, damping: 16 })
+  const py = useSpring(rawY, { stiffness: 30, damping: 16 })
   useEffect(() => {
     if (reducir || !window.matchMedia("(pointer: fine)").matches) return
     const mover = (e: PointerEvent) => {
@@ -86,216 +53,191 @@ export function AmbientBackground() {
   }, [reducir, rawX, rawY])
 
   const { scrollYProgress } = useScroll()
-  const scroll = useSpring(scrollYProgress, { stiffness: 60, damping: 20 })
-  const cieloY = useTransform(scroll, (v) => v * -60)
+  const scroll = useSpring(scrollYProgress, { stiffness: 50, damping: 20 })
+  const cartaY = useTransform(scroll, (v) => v * -40)
 
   if (pathname.startsWith("/admin")) return null
 
   const completa = pathname === "/"
-  const esferas = (completa ? COMPLETA : TRANQUILA).filter((e) => !movil || e.mobile)
 
   return (
     <div aria-hidden="true" className={`amb-root ${completa ? "amb-completa" : "amb-tranquila"}`}>
-      <motion.div className="amb-cielo" style={{ y: reducir ? 0 : cieloY }}>
-        <Constelacion densa={completa} movil={movil} reducir={reducir} px={px} py={py} />
-        <span className="amb-norte" />
+      <motion.div className="amb-carta" style={{ y: reducir ? 0 : cartaY }}>
+        <Carta movil={movil} />
       </motion.div>
-      <div className="amb-escena">
-        {esferas.map((esfera, i) => (
-          <Flotante key={`${esfera.x}-${esfera.y}`} esfera={esfera} indice={i} px={px} py={py} scroll={scroll} reducir={reducir} />
-        ))}
-      </div>
+      <Brujula px={px} py={py} scroll={scroll} reducir={reducir} movil={movil} />
       <div className="amb-vineta" />
     </div>
   )
 }
 
-/**
- * Color de `--primary` en un formato que el canvas entienda. Se resuelve con
- * un canvas de prueba: si el navegador no acepta `oklch` en canvas, el
- * `fillStyle` no cambia y se usa el violeta de respaldo.
- */
-function colorPrimario(): string {
-  const valor = getComputedStyle(document.documentElement).getPropertyValue("--primary").trim()
-  const prueba = document.createElement("canvas").getContext("2d")
-  if (!prueba || !valor) return "#4c1d95"
-  prueba.fillStyle = "#010203"
-  prueba.fillStyle = valor
-  return prueba.fillStyle === "#010203" ? "#4c1d95" : prueba.fillStyle
-}
+/** Inclinación base: la brújula acostada como sobre una mesa. */
+const INCLINACION = 58
 
-/** Estrellas que vienen desde el fondo y se unen en constelaciones. */
-function Constelacion({
-  densa,
-  movil,
-  reducir,
-  px,
-  py,
-}: {
-  densa: boolean
-  movil: boolean
-  reducir: boolean
-  px: MotionValue<number>
-  py: MotionValue<number>
-}) {
-  const ref = useRef<HTMLCanvasElement>(null)
-
-  useEffect(() => {
-    const el = ref.current
-    if (!el) return
-    const ctx = el.getContext("2d")
-    if (!ctx) return
-
-    const dpr = Math.min(window.devicePixelRatio || 1, 2)
-    const cantidad = Math.round((densa ? 120 : 60) * (movil ? 0.5 : 1))
-    const velocidad = densa ? 0.7 : 0.35
-    const PROFUNDIDAD = 1000
-    const ENLACE = movil ? 90 : 120
-    const color = colorPrimario()
-
-    type Estrella = { x: number; y: number; z: number }
-    const estrellas: Estrella[] = []
-    const nacer = (s: Estrella, lejos = true) => {
-      s.x = (Math.random() - 0.5) * 2
-      s.y = (Math.random() - 0.5) * 2
-      s.z = lejos ? PROFUNDIDAD : Math.random() * PROFUNDIDAD
-    }
-    for (let i = 0; i < cantidad; i++) {
-      const s = { x: 0, y: 0, z: 0 }
-      nacer(s, false)
-      estrellas.push(s)
-    }
-
-    let w = 0
-    let h = 0
-    let raf = 0
-    const medir = () => {
-      w = el.clientWidth
-      h = el.clientHeight
-      el.width = w * dpr
-      el.height = h * dpr
-      ctx.setTransform(dpr, 0, 0, dpr, 0, 0)
-    }
-    medir()
-    window.addEventListener("resize", medir)
-
-    const pintar = (mover: boolean) => {
-      ctx.clearRect(0, 0, w, h)
-      const cx = w / 2 + px.get() * 24
-      const cy = h / 2 + py.get() * 24
-      const visibles: { x: number; y: number; a: number }[] = []
-      ctx.fillStyle = color
-      for (const s of estrellas) {
-        if (mover) {
-          s.z -= velocidad
-          if (s.z < 1) nacer(s)
-        }
-        const k = 420 / s.z
-        const x = cx + s.x * w * 0.6 * k
-        const y = cy + s.y * h * 0.6 * k
-        if (x < -20 || x > w + 20 || y < -20 || y > h + 20) {
-          if (mover) nacer(s)
-          continue
-        }
-        const cerca = 1 - s.z / PROFUNDIDAD
-        const a = Math.min(1, cerca * 1.3)
-        ctx.globalAlpha = a * 0.75
-        ctx.beginPath()
-        ctx.arc(x, y, Math.max(0.5, 2 * cerca), 0, Math.PI * 2)
-        ctx.fill()
-        if (a > 0.4) visibles.push({ x, y, a })
-      }
-      ctx.strokeStyle = color
-      ctx.lineWidth = 0.6
-      for (let i = 0; i < visibles.length; i++) {
-        for (let j = i + 1; j < visibles.length; j++) {
-          const dist = Math.hypot(visibles[i].x - visibles[j].x, visibles[i].y - visibles[j].y)
-          if (dist >= ENLACE) continue
-          ctx.globalAlpha = (1 - dist / ENLACE) * 0.32 * Math.min(visibles[i].a, visibles[j].a)
-          ctx.beginPath()
-          ctx.moveTo(visibles[i].x, visibles[i].y)
-          ctx.lineTo(visibles[j].x, visibles[j].y)
-          ctx.stroke()
-        }
-      }
-      ctx.globalAlpha = 1
-    }
-
-    if (reducir) {
-      pintar(false)
-      return () => window.removeEventListener("resize", medir)
-    }
-
-    const ciclo = () => {
-      pintar(true)
-      raf = requestAnimationFrame(ciclo)
-    }
-    const visibilidad = () => {
-      cancelAnimationFrame(raf)
-      if (!document.hidden) raf = requestAnimationFrame(ciclo)
-    }
-    raf = requestAnimationFrame(ciclo)
-    document.addEventListener("visibilitychange", visibilidad)
-    return () => {
-      cancelAnimationFrame(raf)
-      window.removeEventListener("resize", medir)
-      document.removeEventListener("visibilitychange", visibilidad)
-    }
-  }, [densa, movil, reducir, px, py])
-
-  return <canvas ref={ref} className="amb-estrellas" />
-}
-
-function Flotante({
-  esfera,
-  indice,
+function Brujula({
   px,
   py,
   scroll,
   reducir,
+  movil,
 }: {
-  esfera: Esfera
-  indice: number
   px: MotionValue<number>
   py: MotionValue<number>
   scroll: MotionValue<number>
   reducir: boolean
+  movil: boolean
 }) {
-  const rango = 40 * esfera.depth
-  const x = useTransform(px, (v) => v * rango)
-  const yPuntero = useTransform(py, (v) => v * rango)
-  const yScroll = useTransform(scroll, (v) => -v * 260 * esfera.depth)
-  const y = useTransform([yPuntero, yScroll] as MotionValue<number>[], ([a, b]: number[]) => a + b)
+  // Con el scroll se acuesta un poco más y sube; con el puntero se ladea.
+  const rotateX = useTransform([py, scroll] as MotionValue<number>[], ([y, s]: number[]) => INCLINACION + y * -4 + s * 10)
+  const rotateY = useTransform(px, (x) => x * 5)
+  const y = useTransform(scroll, (s) => s * -90)
 
   return (
-    <motion.div
-      className="amb-flotante"
-      style={{
-        left: esfera.x,
-        top: esfera.y,
-        width: esfera.size,
-        height: esfera.size,
-        x: reducir ? 0 : x,
-        y: reducir ? 0 : y,
-        scale: 0.75 + esfera.depth * 0.35,
-        opacity: 0.35 + esfera.depth * 0.5,
-      }}
-    >
-      <div
-        className={`amb-giro ${reducir ? "" : "amb-anima"}`}
-        style={{
-          width: esfera.size,
-          height: esfera.size,
-          animationDuration: `${esfera.spin}s`,
-          animationDelay: `${-indice * 7}s`,
-          ["--inclina" as string]: `${(indice % 3) * 14 - 10}deg`,
-        }}
+    <motion.div className="amb-escena" style={{ y: reducir ? 0 : y }}>
+      <motion.div
+        className="amb-plano"
+        style={{ rotateX: reducir ? INCLINACION : rotateX, rotateY: reducir ? 0 : rotateY }}
       >
-        {ANILLOS.map((transform, i) => (
-          <span key={transform} className="amb-anillo" style={{ transform, opacity: 1 - i * 0.14 }} />
+        {/* Canto: aros apilados hacia abajo, dan el grosor de la caja. */}
+        {[-16, -11, -6].map((z) => (
+          <span key={z} className="amb-canto" style={{ transform: `translateZ(${z}px)` }} />
         ))}
-        <span className="amb-eje" />
-      </div>
+
+        {/* La caja (carátula y rosa) gira despacio; la aguja no va aquí. */}
+        <div className={`amb-caja ${reducir ? "" : "amb-anima"}`}>
+          <div className="amb-capa" style={{ transform: "translateZ(0px)" }}>
+            <Caratula movil={movil} />
+          </div>
+          <div className="amb-capa" style={{ transform: "translateZ(14px)" }}>
+            <Rosa />
+          </div>
+        </div>
+
+        <div className="amb-capa" style={{ transform: "translateZ(34px)" }}>
+          <div className={`amb-aguja ${reducir ? "" : "amb-anima"}`}>
+            <Aguja />
+          </div>
+        </div>
+
+        {/* Aro de cristal, lo más alto: el borde que atrapa la luz. */}
+        <span className="amb-cristal" style={{ transform: "translateZ(44px)" }} />
+      </motion.div>
     </motion.div>
+  )
+}
+
+/** Carátula: aros, marcas cada 5° (10° en móvil) y grados cada 30°. */
+function Caratula({ movil }: { movil: boolean }) {
+  const paso = movil ? 10 : 5
+  const marcas = Array.from({ length: 360 / paso }, (_, i) => i * paso)
+  return (
+    <svg viewBox="0 0 400 400" className="amb-svg">
+      <circle cx="200" cy="200" r="196" className="amb-relleno" />
+      <circle cx="200" cy="200" r="196" className="amb-trazo" strokeWidth="2" fill="none" />
+      <circle cx="200" cy="200" r="150" className="amb-trazo-suave" strokeWidth="1.5" fill="none" />
+      <circle cx="200" cy="200" r="60" className="amb-trazo-suave" strokeWidth="1" fill="none" strokeDasharray="3 5" />
+      {marcas.map((a) => {
+        const larga = a % 30 === 0
+        return (
+          <line
+            key={a}
+            x1="200"
+            y1="10"
+            x2="200"
+            y2={larga ? 32 : 22}
+            className={larga ? "amb-trazo" : "amb-trazo-suave"}
+            strokeWidth={larga ? 2.5 : 1.2}
+            strokeLinecap="round"
+            transform={`rotate(${a} 200 200)`}
+          />
+        )
+      })}
+      {!movil &&
+        Array.from({ length: 12 }, (_, i) => i * 30).map((a) => (
+          <text
+            key={a}
+            x="200"
+            y="52"
+            textAnchor="middle"
+            fontSize="13"
+            fontWeight="600"
+            className="amb-texto"
+            transform={`rotate(${a} 200 200)`}
+          >
+            {a}
+          </text>
+        ))}
+    </svg>
+  )
+}
+
+/** Rosa de los vientos de ocho puntas, con las cuatro cardinales más largas. */
+function Rosa() {
+  const punta = (largo: number, ancho: number, angulo: number, clase: string) => (
+    <g key={`${clase}-${angulo}`} transform={`rotate(${angulo} 200 200)`}>
+      <path d={`M200 ${200 - largo} L${200 + ancho} 200 L200 200 Z`} className={clase} />
+      <path d={`M200 ${200 - largo} L${200 - ancho} 200 L200 200 Z`} className="amb-rosa-sombra" />
+    </g>
+  )
+  return (
+    <svg viewBox="0 0 400 400" className="amb-svg">
+      {[45, 135, 225, 315].map((a) => punta(95, 16, a, "amb-rosa-clara"))}
+      {[0, 90, 180, 270].map((a) => punta(138, 22, a, "amb-rosa"))}
+      {[
+        { l: "N", x: 200, y: 44 },
+        { l: "E", x: 356, y: 200 },
+        { l: "S", x: 200, y: 356 },
+        { l: "O", x: 44, y: 200 },
+      ].map(({ l, x, y }) => (
+        <text
+          key={l}
+          x={x}
+          y={y}
+          textAnchor="middle"
+          dominantBaseline="central"
+          fontSize="26"
+          fontWeight="700"
+          className={l === "N" ? "amb-norte" : "amb-texto"}
+        >
+          {l}
+        </text>
+      ))}
+    </svg>
+  )
+}
+
+/** Aguja: mitad violeta hacia el norte, mitad gris hacia el sur. */
+function Aguja() {
+  return (
+    <svg viewBox="0 0 400 400" className="amb-svg">
+      <path d="M200 70 L214 200 L186 200 Z" className="amb-aguja-norte" />
+      <path d="M200 330 L214 200 L186 200 Z" className="amb-aguja-sur" />
+      <circle cx="200" cy="200" r="11" className="amb-eje" strokeWidth="3" />
+    </svg>
+  )
+}
+
+/** Carta náutica: anillos de distancia y 16 líneas de rumbo (8 en móvil). */
+function Carta({ movil }: { movil: boolean }) {
+  const rumbos = Array.from({ length: movil ? 8 : 16 }, (_, i) => (i * 360) / (movil ? 8 : 16))
+  return (
+    <svg viewBox="0 0 1000 1000" className="amb-carta-svg" preserveAspectRatio="xMidYMid meet">
+      {[120, 240, 360, 480].map((r) => (
+        <circle key={r} cx="500" cy="500" r={r} fill="none" className="amb-carta-trazo" strokeWidth="1" />
+      ))}
+      {rumbos.map((a) => (
+        <line
+          key={a}
+          x1="500"
+          y1="500"
+          x2="500"
+          y2="0"
+          className="amb-carta-trazo"
+          strokeWidth="1"
+          strokeDasharray="2 8"
+          transform={`rotate(${a} 500 500)`}
+        />
+      ))}
+    </svg>
   )
 }

@@ -1,12 +1,16 @@
 /*
- * Fondo ambiental (components/ambient-background.tsx): constelación y esferas
- * armilares. Los colores salen de --primary para seguir a la marca; todo va
- * atenuado porque el sitio es claro y el texto pasa por encima.
+ * Fondo ambiental (components/ambient-background.tsx): una brújula en CSS 3D
+ * sobre una carta náutica. Los colores salen de --primary para seguir a la
+ * marca; todo va atenuado porque el sitio es claro y el texto pasa por encima.
  */
 body { isolation: isolate; }
 
 .amb-root {
-  --amb-linea: color-mix(in oklch, var(--primary) 55%, transparent);
+  /* Centro y tamaño de la brújula: a la derecha y recortada por el borde. */
+  --amb-x: 80%;
+  /* La rosa asoma entre los botones del hero y su panel; el resto, detrás del cristal. */
+  --amb-y: 63%;
+  --amb-tam: clamp(560px, 74vmin, 900px);
   position: fixed;
   inset: 0;
   z-index: -10;
@@ -14,67 +18,75 @@ body { isolation: isolate; }
   pointer-events: none;
   background: var(--background);
 }
-
-/* Capa lejana: el cielo (canvas de estrellas + estrella del norte). */
-.amb-cielo { position: absolute; inset: -6% 0; }
-.amb-estrellas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.amb-tranquila .amb-cielo { opacity: 0.6; }
-
-/* Estrella del norte: punto con destello en cruz, fija arriba a la derecha. */
-.amb-norte {
-  position: absolute;
-  top: 16%;
-  right: 14%;
-  width: 26px;
-  height: 26px;
-  background:
-    radial-gradient(circle, var(--primary) 0 2.5px, transparent 3.5px),
-    linear-gradient(var(--amb-linea), var(--amb-linea)) center / 1px 100% no-repeat,
-    linear-gradient(var(--amb-linea), var(--amb-linea)) center / 100% 1px no-repeat;
-  -webkit-mask-image: radial-gradient(circle, black 30%, transparent 70%);
-  mask-image: radial-gradient(circle, black 30%, transparent 70%);
-}
-/* En móvil, en el hueco a la derecha del título y no junto a la etiqueta. */
 @media (max-width: 767px) {
-  .amb-norte { top: 31%; right: 7%; }
-}
-.amb-completa .amb-norte { animation: amb-titila 4.5s ease-in-out infinite; }
-@keyframes amb-titila {
-  50% { opacity: 0.55; transform: scale(0.8) rotate(12deg); }
+  .amb-root { --amb-x: 82%; --amb-y: 80%; --amb-tam: 125vw; }
 }
 
-/* Capa cercana: esferas armilares en CSS 3D. */
-.amb-escena { position: absolute; inset: 0; perspective: 1000px; perspective-origin: 50% 40%; }
-.amb-completa .amb-escena { opacity: 0.7; }
-.amb-tranquila .amb-escena { opacity: 0.4; }
-.amb-flotante { position: absolute; transform-style: preserve-3d; will-change: transform; }
-.amb-giro {
-  position: relative;
-  transform-style: preserve-3d;
-  transform: rotateX(var(--inclina, 0deg)) rotateY(0deg);
+/* Capa lejana: la carta náutica, centrada en la brújula. */
+.amb-carta {
+  position: absolute;
+  left: var(--amb-x);
+  top: var(--amb-y);
+  width: calc(var(--amb-tam) * 2.2);
+  height: calc(var(--amb-tam) * 2.2);
+  margin: calc(var(--amb-tam) * -1.1) 0 0 calc(var(--amb-tam) * -1.1);
 }
-.amb-giro.amb-anima {
-  animation-name: amb-gira;
-  animation-timing-function: linear;
-  animation-iteration-count: infinite;
+.amb-carta-svg { width: 100%; height: 100%; }
+.amb-carta-trazo { stroke: color-mix(in oklch, var(--primary) 16%, transparent); }
+.amb-tranquila .amb-carta { opacity: 0.6; }
+
+/* Capa cercana: la brújula. `perspective` en la escena, 3D en el plano. */
+.amb-escena {
+  position: absolute;
+  left: var(--amb-x);
+  top: var(--amb-y);
+  width: var(--amb-tam);
+  height: var(--amb-tam);
+  margin: calc(var(--amb-tam) / -2) 0 0 calc(var(--amb-tam) / -2);
+  perspective: 1400px;
 }
-@keyframes amb-gira {
-  from { transform: rotateX(var(--inclina, 0deg)) rotateY(0deg) rotateZ(0deg); }
-  to { transform: rotateX(var(--inclina, 0deg)) rotateY(360deg) rotateZ(20deg); }
-}
-.amb-anillo {
+.amb-completa .amb-escena { opacity: 0.6; }
+.amb-tranquila .amb-escena { opacity: 0.32; }
+.amb-plano { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; will-change: transform; }
+.amb-caja, .amb-capa { position: absolute; inset: 0; transform-style: preserve-3d; }
+.amb-svg { width: 100%; height: 100%; overflow: visible; }
+
+.amb-canto {
   position: absolute;
   inset: 0;
-  border: 1.5px solid var(--amb-linea);
   border-radius: 50%;
+  border: 2px solid color-mix(in oklch, var(--primary) 22%, transparent);
+  background: color-mix(in oklch, var(--primary) 7%, white);
 }
-.amb-eje {
+.amb-cristal {
   position: absolute;
-  left: 50%;
-  top: -8%;
-  width: 1.5px;
-  height: 116%;
-  background: var(--amb-linea);
+  inset: 0;
+  border-radius: 50%;
+  border: 3px solid color-mix(in oklch, var(--primary) 18%, white);
+  box-shadow: inset 0 0 0 1px white;
+}
+
+/* Piezas de la carátula, la rosa y la aguja. */
+.amb-relleno { fill: color-mix(in oklch, var(--primary) 4%, white); }
+.amb-trazo { stroke: color-mix(in oklch, var(--primary) 45%, transparent); }
+.amb-trazo-suave { stroke: color-mix(in oklch, var(--primary) 22%, transparent); }
+.amb-texto { fill: color-mix(in oklch, var(--primary) 45%, transparent); }
+.amb-norte { fill: var(--primary); }
+.amb-rosa { fill: color-mix(in oklch, var(--primary) 28%, white); }
+.amb-rosa-clara { fill: color-mix(in oklch, var(--primary) 12%, white); }
+.amb-rosa-sombra { fill: color-mix(in oklch, var(--primary) 42%, white); }
+.amb-aguja-norte { fill: var(--primary); }
+.amb-aguja-sur { fill: color-mix(in oklch, var(--foreground) 22%, white); }
+.amb-eje { fill: white; stroke: var(--primary); }
+
+/* La caja gira una vuelta cada 4 minutos; la aguja casi no se mueve. */
+.amb-caja.amb-anima { animation: amb-caja-gira 240s linear infinite; }
+@keyframes amb-caja-gira { to { transform: rotate(360deg); } }
+.amb-aguja { width: 100%; height: 100%; transform: rotate(-4deg); }
+.amb-aguja.amb-anima { animation: amb-aguja-tiembla 6.5s ease-in-out infinite alternate; }
+@keyframes amb-aguja-tiembla {
+  from { transform: rotate(-5deg); }
+  to { transform: rotate(4deg); }
 }
 
 /* Viñeta: aclara los bordes para que el texto siempre gane. */
@@ -85,5 +97,5 @@ body { isolation: isolate; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .amb-anima, .amb-norte { animation: none !important; }
+  .amb-anima { animation: none !important; }
 }

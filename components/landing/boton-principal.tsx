@@ -10,7 +10,7 @@ const VARIANTES = {
   primario:
     "bg-violet-700 px-7 py-4 text-sm text-white shadow-lg shadow-violet-900/15 hover:bg-violet-800 focus-visible:outline-violet-700",
   secundario:
-    "border border-gray-200 bg-white/70 px-6 py-4 text-sm text-gray-700 hover:border-gray-300 hover:text-gray-950 focus-visible:outline-violet-700",
+    "border border-gray-200 bg-white px-6 py-4 text-sm text-gray-700 hover:border-gray-300 hover:text-gray-950 focus-visible:outline-violet-700",
   claro: "bg-white px-7 py-4 text-sm text-violet-800 shadow-xl focus-visible:outline-white",
   menu: "bg-primary px-4 py-2.5 text-xs text-primary-foreground shadow-sm sm:text-sm focus-visible:outline-primary",
 } as const
