@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react"
 import { usePathname } from "next/navigation"
 import { motion, useMotionValue, useScroll, useSpring, useTransform, type MotionValue } from "framer-motion"
+import { AgujaBrujula, Caratula, Rosa } from "@/components/brujula-svg"
 import { useMenosMovimiento } from "@/hooks/use-menos-movimiento"
 
 /**
@@ -106,7 +107,7 @@ function Brujula({
         {/* La caja (carátula y rosa) gira despacio; la aguja no va aquí. */}
         <div className={`amb-caja ${reducir ? "" : "amb-anima"}`}>
           <div className="amb-capa" style={{ transform: "translateZ(0px)" }}>
-            <Caratula movil={movil} />
+            <Caratula paso={movil ? 10 : 5} numeros={!movil} />
           </div>
           <div className="amb-capa" style={{ transform: "translateZ(14px)" }}>
             <Rosa />
@@ -115,7 +116,7 @@ function Brujula({
 
         <div className="amb-capa" style={{ transform: "translateZ(34px)" }}>
           <div className={`amb-aguja ${reducir ? "" : "amb-anima"}`}>
-            <Aguja />
+            <AgujaBrujula />
           </div>
         </div>
 
@@ -123,97 +124,6 @@ function Brujula({
         <span className="amb-cristal" style={{ transform: "translateZ(44px)" }} />
       </motion.div>
     </motion.div>
-  )
-}
-
-/** Carátula: aros, marcas cada 5° (10° en móvil) y grados cada 30°. */
-function Caratula({ movil }: { movil: boolean }) {
-  const paso = movil ? 10 : 5
-  const marcas = Array.from({ length: 360 / paso }, (_, i) => i * paso)
-  return (
-    <svg viewBox="0 0 400 400" className="amb-svg">
-      <circle cx="200" cy="200" r="196" className="amb-relleno" />
-      <circle cx="200" cy="200" r="196" className="amb-trazo" strokeWidth="2" fill="none" />
-      <circle cx="200" cy="200" r="150" className="amb-trazo-suave" strokeWidth="1.5" fill="none" />
-      <circle cx="200" cy="200" r="60" className="amb-trazo-suave" strokeWidth="1" fill="none" strokeDasharray="3 5" />
-      {marcas.map((a) => {
-        const larga = a % 30 === 0
-        return (
-          <line
-            key={a}
-            x1="200"
-            y1="10"
-            x2="200"
-            y2={larga ? 32 : 22}
-            className={larga ? "amb-trazo" : "amb-trazo-suave"}
-            strokeWidth={larga ? 2.5 : 1.2}
-            strokeLinecap="round"
-            transform={`rotate(${a} 200 200)`}
-          />
-        )
-      })}
-      {!movil &&
-        Array.from({ length: 12 }, (_, i) => i * 30).map((a) => (
-          <text
-            key={a}
-            x="200"
-            y="52"
-            textAnchor="middle"
-            fontSize="13"
-            fontWeight="600"
-            className="amb-texto"
-            transform={`rotate(${a} 200 200)`}
-          >
-            {a}
-          </text>
-        ))}
-    </svg>
-  )
-}
-
-/** Rosa de los vientos de ocho puntas, con las cuatro cardinales más largas. */
-function Rosa() {
-  const punta = (largo: number, ancho: number, angulo: number, clase: string) => (
-    <g key={`${clase}-${angulo}`} transform={`rotate(${angulo} 200 200)`}>
-      <path d={`M200 ${200 - largo} L${200 + ancho} 200 L200 200 Z`} className={clase} />
-      <path d={`M200 ${200 - largo} L${200 - ancho} 200 L200 200 Z`} className="amb-rosa-sombra" />
-    </g>
-  )
-  return (
-    <svg viewBox="0 0 400 400" className="amb-svg">
-      {[45, 135, 225, 315].map((a) => punta(95, 16, a, "amb-rosa-clara"))}
-      {[0, 90, 180, 270].map((a) => punta(138, 22, a, "amb-rosa"))}
-      {[
-        { l: "N", x: 200, y: 44 },
-        { l: "E", x: 356, y: 200 },
-        { l: "S", x: 200, y: 356 },
-        { l: "O", x: 44, y: 200 },
-      ].map(({ l, x, y }) => (
-        <text
-          key={l}
-          x={x}
-          y={y}
-          textAnchor="middle"
-          dominantBaseline="central"
-          fontSize="26"
-          fontWeight="700"
-          className={l === "N" ? "amb-norte" : "amb-texto"}
-        >
-          {l}
-        </text>
-      ))}
-    </svg>
-  )
-}
-
-/** Aguja: mitad violeta hacia el norte, mitad gris hacia el sur. */
-function Aguja() {
-  return (
-    <svg viewBox="0 0 400 400" className="amb-svg">
-      <path d="M200 70 L214 200 L186 200 Z" className="amb-aguja-norte" />
-      <path d="M200 330 L214 200 L186 200 Z" className="amb-aguja-sur" />
-      <circle cx="200" cy="200" r="11" className="amb-eje" strokeWidth="3" />
-    </svg>
   )
 }
 

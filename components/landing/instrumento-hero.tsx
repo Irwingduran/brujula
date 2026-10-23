@@ -13,6 +13,7 @@ import {
   type MotionValue,
 } from "framer-motion"
 import { Binoculars, ChatCircleDots, Compass, Pause, Play, Plus } from "@phosphor-icons/react"
+import { AgujaBrujula, Caratula, Rosa } from "@/components/brujula-svg"
 import { useMenosMovimiento } from "@/hooks/use-menos-movimiento"
 import { HERO_INSTRUMENTO, type CasoHero } from "@/lib/landing-content"
 
@@ -292,18 +293,10 @@ function Horizonte({ className, children }: { className: string; children: strin
   )
 }
 
-/** Marcas del aro: una cada 10°, largas en los cuatro cardinales. */
-const MARCAS = Array.from({ length: 36 }, (_, i) => i * 10)
-/** Letras cardinales derechas (sin girar), a 56 unidades del centro. */
-const CARDINALES = [
-  { letra: "N", x: 100, y: 44 },
-  { letra: "E", x: 156, y: 100 },
-  { letra: "S", x: 100, y: 156 },
-  { letra: "O", x: 44, y: 100 },
-]
-
 /**
- * Brújula con la aguja hacia `angulo`. El giro es un resorte con poco
+ * La misma brújula del fondo (components/brujula-svg.tsx), en plano: carátula
+ * sin números (a este tamaño serían ruido), rosa de los vientos con letras
+ * más grandes y la aguja hacia `angulo`. El giro es un resorte con poco
  * amortiguamiento (pasa un poco y regresa, como una aguja real) y encima un
  * temblor de ±1.2° que nunca se detiene. Con movimiento reducido, ni rebote
  * ni temblor.
@@ -323,48 +316,19 @@ function Aguja({ angulo }: { angulo: number }) {
   }, [angulo, giro, reducir])
 
   return (
-    <div aria-hidden="true" className="relative h-28 w-28 shrink-0 sm:h-32 sm:w-32 lg:h-44 lg:w-44">
-      <svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full">
-        <circle cx="100" cy="100" r="96" fill="white" stroke="currentColor" className="text-violet-200" strokeWidth="2" />
-        <circle cx="100" cy="100" r="74" fill="none" stroke="currentColor" className="text-violet-100" strokeWidth="1.5" />
-        {MARCAS.map((a) => {
-          const larga = a % 90 === 0
-          return (
-            <line
-              key={a}
-              x1="100"
-              y1="8"
-              x2="100"
-              y2={larga ? 22 : 15}
-              stroke="currentColor"
-              className={larga ? "text-violet-400" : "text-violet-200"}
-              strokeWidth={larga ? 2.5 : 1.5}
-              strokeLinecap="round"
-              transform={`rotate(${a} 100 100)`}
-            />
-          )
-        })}
-        {CARDINALES.map(({ letra, x, y }) => (
-          <text
-            key={letra}
-            x={x}
-            y={y}
-            textAnchor="middle"
-            dominantBaseline="central"
-            fontSize="17"
-            fontWeight="700"
-            fill="currentColor"
-            className={letra === "N" ? "text-violet-700" : "text-gray-400"}
-          >
-            {letra}
-          </text>
-        ))}
-      </svg>
-      <motion.svg viewBox="0 0 200 200" className="absolute inset-0 h-full w-full" style={{ rotate: rotacion }}>
-        <path d="M100 30 L112 100 L88 100 Z" className="fill-violet-700" />
-        <path d="M100 170 L112 100 L88 100 Z" className="fill-gray-300" />
-        <circle cx="100" cy="100" r="9" className="fill-white stroke-violet-700" strokeWidth="3" />
-      </motion.svg>
+    <div
+      aria-hidden="true"
+      className="relative h-32 w-32 shrink-0 rounded-full shadow-md shadow-violet-950/10 sm:h-36 sm:w-36 lg:h-48 lg:w-48"
+    >
+      <div className="absolute inset-0">
+        <Caratula paso={10} numeros={false} />
+      </div>
+      <div className="absolute inset-0">
+        <Rosa tamLetra={30} />
+      </div>
+      <motion.div className="absolute inset-0" style={{ rotate: rotacion }}>
+        <AgujaBrujula />
+      </motion.div>
     </div>
   )
 }
