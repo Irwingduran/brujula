@@ -34,7 +34,8 @@ No se toma la paleta ni la tipografía, porque la marca ya existe:
   revisión de la landing).
 - Movimiento 6/10: entradas de 300-450 ms, springs para interacción, todo con
   `prefers-reduced-motion`.
-- Fondo: receta 5 de `diseno1.1` (objetos del tema en CSS 3D) con brújulas.
+- Fondo: receta 1 de `diseno1.1` (constelación + esferas armilares en CSS 3D), sin aurora ni
+  haces de luz. Reemplazó a la receta 5 (brújulas flotando), que no gustó.
 
 ---
 

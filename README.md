@@ -28,12 +28,20 @@ pnpm build      # prisma generate + next build
   el estilo (minimalismo suizo) y la checklist. No se tomó su paleta (azul + CTA naranja) ni su
   tipografía (Outfit/Work Sans): la marca ya es violeta con un solo acento rosa para "lo que falla",
   en Geist. La adaptación está escrita al inicio del archivo.
-- **Fondo 3D:** el dado dio la receta 5 (objetos del tema en CSS 3D). El objeto de Brújula es la
-  brújula: discos con carátula, reverso y canto de 16 segmentos que giran y flotan a distintas
-  profundidades (`components/ambient-background.tsx`, `app/ambient.css`). Capa lejana: cuadrícula
-  de puntos como un mapa, sólo con scroll. Capa cercana: las brújulas, con scroll y puntero según su
-  profundidad. Completa en `/`, tranquila en el resto, apagada en `/admin` (sus pantallas la tapan).
-  En móvil, la mitad de piezas. Sin manchas difuminadas: se habían quitado de la landing a propósito.
+- **Fondo 3D:** la primera versión (receta 5, brújulas flotando como monedas) no gustó y se
+  reemplazó. El dado volvió a dar la 5; se tiró otra vez y salió la **receta 1** (constelación +
+  figuras en CSS 3D), que encaja con la marca: antes de la brújula se navegaba por las estrellas.
+  `components/ambient-background.tsx` y `app/ambient.css`:
+  - Capa lejana: estrellas en canvas que avanzan muy despacio y se unen en constelaciones, con una
+    estrella del norte fija que titila. Parallax de scroll suave y un poco de puntero.
+  - Capa cercana: esferas armilares (anillos girando en 3D, el instrumento de navegación clásico),
+    con más parallax. Una se movió abajo a la derecha para no encimarse con el dial del hero.
+  - Completa en `/` (120 estrellas, 3 esferas), tranquila en el resto (60 estrellas, 1 esfera),
+    apagada en `/admin` (sus pantallas la tapan). En móvil, la mitad.
+  - De la receta se quitaron la aurora y los haces de luz: la landing ya no usa manchas
+    difuminadas. Tampoco hay resplandores en los anillos: líneas finas en violeta de la marca.
+  - El color del canvas sale de `--primary`; si el navegador no acepta `oklch` en canvas, usa un
+    violeta de respaldo.
 - **Hero:** título más grande y apretado (hasta 4.1rem), con "qué arreglar primero" subrayado como
   se marca una prioridad. Entrada escalonada etiqueta → título → texto → botones; después, la
   secuencia de la convergencia (fuentes, hueco, "+", líneas, cruce, plan). Detrás, la carátula de
@@ -52,7 +60,8 @@ pnpm build      # prisma generate + next build
 1. Abre la landing: el título, el texto y los botones entran en orden y "qué arreglar primero" se
    subraya.
 2. Baja un poco: la ilustración arma la secuencia y termina en la tarjeta del plan.
-3. Detrás se ven brújulas flotando muy tenues; al hacer scroll se mueven a distinto ritmo.
+3. Detrás se ven estrellas que forman constelaciones y una esfera de anillos girando; al hacer
+   scroll el cielo y la esfera se mueven a distinto ritmo.
 4. Toca "Empezar gratis" del menú y "Empezar mi diagnóstico gratis": responden al toque y llevan
    al diagnóstico.
 5. Gira el celular a horizontal: no aparece scroll lateral.
