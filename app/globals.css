@@ -85,9 +85,11 @@
   --color-violet-500: oklch(0.5500 0.1500 308.2);
   --color-violet-600: oklch(0.4500 0.1500 308.2);
   --color-violet-700: oklch(0.3700 0.1400 308.2);
-  --color-violet-800: oklch(0.2800 0.1200 308.2);
-  --color-violet-900: oklch(0.2200 0.1000 308.2);
-  --color-violet-950: oklch(0.1400 0.0800 308.2);
+  /* El morado de la marca (--primary) es el tono más oscuro permitido: 800, 900
+     y 950 valen lo mismo para que ningún violeta quede más oscuro que él. */
+  --color-violet-800: oklch(0.3307 0.1350 308.2);
+  --color-violet-900: oklch(0.3307 0.1350 308.2);
+  --color-violet-950: oklch(0.3307 0.1350 308.2);
   --color-background: var(--background);
   --color-foreground: var(--foreground);
   --color-card: var(--card);
