@@ -1,9 +1,6 @@
 import type { Metadata } from "next"
-import Link from "next/link"
-import { ArrowRight } from "@phosphor-icons/react/dist/ssr"
-import { Logo } from "@/components/shared/logo"
+import { Encabezado } from "@/components/landing/encabezado"
 import { Hero } from "@/components/landing/hero"
-import { BotonPrincipal } from "@/components/landing/boton-principal"
 import { QueRevisamos } from "@/components/landing/que-revisamos"
 import { LoQueRecibes } from "@/components/landing/lo-que-recibes"
 import { TodaviaNo } from "@/components/landing/todavia-no"
@@ -12,7 +9,6 @@ import { ComoFunciona } from "@/components/landing/como-funciona"
 import { FAQSection } from "@/components/landing/faq"
 import { FinalCta } from "@/components/landing/final-cta"
 import { Footer } from "@/components/landing/footer"
-import { DIAGNOSTIC_PATH } from "@/lib/landing-content"
 
 export const metadata: Metadata = {
   // El título y la descripción se heredan del layout raíz.
@@ -36,24 +32,7 @@ export default function LandingPage() {
         Saltar al contenido
       </a>
 
-      <header className="sticky top-0 z-50 border-b border-border/60 bg-background/85 backdrop-blur-xl">
-        <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-6" aria-label="Principal">
-          <Link href="/" aria-label="Brújula, ir al inicio">
-            <Logo />
-          </Link>
-          <BotonPrincipal href={DIAGNOSTIC_PATH} variante="menu" className="gap-1.5">
-            {/* Mismo texto que los demás botones; en móvil se recorta para caber junto al logo. */}
-            {/* Un solo nodo de texto: el botón es flex con `gap` y separaría cada pedazo. */}
-            <span>
-              Empezar<span className="hidden sm:inline"> mi diagnóstico</span> gratis
-            </span>
-            <ArrowRight
-              className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
-              aria-hidden="true"
-            />
-          </BotonPrincipal>
-        </nav>
-      </header>
+      <Encabezado />
 
       <main id="contenido">
         <Hero />
