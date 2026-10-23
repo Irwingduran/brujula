@@ -13,12 +13,13 @@ pnpm build      # prisma generate + next build
 
 - **El hero y su ilustración dependían de JavaScript para verse.** Se dibujaban con `opacity: 0`
   desde el servidor y Motion los mostraba al hidratar; si JS fallaba o tardaba, la primera pantalla
-  quedaba vacía. Ahora la entrada y la secuencia son animaciones CSS (`.hero-entra`, `.hero-brota`,
-  `.hero-traza`, `.hero-subraya` en `app/globals.css`): corren sin JS y con movimiento reducido no
-  se animan, se ve el estado final.
-- **Textos de menos de 12 px en la ilustración del hero** (10 y 11 px): subieron a 12 px.
-- **Tachado gris claro sobre blanco** ("Un CRM con automatizaciones") no llegaba a 4.5:1: pasó a
-  `gray-500`.
+  quedaba vacía. Ahora la entrada es CSS (`.hero-entra`, `.hero-subraya` en `app/globals.css`):
+  corre sin JS y con movimiento reducido no se anima, se ve el estado final. El instrumento del
+  hero también se pinta completo desde el servidor (primer caso elegido).
+- **Textos de menos de 12 px y de cuerpo bajo 16 px en el hero:** el panel usa 16 px y nada baja
+  de 12 px.
+- **La columna de la brújula cambiaba de ancho** según el texto del rumbo y movía el panel: ahora
+  mide 15rem fijos.
 - **Botón del menú con espacios dobles** al convertirse en flex: el texto va en un solo nodo.
 
 ## DESIGN_NOTES
@@ -42,11 +43,20 @@ pnpm build      # prisma generate + next build
     difuminadas. Tampoco hay resplandores en los anillos: líneas finas en violeta de la marca.
   - El color del canvas sale de `--primary`; si el navegador no acepta `oklch` en canvas, usa un
     violeta de respaldo.
-- **Hero:** título más grande y apretado (hasta 4.1rem), con "qué arreglar primero" subrayado como
-  se marca una prioridad. Entrada escalonada etiqueta → título → texto → botones; después, la
-  secuencia de la convergencia (fuentes, hueco, "+", líneas, cruce, plan). Detrás, la carátula de
-  una brújula (`dial-brujula.tsx`): es lo único con movimiento continuo (una vuelta cada 3 min) y se
-  inclina un poco hacia el puntero.
+- **Hero (segunda versión, rediseño completo):** patrón *Product Demo* de UI/UX Pro Max, con
+  reglas propias en `design-system/brujula/pages/landing.md`. Composición editorial: el título va
+  a todo lo ancho en dos renglones (lo que sí / lo que no), con "qué arreglar primero" subrayado
+  como una prioridad; texto y botones debajo; y abajo el **instrumento**
+  (`components/landing/instrumento-hero.tsx`): eliges qué te pasa, la aguja de la brújula gira
+  hacia un rumbo y aparece el plan de ese caso con primero, después y todavía no. Los tres casos
+  salen del catálogo real (`VERDICTS` en `lib/presencia/veredicto.ts` y el ejemplo de RECIBES) y
+  se etiquetan como ejemplo. Sin rotación automática: el caso lo elige quien lee.
+  - Aguja: resorte con poco amortiguamiento (pasa y regresa, como una brújula real) y un temblor
+    de ±1.2° que es el único movimiento continuo del hero.
+  - Opción elegida con `layoutId` (el fondo se desliza), plan con `AnimatePresence` y entrada
+    escalonada de 40 ms. Todo se puede interrumpir con otro clic.
+  - La primera versión (ilustración de convergencia sobre una carátula) quedó en el historial de
+    git (`ab636bb`).
 - **Motion:** `MotionConfig reducedMotion="user"` en todo el sitio. Los botones principales
   (`boton-principal.tsx`) responden con resorte: 1.03 al pasar, 0.97 al presionar. Motion se usa en
   lo interactivo y continuo; las entradas son CSS para no depender de JS.
@@ -59,7 +69,8 @@ pnpm build      # prisma generate + next build
 
 1. Abre la landing: el título, el texto y los botones entran en orden y "qué arreglar primero" se
    subraya.
-2. Baja un poco: la ilustración arma la secuencia y termina en la tarjeta del plan.
+2. En el panel de abajo toca "No me encuentran en Google": la aguja gira y el plan cambia. Prueba
+   los tres casos.
 3. Detrás se ven estrellas que forman constelaciones y una esfera de anillos girando; al hacer
    scroll el cielo y la esfera se mueven a distinto ritmo.
 4. Toca "Empezar gratis" del menú y "Empezar mi diagnóstico gratis": responden al toque y llevan
