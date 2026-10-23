@@ -31,21 +31,34 @@ export const HERO = {
 } as const
 
 // ── INSTRUMENTO DEL HERO ──
-// Demo del producto: eliges qué te pasa, la aguja gira hacia un rumbo y sale
-// el plan de ese caso. Ningún caso es inventado:
-// - "seguimiento" es el ejemplo de RECIBES (abajo), el mismo de la anatomía.
-// - "invisible" y "pero" resumen los veredictos de lib/presencia/veredicto.ts
-//   (VERDICTS.invisible.no y VERDICTS.pero.no), con sus mismas palabras.
+// Demo del producto: cada caso junta las dos mitades del diagnóstico con el
+// mismo peso (lo que nos cuentas + lo que vemos por fuera), la brújula las
+// cruza y da un rumbo, y sale el plan. Avanza solo, con pausa.
+// Dos casos nacen adentro y uno afuera, como el producto: empieza por dentro.
+// Ningún plan es inventado:
+// - "seguimiento" es el ejemplo de RECIBES (abajo): misma cita, misma
+//   evidencia del sitio y mismo plan.
+// - "cotizar" usa la cita de RECIBES, el veredicto VERDICTS.bien de
+//   lib/presencia/veredicto.ts y las acciones configurar_catalogo_digital,
+//   auditoria_procesos e implementar_ecommerce de
+//   lib/diagnostico/actions-catalog.ts.
+// - "google" resume VERDICTS.invisible (titulo y no).
+// Las citas son ejemplos de cómo responde un dueño, no de un cliente real.
 // `angulo` es hacia dónde apunta la aguja, en grados desde el norte.
 
 export const HERO_INSTRUMENTO = {
-  pregunta: "¿Qué te pasa hoy?",
+  dentroLabel: "Nos cuentas",
+  fueraLabel: "Vemos por fuera",
   rumboLabel: "Rumbo",
   planLabel: "Tu plan",
+  pausar: "Pausar ejemplos",
+  reanudar: "Reanudar ejemplos",
   casos: [
     {
       id: "seguimiento",
-      sintoma: "Me escriben y se me pierden",
+      tema: "Seguimiento",
+      dentro: "Me escriben por WhatsApp y ahí se queda todo.",
+      fuera: "En tu sitio no hay botón de WhatsApp ni formulario.",
       rumbo: "Orden en tu seguimiento",
       angulo: -38,
       primero: "Apunta cada prospecto en un solo lugar y decide quién le da seguimiento.",
@@ -53,25 +66,26 @@ export const HERO_INSTRUMENTO = {
       no: { tachado: "Un CRM con automatizaciones", razon: "hoy sumaría costo sin resolver el seguimiento básico." },
     },
     {
-      id: "invisible",
-      sintoma: "No me encuentran en Google",
+      id: "cotizar",
+      tema: "Precios",
+      dentro: "Cada cotización la armo desde cero.",
+      fuera: "Por fuera te ves bien: lo que falla pasa adentro.",
+      rumbo: "El mismo precio para todos",
+      angulo: 112,
+      primero: "Arma un catálogo con tus servicios y su precio, para que cada cotización salga igual.",
+      despues: "Revisa qué tareas repites a mano al cotizar y cobrar.",
+      no: { tachado: "Una tienda en línea", razon: "primero, que tu precio no cambie según quién pregunte." },
+    },
+    {
+      id: "google",
+      tema: "Google",
+      dentro: "Casi todos mis clientes llegan por recomendación.",
+      fuera: "No te encontramos en Google.",
       rumbo: "Existir donde ya te buscan",
-      angulo: 52,
+      angulo: 48,
       primero: "Completa tu ficha de Google Maps.",
       despues: "Junta tus primeras 10 reseñas. Cuesta cero y se hace en una semana.",
       no: { tachado: "Una página web o anuncios", razon: "lo primero es existir donde ya te buscan." },
-    },
-    {
-      id: "pero",
-      sintoma: "Me encuentran, pero no me escriben",
-      rumbo: "Que te escriban en un clic",
-      angulo: 128,
-      primero: "Que desde tu sitio te puedan escribir en un clic.",
-      despues: "Pon al día tu contenido y responde tus reseñas.",
-      no: {
-        tachado: "Un CRM o una agencia",
-        razon: "arreglar el punto donde se rompe vale más que cualquier herramienta nueva.",
-      },
     },
   ],
   disclaimer: "Ejemplos con la estructura real del resultado. El tuyo sale de tus respuestas.",
