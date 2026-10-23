@@ -30,47 +30,54 @@ export const HERO = {
   secondaryCta: "Ver qué recibes",
 } as const
 
-// ── CONVERGENCIA DEL HERO ──
-// Ilustración del hero: el producto completo como convergencia. Dos fuentes
-// con el mismo peso —lo que nos cuentas tú (la base) y lo que vemos por
-// fuera (el complemento)— se cruzan en la tarjeta del plan. La forma en Y
-// dice lo que la cadena lineal no podía: ninguna de las dos es "el" flujo.
-// Los textos salen del catálogo real (lib/presencia/veredicto.ts y el
-// ejemplo de RECIBES), para que lo que se enseña sea lo que se entrega.
+// ── INSTRUMENTO DEL HERO ──
+// Demo del producto: eliges qué te pasa, la aguja gira hacia un rumbo y sale
+// el plan de ese caso. Ningún caso es inventado:
+// - "seguimiento" es el ejemplo de RECIBES (abajo), el mismo de la anatomía.
+// - "invisible" y "pero" resumen los veredictos de lib/presencia/veredicto.ts
+//   (VERDICTS.invisible.no y VERDICTS.pero.no), con sus mismas palabras.
+// `angulo` es hacia dónde apunta la aguja, en grados desde el norte.
 
-export const HERO_SECUENCIA = {
-  dentro: {
-    label: "Nos cuentas cómo vendes",
-    citas: ["Me escriben por WhatsApp y ahí se queda todo.", "Cada cotización la armo desde cero."],
-    nota: "En tus palabras y según tu giro.",
-  },
-  fuera: {
-    label: "Te buscamos por fuera",
-    busqueda: { texto: "tornillería", resaltado: "cerca de mí" },
-    hueco: "¿y tú?",
-    veredicto: "Fue muy difícil encontrarte.",
-  },
-  cruce: "Cruzamos las dos cosas",
-  plan: {
-    label: "Y te decimos qué hacer",
-    pasos: [
-      {
-        horizonte: "Primero",
-        texto: "Apunta cada prospecto en un solo lugar y decide quién le da seguimiento.",
-      },
-      {
-        horizonte: "Después",
-        texto: "Pon un botón de WhatsApp en tu sitio que llegue a esa misma lista.",
-      },
-    ],
-    no: {
-      horizonte: "Todavía no",
-      tachado: "Un CRM con automatizaciones",
-      resto: "hoy sumaría costo sin resolver el seguimiento básico.",
+export const HERO_INSTRUMENTO = {
+  pregunta: "¿Qué te pasa hoy?",
+  rumboLabel: "Rumbo",
+  planLabel: "Tu plan",
+  casos: [
+    {
+      id: "seguimiento",
+      sintoma: "Me escriben y se me pierden",
+      rumbo: "Orden en tu seguimiento",
+      angulo: -38,
+      primero: "Apunta cada prospecto en un solo lugar y decide quién le da seguimiento.",
+      despues: "Pon un botón de WhatsApp en tu sitio que llegue a esa misma lista.",
+      no: { tachado: "Un CRM con automatizaciones", razon: "hoy sumaría costo sin resolver el seguimiento básico." },
     },
-  },
-  disclaimer: "Ejemplo con la estructura real del resultado.",
+    {
+      id: "invisible",
+      sintoma: "No me encuentran en Google",
+      rumbo: "Existir donde ya te buscan",
+      angulo: 52,
+      primero: "Completa tu ficha de Google Maps.",
+      despues: "Junta tus primeras 10 reseñas. Cuesta cero y se hace en una semana.",
+      no: { tachado: "Una página web o anuncios", razon: "lo primero es existir donde ya te buscan." },
+    },
+    {
+      id: "pero",
+      sintoma: "Me encuentran, pero no me escriben",
+      rumbo: "Que te escriban en un clic",
+      angulo: 128,
+      primero: "Que desde tu sitio te puedan escribir en un clic.",
+      despues: "Pon al día tu contenido y responde tus reseñas.",
+      no: {
+        tachado: "Un CRM o una agencia",
+        razon: "arreglar el punto donde se rompe vale más que cualquier herramienta nueva.",
+      },
+    },
+  ],
+  disclaimer: "Ejemplos con la estructura real del resultado. El tuyo sale de tus respuestas.",
 } as const
+
+export type CasoHero = (typeof HERO_INSTRUMENTO)["casos"][number]
 
 // ── QUÉ REVISAMOS ──
 // Las dos mitades del diagnóstico, en el orden real del producto: primero lo

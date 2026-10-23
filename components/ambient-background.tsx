@@ -46,7 +46,7 @@ interface Esfera {
 }
 
 const COMPLETA: Esfera[] = [
-  // Abajo a la derecha, lejos del dial del hero: dos círculos juntos se amontonan.
+  // Abajo a la derecha, fuera del panel del hero: dos círculos juntos se amontonan.
   { x: "84%", y: "88%", size: 260, depth: 0.85, spin: 48, mobile: true },
   { x: "-4%", y: "14%", size: 180, depth: 0.6, spin: 40 },
   { x: "30%", y: "86%", size: 120, depth: 0.4, spin: 34, mobile: true },
