@@ -5,32 +5,46 @@ import { ESCENAS_PASOS } from "./escenas"
 import { Reveal } from "./reveal"
 
 /**
- * Los tres pasos del wizard, cada uno con la viñeta que lo enseña (el
- * formulario, la pregunta con sus opciones, el resultado saliendo del
- * sobre), y la decisión que queda después.
+ * Los tres pasos del wizard como una sola línea de tiempo, cada uno con la
+ * viñeta que lo enseña (el formulario, la pregunta con sus opciones, el
+ * resultado saliendo del sobre), y la decisión que queda después.
+ *
+ * Desde `md` los pasos van en fila unidos por la misma línea punteada del
+ * hero: cada paso dibuja su tramo desde su chip de tiempo hasta el borde de
+ * su columna (el renglón del chip se sale del `pr-8` con `-mr-8`) y, como las
+ * columnas no tienen separación, los tramos se tocan. En móvil la línea
+ * corre vertical por la izquierda.
  */
 export function ComoFunciona() {
   return (
     <section id={COMO_FUNCIONA.id} className="scroll-mt-20 border-t border-gray-100 px-5 py-20 sm:px-6 lg:py-28">
       <div className="mx-auto max-w-6xl">
         <Reveal className="mx-auto max-w-2xl text-center">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-600">{COMO_FUNCIONA.eyebrow}</p>
-          <h2 className="mt-4 text-3xl font-bold tracking-[-0.035em] text-gray-950 sm:text-5xl">{COMO_FUNCIONA.title}</h2>
+          <h2 className="text-3xl font-bold tracking-[-0.035em] text-gray-950 sm:text-5xl">{COMO_FUNCIONA.title}</h2>
         </Reveal>
 
-        <ol className="mt-14 grid gap-6 md:grid-cols-3">
+        <ol className="mx-auto mt-14 grid max-w-5xl md:grid-cols-3">
           {COMO_FUNCIONA.pasos.map((paso, index) => {
             const Escena = ESCENAS_PASOS[paso.id]
+            const ultimo = index === COMO_FUNCIONA.pasos.length - 1
             return (
-              <li key={paso.id}>
-                <Reveal delay={index * 0.08} className="flex h-full flex-col items-center text-center">
-                  <div className="w-full rounded-2xl border border-gray-100 bg-gray-50 px-6 pb-2 pt-4">
+              <li
+                key={paso.id}
+                className={`border-l-2 border-dashed border-violet-200 pl-6 md:border-l-0 md:pl-0 md:pr-8 ${ultimo ? "pb-0" : "pb-12 md:pb-0"}`}
+              >
+                <Reveal delay={index * 0.12}>
+                  <div className="max-w-[220px]">
                     <Escena />
                   </div>
-                  <span className="mt-4 rounded-full bg-gray-100 px-2.5 py-0.5 text-[11px] font-semibold text-gray-600">
-                    {paso.tiempo}
-                  </span>
-                  <h3 className="mt-3 text-lg font-semibold text-gray-950">{paso.titulo}</h3>
+                  <div className="mt-5 flex items-center gap-3 md:-mr-8">
+                    <span className="shrink-0 rounded-full bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700 ring-1 ring-violet-200">
+                      {paso.tiempo}
+                    </span>
+                    {!ultimo && (
+                      <span aria-hidden="true" className="hidden flex-1 border-t-2 border-dashed border-violet-200 md:block" />
+                    )}
+                  </div>
+                  <h3 className="mt-4 text-lg font-semibold text-gray-950">{paso.titulo}</h3>
                   <p className="mt-2 max-w-xs text-sm leading-relaxed text-gray-500">{paso.texto}</p>
                 </Reveal>
               </li>
@@ -43,7 +57,7 @@ export function ComoFunciona() {
           <ul className="flex flex-wrap justify-center gap-x-6 gap-y-2">
             {COMO_FUNCIONA.gratis.map((item) => (
               <li key={item} className="flex items-center gap-2 text-sm text-gray-500">
-                <Check className="h-4 w-4 text-emerald-600" weight="bold" aria-hidden="true" />
+                <Check className="h-4 w-4 text-violet-600" weight="bold" aria-hidden="true" />
                 {item}
               </li>
             ))}

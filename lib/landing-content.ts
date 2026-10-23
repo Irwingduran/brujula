@@ -15,17 +15,19 @@
 // ── HERO ──
 
 export const HERO = {
-  badge: "Diagnóstico gratuito · PyMEs en México",
+  // Lo de "gratis y sin tarjeta" vive aquí y no en viñetas bajo los botones:
+  // el hero se queda en cuatro piezas (etiqueta, título, subtítulo, botones).
+  badge: "Gratis y sin tarjeta · Para pymes en México",
   headline: {
     prefix: "Te decimos",
     highlight: "qué arreglar primero",
     suffix: "y qué no comprar todavía.",
   },
+  // Máximo ~20 palabras: el detalle de qué preguntamos lo cuenta la ilustración.
   subtitle:
-    "Brújula empieza por tu negocio: cómo te llegan clientes, quién les da seguimiento, cómo cobras. Luego te busca por fuera, como te buscaría un cliente nuevo. Cruza las dos cosas y te dice por dónde empezar.",
+    "Nos cuentas cómo vendes, te buscamos como un cliente nuevo y cruzamos las dos cosas para decirte por dónde empezar.",
   primaryCta: "Empezar mi diagnóstico gratis",
   secondaryCta: "Ver qué recibes",
-  trustPills: ["Gratis, sin tarjeta", "Resultado en minutos", "Sin palabras de consultor"],
 } as const
 
 // ── CONVERGENCIA DEL HERO ──
@@ -78,7 +80,6 @@ export const HERO_SECUENCIA = {
 
 export const REVISAMOS = {
   id: "que-revisamos",
-  eyebrow: "Qué revisamos",
   title: "El diagnóstico empieza por dentro.",
   description:
     "Cómo vendes, quién da seguimiento, cómo cobras: eso nos lo cuentas tú. Lo de fuera lo revisamos nosotros, como lo haría un cliente nuevo, y cruzamos las dos cosas.",
@@ -142,7 +143,6 @@ export type EscenaId = (typeof REVISAMOS)["fuera"]["escenas"][number]["id"]
 
 export const RECIBES = {
   id: "lo-que-recibes",
-  eyebrow: "Lo que recibes",
   title: "Un diagnóstico que se lee en cinco minutos y se entiende a la primera.",
   description: "Sin gráficas de consultor. Lo que vimos, por qué te pasa y qué hacer primero.",
   vimos: {
@@ -207,7 +207,6 @@ export type PlanEstado = (typeof RECIBES)["plan"]["pasos"][number]["estado"]
 // lib/presencia/veredicto.ts), resumidos.
 
 export const TODAVIA_NO = {
-  eyebrow: "Lo que no te vamos a decir",
   title: "También te decimos qué no comprar.",
   description:
     "Brújula apunta a lo que te frena, no a lo que vendemos. Si se arregla con lo que ya tienes, eso es lo que te decimos.",
@@ -234,8 +233,7 @@ export const TODAVIA_NO = {
 
 export const COMO_FUNCIONA = {
   id: "como-funciona",
-  eyebrow: "Cómo funciona",
-  title: "Un par de minutos: sin preparar nada.",
+  title: "Unos seis minutos, sin preparar nada.",
   pasos: [
     {
       id: "datos",
@@ -266,7 +264,6 @@ export type PasoId = (typeof COMO_FUNCIONA)["pasos"][number]["id"]
 
 // ── FAQ ──
 
-export const FAQ_BADGE = "Preguntas frecuentes"
 export const FAQ_TITLE = "Antes de empezar"
 export const FAQ_SUBTITLE = "Lo importante, sin letra chiquita."
 
@@ -315,16 +312,31 @@ export const FAQ: {
       "El diagnóstico no depende de lo que vendemos. Primero te decimos qué te frena y qué hacer. Si algo de eso lo hacemos nosotros, te lo mostramos aparte y tú decides.",
   },
   {
-    question: "¿Quién está detrás de Brújula?",
-    answer:
-      "Soy Irwing. Brújula tiene como objetivo que la digitalización de pymes en México sea un standard, no un lujo: negocios que no dependan de la memoria del dueño ni de herramientas compradas al azar. El diagnóstico es la primera pieza de eso.",
-  },
-  {
     question: "¿Qué pasa con mis datos?",
     answer:
       "Los usamos para armar tu diagnóstico y, sólo si nos lo pides, para ayudarte después. No los vendemos. El aviso de privacidad tiene el detalle.",
   },
 ]
+
+// ── QUIÉN ESTÁ DETRÁS ──
+// Antes vivía como la pregunta 9 del FAQ; aquí se ve con nombre y cara.
+// `foto` apunta a un archivo de public/; mientras sea null se muestra la
+// inicial en su lugar. No se le pone cargo ni trayectoria que no esté dicha.
+
+export const DETRAS: {
+  titulo: string
+  texto: string
+  nombre: string
+  foto: string | null
+  contacto: { texto: string; correo: string }
+} = {
+  titulo: "Detrás de Brújula hay una persona.",
+  texto:
+    "Soy Irwing. Quiero que digitalizar una pyme en México sea lo normal, no un lujo: negocios que no dependan de la memoria del dueño ni de herramientas compradas al azar. El diagnóstico es la primera pieza.",
+  nombre: "Irwing",
+  foto: null,
+  contacto: { texto: "Escríbeme directo", correo: "hola@somosbrujula.com.mx" },
+}
 
 // ── CTA FINAL ──
 

@@ -1,56 +1,44 @@
 import Link from "next/link"
 import { Logo } from "@/components/shared/logo"
-import { Envelope, MapPin } from "@phosphor-icons/react/dist/ssr"
 
+const ENLACES = [
+  { href: "/diagnostico", texto: "Diagnóstico" },
+  { href: "/privacidad", texto: "Aviso de privacidad" },
+  { href: "mailto:hola@somosbrujula.com.mx", texto: "hola@somosbrujula.com.mx" },
+] as const
+
+/**
+ * Pie compartido por la landing, el resultado, el aviso de privacidad y la
+ * página 404. Sólo lo que alguien busca al llegar aquí: qué es Brújula en
+ * una línea, los enlaces y el correo. Usa la misma escala de grises que la
+ * landing, no los tokens de shadcn.
+ */
 export function Footer() {
   return (
-    <footer className="border-t border-border bg-card px-4 py-12">
-      <div className="mx-auto max-w-6xl">
-        <div className="flex flex-col gap-8 md:flex-row md:items-start md:justify-between">
-          {/* Brand */}
-          <div className="flex flex-col gap-4">
-            <Logo />
-            <p className="max-w-xs text-sm text-muted-foreground">
-              Diagnóstico tecnológico para entender qué mejorar, por qué importa y cuál es el siguiente paso correcto.
-            </p>
-          </div>
-          
-          {/* Links */}
-          <div className="flex flex-col gap-3">
-            <h4 className="text-sm font-semibold text-foreground">Enlaces</h4>
-            <div className="flex flex-col gap-2 text-sm text-muted-foreground">
-              <Link href="/diagnostico" className="transition-colors hover:text-foreground">
-                Diagnóstico
-              </Link>
-              <Link href="/privacidad" className="transition-colors hover:text-foreground">Aviso de privacidad</Link>
-            </div>
-          </div>
-          
-          {/* Contact */}
-          <div className="flex flex-col gap-3">
-            <h4 className="text-sm font-semibold text-foreground">Hablar directo con un experto</h4>
-            <div className="flex flex-col gap-2 text-sm text-muted-foreground">
-              <a href="mailto:hola@somosbrujula.com.mx" className="flex items-center gap-2 transition-colors hover:text-foreground">
-                <Envelope className="h-4 w-4" />
-                <span>hola@somosbrujula.com.mx</span>
-              </a>
-              <div className="flex items-center gap-2">
-                <MapPin className="h-4 w-4" />
-                <span>México</span>
-              </div>
-            </div>
-          </div>
-        </div>
-        
-        {/* Bottom */}
-        <div className="mt-10 flex flex-col items-center justify-between gap-4 border-t border-border pt-6 sm:flex-row">
-          <p className="text-xs text-muted-foreground">
-            © {new Date().getFullYear()} Brújula. Todos los derechos reservados.
-          </p>
-          <p className="text-xs text-muted-foreground">
-            Hecho con 💜 para negocios que quieren crecer
+    <footer className="border-t border-gray-100 bg-white px-5 py-12 sm:px-6">
+      <div className="mx-auto flex max-w-6xl flex-col gap-8 md:flex-row md:items-end md:justify-between">
+        <div className="max-w-sm">
+          <Logo />
+          <p className="mt-4 text-sm leading-relaxed text-gray-500">
+            Diagnóstico digital gratuito para pymes en México: qué arreglar primero y qué no comprar todavía.
           </p>
         </div>
+
+        <nav aria-label="Pie de página" className="flex flex-col gap-3 text-sm md:items-end">
+          <ul className="flex flex-col gap-3 sm:flex-row sm:gap-6">
+            {ENLACES.map((enlace) => (
+              <li key={enlace.href}>
+                <Link
+                  href={enlace.href}
+                  className="text-gray-600 transition-colors hover:text-gray-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+                >
+                  {enlace.texto}
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-gray-500">© {new Date().getFullYear()} Brújula</p>
+        </nav>
       </div>
     </footer>
   )

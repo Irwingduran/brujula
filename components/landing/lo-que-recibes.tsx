@@ -35,16 +35,17 @@ const PARTES = [
 
 /**
  * Anatomía del resultado: a la izquierda, qué es cada parte; a la derecha, el
- * documento tal como lo lee el dueño. Misma jerarquía y colores que
+ * documento tal como lo lee el dueño. Misma jerarquía y bloques que
  * `V2DiagnosisSummary`, para que lo que se enseña aquí sea lo que se entrega.
+ * Una diferencia a propósito: allá "Por qué te pasa" va en ámbar; aquí va en
+ * violeta claro, porque la landing usa sólo dos acentos (violeta y rojo).
  */
 export function LoQueRecibes() {
   return (
     <section id={RECIBES.id} className="scroll-mt-20 px-5 py-20 sm:px-6 lg:py-28">
       <div className="mx-auto grid max-w-6xl gap-12 lg:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] lg:gap-16">
         <Reveal>
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-violet-600">{RECIBES.eyebrow}</p>
-          <h2 className="mt-4 text-3xl font-bold tracking-[-0.035em] text-gray-950 sm:text-4xl lg:text-[2.6rem] lg:leading-[1.1]">{RECIBES.title}</h2>
+          <h2 className="text-3xl font-bold tracking-[-0.035em] text-gray-950 sm:text-4xl lg:text-[2.6rem] lg:leading-[1.1]">{RECIBES.title}</h2>
           <p className="mt-4 text-lg leading-relaxed text-gray-500">{RECIBES.description}</p>
 
           <ol className="mt-10 space-y-6">
@@ -64,7 +65,6 @@ export function LoQueRecibes() {
 
         <Reveal delay={0.1}>
           <figure className="relative">
-            <div className="absolute -inset-8 z-0 rounded-full bg-violet-300/15 blur-3xl" aria-hidden="true" />
             <div className="relative z-10 space-y-4">
               {/* 1 · Lo que vimos */}
               <div className="rounded-2xl border border-gray-200 border-l-4 border-l-rose-500 bg-white p-5 shadow-sm sm:p-6">
@@ -90,8 +90,8 @@ export function LoQueRecibes() {
               </div>
 
               {/* 2 · Por qué te pasa */}
-              <div className="rounded-2xl border border-gray-200 border-l-4 border-l-amber-500 bg-white p-5 shadow-sm sm:p-6">
-                <Etiqueta Icon={Compass} className="text-amber-700">
+              <div className="rounded-2xl border border-gray-200 border-l-4 border-l-violet-300 bg-white p-5 shadow-sm sm:p-6">
+                <Etiqueta Icon={Compass} className="text-violet-600">
                   {RECIBES.porque.label}
                 </Etiqueta>
                 <p className="mt-3 text-base font-bold tracking-tight text-gray-950">{RECIBES.porque.titulo}</p>

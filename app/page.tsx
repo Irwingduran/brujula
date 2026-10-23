@@ -6,6 +6,7 @@ import { Hero } from "@/components/landing/hero"
 import { QueRevisamos } from "@/components/landing/que-revisamos"
 import { LoQueRecibes } from "@/components/landing/lo-que-recibes"
 import { TodaviaNo } from "@/components/landing/todavia-no"
+import { QuienEstaDetras } from "@/components/landing/quien-esta-detras"
 import { ComoFunciona } from "@/components/landing/como-funciona"
 import { FAQSection } from "@/components/landing/faq"
 import { FinalCta } from "@/components/landing/final-cta"
@@ -22,7 +23,7 @@ export const metadata: Metadata = {
  * acordeón del FAQ se hidratan en el cliente. El orden cuenta la misma
  * historia que el producto: el diagnóstico empieza por tu negocio, lo de
  * fuera lo complementa, se cruzan en lo que recibes, qué no te vamos a
- * vender y cómo empezar.
+ * vender, quién está detrás y cómo empezar.
  */
 export default function LandingPage() {
   return (
@@ -43,7 +44,8 @@ export default function LandingPage() {
             href={DIAGNOSTIC_PATH}
             className="group inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md hover:shadow-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-sm"
           >
-            Iniciar diagnóstico
+            {/* Mismo texto que los demás botones; en móvil se recorta para caber junto al logo. */}
+            Empezar<span className="hidden sm:inline"> mi diagnóstico</span> gratis
             <ArrowRight
               className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
               aria-hidden="true"
@@ -57,6 +59,7 @@ export default function LandingPage() {
         <QueRevisamos />
         <LoQueRecibes />
         <TodaviaNo />
+        <QuienEstaDetras />
         <ComoFunciona />
         <FAQSection />
         <FinalCta />

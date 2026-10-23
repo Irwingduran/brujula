@@ -5,8 +5,9 @@ import type { EscenaId, PasoId, TemaId } from "@/lib/landing-content"
  * Escenas de la landing: una por tema interno de "Qué revisamos" (lo que nos
  * cuenta el dueño), una por eje del veredicto exterior y una por paso de
  * "Cómo funciona", dibujadas con la misma paleta que las tarjetas del
- * resultado (violeta para lo que hace Brújula, rojo para lo que falla,
- * verde para lo que está bien).
+ * resultado: violeta para lo que hace Brújula y lo que está bien, rojo
+ * para lo que falla. Sin un tercer acento, para que la landing entera use
+ * los mismos dos colores.
  *
  * Son SVG puros: se renderizan en el servidor y no tienen movimiento. Cada
  * escena acompaña un texto que ya dice lo mismo, así que van `aria-hidden`.
@@ -21,8 +22,6 @@ const PALETA = {
   violetaSuave: "#EDE9FE",
   rojo: "#F43F5E",
   rojoSuave: "#FFE4E6",
-  verde: "#10B981",
-  ambar: "#F59E0B",
 } as const
 
 const FONT = "ui-sans-serif, system-ui, sans-serif"
@@ -52,7 +51,7 @@ function EscenaLlegan() {
             <rect x="96" y={y + 17} width="58" height="3" rx="1.5" fill={PALETA.trazoSuave} />
             {i < 2 && (
               <>
-                <circle cx="162" cy={y + 15} r="6" fill={PALETA.verde} />
+                <circle cx="162" cy={y + 15} r="6" fill={PALETA.violeta} />
                 <text x="162" y={y + 17.5} fontSize="7" fontWeight="700" fontFamily={FONT} fill="#fff" textAnchor="middle">
                   {i === 0 ? "2" : "1"}
                 </text>
@@ -236,7 +235,7 @@ function EscenaEncuentran() {
                 key={i}
                 transform={`translate(${150 + i * 4.2} ${y + 9}) scale(0.32)`}
                 d="M6 0l1.8 3.9 4.2 .5-3.1 2.9.8 4.2L6 9.4 2.3 11.5l.8-4.2L0 4.4l4.2-.5z"
-                fill={PALETA.ambar}
+                fill={PALETA.violeta}
               />
             ))}
           </g>
@@ -342,7 +341,7 @@ function EscenaVivo() {
             key={i}
             transform={`translate(${92 + i * 6} ${46}) scale(0.45)`}
             d="M6 0l1.8 3.9 4.2 .5-3.1 2.9.8 4.2L6 9.4 2.3 11.5l.8-4.2L0 4.4l4.2-.5z"
-            fill={i < 4 ? PALETA.ambar : PALETA.trazoSuave}
+            fill={i < 4 ? PALETA.violeta : PALETA.trazoSuave}
           />
         ))}
         <rect x="76" y="58" width="76" height="3" rx="1.5" fill={PALETA.trazoSuave} />
@@ -491,8 +490,8 @@ function PasoResultado() {
       <path d="M64 86 L120 118 L176 86" fill="none" stroke={PALETA.violeta} strokeWidth="2" strokeLinejoin="round" />
 
       {/* llegó */}
-      <circle cx="196" cy="28" r="14" fill="#D1FAE5" />
-      <path d="M190 28 l4 4 l8 -9" fill="none" stroke={PALETA.verde} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="196" cy="28" r="14" fill={PALETA.violetaSuave} />
+      <path d="M190 28 l4 4 l8 -9" fill="none" stroke={PALETA.violeta} strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" />
     </svg>
   )
 }

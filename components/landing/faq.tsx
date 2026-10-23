@@ -2,7 +2,7 @@
 
 import { useId, useState } from "react"
 import { CaretDown } from "@phosphor-icons/react"
-import { FAQ, FAQ_BADGE, FAQ_SUBTITLE, FAQ_TITLE } from "@/lib/landing-content"
+import { FAQ, FAQ_SUBTITLE, FAQ_TITLE } from "@/lib/landing-content"
 import { Reveal } from "./reveal"
 
 function AccordionItem({
@@ -53,7 +53,6 @@ export function FAQSection() {
     <section className="border-t border-gray-100 bg-gray-50 px-5 py-20 sm:px-6">
       <div className="mx-auto max-w-2xl">
         <Reveal className="mb-10 text-center">
-          <p className="mb-2 text-xs font-semibold uppercase tracking-widest text-violet-600">{FAQ_BADGE}</p>
           <h2 className="text-3xl font-bold tracking-tight text-gray-950">{FAQ_TITLE}</h2>
           <p className="mt-2 text-gray-500">{FAQ_SUBTITLE}</p>
         </Reveal>

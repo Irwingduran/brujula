@@ -1,5 +1,5 @@
 import Link from "next/link"
-import { ArrowRight, Check } from "@phosphor-icons/react/dist/ssr"
+import { ArrowRight } from "@phosphor-icons/react/dist/ssr"
 import { DIAGNOSTIC_PATH, HERO, RECIBES } from "@/lib/landing-content"
 import { HeroSecuencia } from "./hero-secuencia"
 import { Reveal } from "./reveal"
@@ -18,8 +18,8 @@ import { Reveal } from "./reveal"
  */
 export function Hero() {
   return (
-    <section className="px-5 pb-20 pt-12 sm:px-6 lg:flex lg:min-h-[calc(100svh-4rem)] lg:items-center lg:pb-16 lg:pt-16">
-      <div className="mx-auto grid w-full max-w-6xl items-center gap-12 lg:grid-cols-2 lg:gap-16">
+    <section className="px-5 pb-20 pt-8 sm:px-6 sm:pt-12 lg:flex lg:min-h-[calc(100svh-4rem)] lg:items-center lg:pb-16 lg:pt-16">
+      <div className="mx-auto grid w-full max-w-6xl items-center gap-10 lg:grid-cols-2 lg:gap-16">
         <Reveal>
           <p className="inline-flex items-center rounded-full border border-violet-200 bg-violet-50 px-3 py-1 text-xs font-semibold text-violet-700">
             {HERO.badge}
@@ -52,18 +52,9 @@ export function Hero() {
               {HERO.secondaryCta}
             </Link>
           </div>
-
-          <ul className="mt-8 flex flex-wrap gap-x-6 gap-y-3">
-            {HERO.trustPills.map((pill) => (
-              <li key={pill} className="flex items-center gap-2 text-sm text-gray-500">
-                <Check className="h-4 w-4 text-emerald-600" weight="bold" aria-hidden="true" />
-                {pill}
-              </li>
-            ))}
-          </ul>
         </Reveal>
 
-        {/* La secuencia anima sus tarjetas por su cuenta, con retardos escalonados. */}
+        {/* La secuencia cuenta la convergencia por su cuenta: fuentes, cruce, plan. */}
         <HeroSecuencia />
       </div>
     </section>
