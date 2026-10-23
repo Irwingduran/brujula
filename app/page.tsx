@@ -3,6 +3,7 @@ import Link from "next/link"
 import { ArrowRight } from "@phosphor-icons/react/dist/ssr"
 import { Logo } from "@/components/shared/logo"
 import { Hero } from "@/components/landing/hero"
+import { BotonPrincipal } from "@/components/landing/boton-principal"
 import { QueRevisamos } from "@/components/landing/que-revisamos"
 import { LoQueRecibes } from "@/components/landing/lo-que-recibes"
 import { TodaviaNo } from "@/components/landing/todavia-no"
@@ -40,17 +41,17 @@ export default function LandingPage() {
           <Link href="/" aria-label="Brújula, ir al inicio">
             <Logo />
           </Link>
-          <Link
-            href={DIAGNOSTIC_PATH}
-            className="group inline-flex items-center gap-1.5 rounded-lg bg-primary px-4 py-2.5 text-xs font-semibold text-primary-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md hover:shadow-primary/20 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary sm:text-sm"
-          >
+          <BotonPrincipal href={DIAGNOSTIC_PATH} variante="menu" className="gap-1.5">
             {/* Mismo texto que los demás botones; en móvil se recorta para caber junto al logo. */}
-            Empezar<span className="hidden sm:inline"> mi diagnóstico</span> gratis
+            {/* Un solo nodo de texto: el botón es flex con `gap` y separaría cada pedazo. */}
+            <span>
+              Empezar<span className="hidden sm:inline"> mi diagnóstico</span> gratis
+            </span>
             <ArrowRight
               className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5"
               aria-hidden="true"
             />
-          </Link>
+          </BotonPrincipal>
         </nav>
       </header>
 

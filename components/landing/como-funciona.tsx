@@ -1,7 +1,7 @@
-import Link from "next/link"
 import { ArrowRight, Check } from "@phosphor-icons/react/dist/ssr"
 import { COMO_FUNCIONA, DIAGNOSTIC_PATH } from "@/lib/landing-content"
 import { ESCENAS_PASOS } from "./escenas"
+import { BotonPrincipal } from "./boton-principal"
 import { Reveal } from "./reveal"
 
 /**
@@ -62,13 +62,10 @@ export function ComoFunciona() {
               </li>
             ))}
           </ul>
-          <Link
-            href={DIAGNOSTIC_PATH}
-            className="group inline-flex items-center gap-2 rounded-xl bg-violet-700 px-7 py-4 text-sm font-semibold text-white shadow-lg shadow-violet-900/15 transition-transform hover:-translate-y-0.5 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
-          >
+          <BotonPrincipal href={DIAGNOSTIC_PATH}>
             {COMO_FUNCIONA.cta}
             <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
-          </Link>
+          </BotonPrincipal>
         </Reveal>
       </div>
     </section>
