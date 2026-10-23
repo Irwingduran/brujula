@@ -30,7 +30,9 @@ pnpm build      # prisma generate + next build
   brújula a través: ahora es blanco opaco.
 
 - **El contenido se transparentaba detrás del menú** al hacer scroll (fondo al 85 % con blur): la
-  barra flotante nueva es blanca al 97 %.
+  barra nueva es blanca sólida.
+- **El logo del menú no alineaba con el contenido:** el menú ponía el relleno lateral dentro del
+  ancho máximo y las secciones por fuera (24 px de diferencia); ahora usan el mismo.
 
 ## DESIGN_NOTES
 
@@ -79,10 +81,12 @@ pnpm build      # prisma generate + next build
   - Versiones anteriores en git: convergencia sobre carátula (`ab636bb`) y demo con síntomas que
     se elegían a mano (`6785aa9`).
 - **Menú** (`components/landing/encabezado.tsx`): arriba no hay barra, el logo y el botón quedan
-  sobre el hero. Al bajar 24 px aparece una barra flotante redondeada, separada de los bordes, con
-  sombra suave y una línea violeta en la base que avanza con la página (el rumbo recorrido). La
-  barra es una placa detrás del contenido que sólo cambia opacidad y escala; el menú mide 4rem
-  como antes, va en el flujo y no tapa la primera sección. Logo más grande (32 px de alto).
+  sobre el hero. Al bajar 24 px aparece una barra blanca sólida de borde a borde, sin huecos por
+  donde se asome el contenido, con una línea violeta a todo lo ancho en la base que avanza con la
+  página (el rumbo recorrido). Una primera versión flotante y redondeada se descartó: dejaba ver
+  el texto pasar por el hueco y desalineaba el logo. El logo y el botón alinean exacto con el
+  título y el panel del hero (mismo relleno por fuera de `max-w-6xl`). La barra sólo cambia de
+  opacidad; el menú mide 4rem y no tapa la primera sección. Logo de 32 px de alto.
 - **Motion:** `MotionConfig reducedMotion="user"` en todo el sitio. Los botones principales
   (`boton-principal.tsx`) responden con resorte: 1.03 al pasar, 0.97 al presionar. Motion se usa en
   lo interactivo y continuo; las entradas son CSS para no depender de JS.
