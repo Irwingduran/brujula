@@ -11,7 +11,7 @@ una ilustración fija.
 - Debajo, un solo panel (no tarjetas sueltas). Cada caso junta las **dos mitades del diagnóstico
   con el mismo peso**: lo que nos cuentas (adentro, una cita) + lo que vemos por fuera (un
   hallazgo) → la brújula cruza las dos y da el rumbo → el plan (primero, después, todavía no).
-  De los tres casos, dos nacen adentro (seguimiento, cotizaciones) y uno afuera (Google): la
+  De los tres casos, dos nacen adentro (seguimiento, clientes que no regresan) y uno afuera (Google): la
   landing dice que el diagnóstico empieza por dentro y el hero no debe contradecirlo.
 - Los casos salen del catálogo real (`lib/presencia/veredicto.ts`,
   `lib/diagnostico/actions-catalog.ts` y el ejemplo de RECIBES) y se etiquetan como ejemplo.

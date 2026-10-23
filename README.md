@@ -57,7 +57,7 @@ pnpm build      # prisma generate + next build
   - Cada caso junta **las dos mitades del diagnóstico con el mismo peso**: lo que nos cuentas
     (adentro, una cita) + lo que vemos por fuera (un hallazgo) → la brújula las cruza y da el
     rumbo → el plan (primero, después, todavía no). La versión anterior se apoyaba casi sólo en
-    lo de afuera; ahora dos de los tres casos nacen adentro (seguimiento y precios) y uno afuera
+    lo de afuera; ahora dos de los tres casos nacen adentro (seguimiento y clientes que no regresan) y uno afuera
     (Google), igual que el producto, que empieza por dentro.
   - Los casos salen del catálogo real: el ejemplo de RECIBES, `VERDICTS` de
     `lib/presencia/veredicto.ts` y acciones de `lib/diagnostico/actions-catalog.ts`. Las citas

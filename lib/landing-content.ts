@@ -38,10 +38,11 @@ export const HERO = {
 // Ningún plan es inventado:
 // - "seguimiento" es el ejemplo de RECIBES (abajo): misma cita, misma
 //   evidencia del sitio y mismo plan.
-// - "cotizar" usa la cita de RECIBES, el veredicto VERDICTS.bien de
-//   lib/presencia/veredicto.ts y las acciones configurar_catalogo_digital,
-//   auditoria_procesos e implementar_ecommerce de
-//   lib/diagnostico/actions-catalog.ts.
+// - "clientes" usa el veredicto VERDICTS.bien de lib/presencia/veredicto.ts
+//   ("se te ve bien, la pregunta es qué pasa después"; su "no": recompra,
+//   que primero se mide y luego se compra) y las acciones
+//   implementar_crm_basico (registrar clientes), solicitar_resenas_activamente
+//   e implementar_programa_lealtad de lib/diagnostico/actions-catalog.ts.
 // - "google" resume VERDICTS.invisible (titulo y no).
 // Las citas son ejemplos de cómo responde un dueño, no de un cliente real.
 // `angulo` es hacia dónde apunta la aguja, en grados desde el norte.
@@ -66,15 +67,15 @@ export const HERO_INSTRUMENTO = {
       no: { tachado: "Un CRM con automatizaciones", razon: "hoy sumaría costo sin resolver el seguimiento básico." },
     },
     {
-      id: "cotizar",
-      tema: "Precios",
-      dentro: "Cada cotización la armo desde cero.",
-      fuera: "Por fuera te ves bien: lo que falla pasa adentro.",
-      rumbo: "El mismo precio para todos",
-      angulo: 112,
-      primero: "Arma un catálogo con tus servicios y su precio, para que cada cotización salga igual.",
-      despues: "Revisa qué tareas repites a mano al cotizar y cobrar.",
-      no: { tachado: "Una tienda en línea", razon: "primero, que tu precio no cambie según quién pregunte." },
+      id: "clientes",
+      tema: "Clientes",
+      dentro: "Me compran una vez y no vuelvo a saber de ellos.",
+      fuera: "Por fuera te ves bien: lo que falla pasa después de vender.",
+      rumbo: "Que tus clientes regresen",
+      angulo: 118,
+      primero: "Guarda el nombre y el contacto de cada cliente que te compra.",
+      despues: "Al terminar cada venta, pide una reseña y pregunta cómo le fue.",
+      no: { tachado: "Un programa de lealtad", razon: "primero mide cuántos clientes regresan solos." },
     },
     {
       id: "google",
