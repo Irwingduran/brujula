@@ -34,8 +34,11 @@ No se toma la paleta ni la tipografía, porque la marca ya existe:
   revisión de la landing).
 - Movimiento 6/10: entradas de 300-450 ms, springs para interacción, todo con
   `prefers-reduced-motion`.
-- Fondo: receta 1 de `diseno1.1` (constelación + esferas armilares en CSS 3D), sin aurora ni
-  haces de luz. Reemplazó a la receta 5 (brújulas flotando), que no gustó.
+- Fondo: **una sola brújula en CSS 3D** (pedida explícitamente; la receta más cercana es la 1/5
+  de `diseno1.1`, figuras en CSS 3D, con una pieza en vez de muchas para no amontonar). Acostada
+  en perspectiva a la derecha, recortada por el borde, sobre una carta náutica tenue. Historial:
+  brújulas flotando (no gustó: se amontonaba) → constelación con esferas armilares → ésta.
+  Regla: el fondo nunca compite con el texto; una pieza grande y tenue, no muchas pequeñas.
 
 ---
 

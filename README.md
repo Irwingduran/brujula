@@ -26,6 +26,9 @@ pnpm build      # prisma generate + next build
   `hooks/use-menos-movimiento.ts`, que arranca igual que el servidor y se actualiza al hidratar.
 - **Botón del menú con espacios dobles** al convertirse en flex: el texto va en un solo nodo.
 
+- **El botón "Ver qué recibes" era translúcido** y con el fondo nuevo se veía la letra N de la
+  brújula a través: ahora es blanco opaco.
+
 ## DESIGN_NOTES
 
 - **Sistema de diseño:** `design-system/brujula/MASTER.md`, generado con UI/UX Pro Max
@@ -33,20 +36,20 @@ pnpm build      # prisma generate + next build
   el estilo (minimalismo suizo) y la checklist. No se tomó su paleta (azul + CTA naranja) ni su
   tipografía (Outfit/Work Sans): la marca ya es violeta con un solo acento rosa para "lo que falla",
   en Geist. La adaptación está escrita al inicio del archivo.
-- **Fondo 3D:** la primera versión (receta 5, brújulas flotando como monedas) no gustó y se
-  reemplazó. El dado volvió a dar la 5; se tiró otra vez y salió la **receta 1** (constelación +
-  figuras en CSS 3D), que encaja con la marca: antes de la brújula se navegaba por las estrellas.
-  `components/ambient-background.tsx` y `app/ambient.css`:
-  - Capa lejana: estrellas en canvas que avanzan muy despacio y se unen en constelaciones, con una
-    estrella del norte fija que titila. Parallax de scroll suave y un poco de puntero.
-  - Capa cercana: esferas armilares (anillos girando en 3D, el instrumento de navegación clásico),
-    con más parallax. Una se movió abajo a la derecha para no encimarse con el dial del hero.
-  - Completa en `/` (120 estrellas, 3 esferas), tranquila en el resto (60 estrellas, 1 esfera),
-    apagada en `/admin` (sus pantallas la tapan). En móvil, la mitad.
-  - De la receta se quitaron la aurora y los haces de luz: la landing ya no usa manchas
-    difuminadas. Tampoco hay resplandores en los anillos: líneas finas en violeta de la marca.
-  - El color del canvas sale de `--primary`; si el navegador no acepta `oklch` en canvas, usa un
-    violeta de respaldo.
+- **Fondo 3D: una sola brújula** (`components/ambient-background.tsx`, `app/ambient.css`). Pedida
+  explícitamente, así que no se tiró el dado; la receta más cercana es la 1/5 (figuras en CSS 3D),
+  con una pieza grande en vez de muchas para no amontonar. Historial: brújulas flotando como
+  monedas (se amontonaba) → constelación con esferas armilares → ésta.
+  - Capa lejana: carta náutica tenue (anillos de distancia y líneas de rumbo), sólo con scroll.
+  - Capa cercana: la brújula acostada en perspectiva (58°) a la derecha y recortada por el borde.
+    Piezas a distinta altura con `translateZ`: canto (tres aros apilados), carátula con grados,
+    rosa de los vientos, aguja y aro de cristal. El puntero la ladea y el scroll la acuesta; como
+    las piezas están a distinta altura, cada una se desplaza distinto.
+  - La carátula da una vuelta cada 4 minutos y la aguja casi no se mueve (tiembla ±5°), como una
+    brújula real: gira la caja, la aguja sigue al norte.
+  - La rosa asoma entre los botones del hero y su panel; el resto se ve a través del cristal del
+    panel. Completa en `/`, tranquila en el resto, apagada en `/admin`. En móvil, sin números de
+    grados y con la mitad de marcas. Con movimiento reducido, quieta.
 - **Hero (tercera versión):** patrón *Product Demo* de UI/UX Pro Max, con reglas propias en
   `design-system/brujula/pages/landing.md`. Título editorial a todo lo ancho en dos renglones (lo
   que sí / lo que no), con "qué arreglar primero" subrayado; texto y botones debajo; y abajo el
@@ -83,8 +86,8 @@ pnpm build      # prisma generate + next build
    subraya.
 2. Mira el panel de abajo sin tocarlo: cada 8 s cambia de caso, la aguja gira y el plan cambia.
    Toca el botón de pausa y comprueba que se queda quieto; toca "Google" para saltar a ese caso.
-3. Detrás se ven estrellas que forman constelaciones y una esfera de anillos girando; al hacer
-   scroll el cielo y la esfera se mueven a distinto ritmo.
+3. Detrás, a la derecha, se ve una brújula grande y tenue: la carátula gira muy despacio y la
+   aguja tiembla; al hacer scroll se acuesta un poco más.
 4. Toca "Empezar gratis" del menú y "Empezar mi diagnóstico gratis": responden al toque y llevan
    al diagnóstico.
 5. Gira el celular a horizontal: no aparece scroll lateral.
