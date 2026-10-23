@@ -20,6 +20,10 @@ pnpm build      # prisma generate + next build
   de 12 px.
 - **La columna de la brújula cambiaba de ancho** según el texto del rumbo y movía el panel: ahora
   mide 15rem fijos.
+- **Etiqueta del botón de pausa equivocada con movimiento reducido:** `useReducedMotion` de Motion
+  lee la preferencia en el primer render del navegador; el servidor no la conoce, así que el
+  `aria-label` quedaba con el valor del servidor ("Pausar") aunque estuviera en pausa. El hero usa
+  `hooks/use-menos-movimiento.ts`, que arranca igual que el servidor y se actualiza al hidratar.
 - **Botón del menú con espacios dobles** al convertirse en flex: el texto va en un solo nodo.
 
 ## DESIGN_NOTES
@@ -43,20 +47,28 @@ pnpm build      # prisma generate + next build
     difuminadas. Tampoco hay resplandores en los anillos: líneas finas en violeta de la marca.
   - El color del canvas sale de `--primary`; si el navegador no acepta `oklch` en canvas, usa un
     violeta de respaldo.
-- **Hero (segunda versión, rediseño completo):** patrón *Product Demo* de UI/UX Pro Max, con
-  reglas propias en `design-system/brujula/pages/landing.md`. Composición editorial: el título va
-  a todo lo ancho en dos renglones (lo que sí / lo que no), con "qué arreglar primero" subrayado
-  como una prioridad; texto y botones debajo; y abajo el **instrumento**
-  (`components/landing/instrumento-hero.tsx`): eliges qué te pasa, la aguja de la brújula gira
-  hacia un rumbo y aparece el plan de ese caso con primero, después y todavía no. Los tres casos
-  salen del catálogo real (`VERDICTS` en `lib/presencia/veredicto.ts` y el ejemplo de RECIBES) y
-  se etiquetan como ejemplo. Sin rotación automática: el caso lo elige quien lee.
-  - Aguja: resorte con poco amortiguamiento (pasa y regresa, como una brújula real) y un temblor
-    de ±1.2° que es el único movimiento continuo del hero.
-  - Opción elegida con `layoutId` (el fondo se desliza), plan con `AnimatePresence` y entrada
-    escalonada de 40 ms. Todo se puede interrumpir con otro clic.
-  - La primera versión (ilustración de convergencia sobre una carátula) quedó en el historial de
-    git (`ab636bb`).
+- **Hero (tercera versión):** patrón *Product Demo* de UI/UX Pro Max, con reglas propias en
+  `design-system/brujula/pages/landing.md`. Título editorial a todo lo ancho en dos renglones (lo
+  que sí / lo que no), con "qué arreglar primero" subrayado; texto y botones debajo; y abajo el
+  **instrumento** (`components/landing/instrumento-hero.tsx`).
+  - Cada caso junta **las dos mitades del diagnóstico con el mismo peso**: lo que nos cuentas
+    (adentro, una cita) + lo que vemos por fuera (un hallazgo) → la brújula las cruza y da el
+    rumbo → el plan (primero, después, todavía no). La versión anterior se apoyaba casi sólo en
+    lo de afuera; ahora dos de los tres casos nacen adentro (seguimiento y precios) y uno afuera
+    (Google), igual que el producto, que empieza por dentro.
+  - Los casos salen del catálogo real: el ejemplo de RECIBES, `VERDICTS` de
+    `lib/presencia/veredicto.ts` y acciones de `lib/diagnostico/actions-catalog.ts`. Las citas
+    son ejemplos de cómo responde un dueño y el panel lo dice.
+  - **Avanza solo** cada 8 s, con una barra de progreso en la pestaña del caso. Se detiene con el
+    botón de pausa, con el puntero encima, con el foco de teclado dentro y fuera de pantalla
+    (regla UX "Auto-Rotating Content Controls"). Con movimiento reducido arranca en pausa. Las
+    pestañas sirven para saltar a un caso. Mientras avanza solo, el plan no se anuncia a lectores
+    de pantalla; en pausa sí.
+  - Aguja con resorte (pasa y regresa, como una brújula real) y un temblor de ±1.2°, el único
+    movimiento continuo. Pestaña activa con `layoutId`; fuentes y plan con `AnimatePresence` y
+    entrada escalonada.
+  - Versiones anteriores en git: convergencia sobre carátula (`ab636bb`) y demo con síntomas que
+    se elegían a mano (`6785aa9`).
 - **Motion:** `MotionConfig reducedMotion="user"` en todo el sitio. Los botones principales
   (`boton-principal.tsx`) responden con resorte: 1.03 al pasar, 0.97 al presionar. Motion se usa en
   lo interactivo y continuo; las entradas son CSS para no depender de JS.
@@ -69,8 +81,8 @@ pnpm build      # prisma generate + next build
 
 1. Abre la landing: el título, el texto y los botones entran en orden y "qué arreglar primero" se
    subraya.
-2. En el panel de abajo toca "No me encuentran en Google": la aguja gira y el plan cambia. Prueba
-   los tres casos.
+2. Mira el panel de abajo sin tocarlo: cada 8 s cambia de caso, la aguja gira y el plan cambia.
+   Toca el botón de pausa y comprueba que se queda quieto; toca "Google" para saltar a ese caso.
 3. Detrás se ven estrellas que forman constelaciones y una esfera de anillos girando; al hacer
    scroll el cielo y la esfera se mueven a distinto ritmo.
 4. Toca "Empezar gratis" del menú y "Empezar mi diagnóstico gratis": responden al toque y llevan
