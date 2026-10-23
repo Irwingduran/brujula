@@ -87,6 +87,13 @@ pnpm build      # prisma generate + next build
   el texto pasar por el hueco y desalineaba el logo. El logo y el botón alinean exacto con el
   título y el panel del hero (mismo relleno por fuera de `max-w-6xl`). La barra sólo cambia de
   opacidad; el menú mide 4rem y no tapa la primera sección. Logo de 32 px de alto.
+- **Lo que recibes** (`components/landing/lo-que-recibes.tsx`): documento anotado. Antes una lista
+  explicaba en párrafos cada parte y al lado el documento lo repetía (325 palabras); ahora es un
+  solo ejemplo corto y, al margen de cada bloque, una nota de una línea con para qué sirve (178
+  palabras). Las cuatro ideas siguen: cada hallazgo dice de dónde salió, la causa de fondo, el
+  orden con lo que todavía no conviene comprar, y lo que no inventamos. El plan es el mismo del
+  caso "Seguimiento" del hero. En escritorio la nota va a la izquierda unida por una línea
+  punteada; en móvil, encima de su bloque. Al pasar el puntero, nota y bloque se resaltan juntos.
 - **Motion:** `MotionConfig reducedMotion="user"` en todo el sitio. Los botones principales
   (`boton-principal.tsx`) responden con resorte: 1.03 al pasar, 0.97 al presionar. Motion se usa en
   lo interactivo y continuo; las entradas son CSS para no depender de JS.
