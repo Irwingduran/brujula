@@ -28,8 +28,8 @@ export function Tachado({ children, delay = 0 }: TachadoProps) {
       <motion.span
         className="bg-no-repeat [box-decoration-break:clone] [-webkit-box-decoration-break:clone]"
         style={{
-          // rose-400: el mismo rojo de "lo que falla" en el resto de la landing.
-          backgroundImage: "linear-gradient(#fb7185, #fb7185)",
+          // Blanca: sobre el violeta tinta de "Todavía no" se lee limpia, sin rojo.
+          backgroundImage: "linear-gradient(#ffffff, #ffffff)",
           backgroundPosition: "0 58%",
         }}
         initial={{ backgroundSize: "0% 0.07em" }}

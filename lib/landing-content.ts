@@ -230,23 +230,28 @@ export type PlanEstado = (typeof RECIBES)["plan"]["pasos"][number]["estado"]
 
 export const TODAVIA_NO = {
   title: "También te decimos qué no comprar.",
-  description:
-    "Brújula apunta a lo que te frena, no a lo que vendemos. Si se arregla con lo que ya tienes, eso es lo que te decimos.",
+  description: "Lo que todos te recomiendan, contra lo que de verdad va primero.",
+  // Encabezados de las dos columnas del contrapunto.
+  dicen: "Lo que te dicen",
+  decimos: "Lo que te decimos primero",
+  // Cada renglón: el consejo de siempre (tachado), lo que Brújula pone antes
+  // y una razón corta. Resumen de VERDICTS.pero / dificil / invisible (`no`)
+  // de lib/presencia/veredicto.ts, con sus mismas palabras.
   tachados: [
     {
       consejo: "Cómprate un CRM",
-      porque:
-        "No compres un CRM ni contrates una agencia mientras el punto donde se rompe (contacto inmediato, contenido vigente, reseñas sin responder) siga ahí. Arreglarlo vale más que cualquier herramienta nueva.",
+      enLugar: "Contesta rápido y responde tus reseñas.",
+      porque: "Arreglar dónde se rompe vale más que cualquier herramienta nueva.",
     },
     {
       consejo: "Mete anuncios",
-      porque:
-        "No pagues anuncios mientras la base esté a medias. Más tráfico a una puerta mal señalizada no vende más.",
+      enLugar: "Termina tu base: Maps completo y reseñas recientes.",
+      porque: "Más tráfico a una puerta mal señalizada no vende más.",
     },
     {
       consejo: "Haz una página nueva",
-      porque:
-        "No pagues una página web todavía si no apareces en Google. Lo primero es existir donde ya te buscan: ficha de Maps completa y 10 reseñas. Cuesta cero y se hace en una semana.",
+      enLugar: "Existe donde ya te buscan: ficha de Maps y 10 reseñas.",
+      porque: "Cuesta cero y se hace en una semana.",
     },
   ],
 } as const
@@ -340,32 +345,14 @@ export const FAQ: {
   },
 ]
 
-// ── QUIÉN ESTÁ DETRÁS ──
-// Antes vivía como la pregunta 9 del FAQ; aquí se ve con nombre y cara.
-// `foto` apunta a un archivo de public/; mientras sea null se muestra la
-// inicial en su lugar. No se le pone cargo ni trayectoria que no esté dicha.
-
-export const DETRAS: {
-  titulo: string
-  texto: string
-  nombre: string
-  foto: string | null
-  contacto: { texto: string; correo: string }
-} = {
-  titulo: "Detrás de Brújula hay una persona.",
-  texto:
-    "Soy Irwing. Quiero que digitalizar una pyme en México sea lo normal, no un lujo: negocios que no dependan de la memoria del dueño ni de herramientas compradas al azar. El diagnóstico es la primera pieza.",
-  nombre: "Irwing",
-  foto: null,
-  contacto: { texto: "Escríbeme directo", correo: "hola@somosbrujula.com.mx" },
-}
-
 // ── CTA FINAL ──
 
 export const FINAL_CTA = {
   title: "Tu negocio ya da señales. Brújula te dice hacia dónde apuntan.",
   subtitle: "Cinco minutos de preguntas y te decimos qué arreglar primero, y qué no comprar todavía.",
   cta: "Empezar mi diagnóstico gratis",
+  // Bajo el botón: lo que quita el miedo a dar el clic, sin repetir el título.
+  nota: "Gratis, sin tarjeta y sin llamadas de venta.",
 } as const
 
 // ── RUTAS ──
