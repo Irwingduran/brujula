@@ -1,0 +1,76 @@
+/*
+ * Fondo ambiental (components/ambient-background.tsx). Los colores salen de
+ * --primary para seguir a la marca; las brújulas van muy atenuadas porque el
+ * sitio es claro y el texto pasa por encima.
+ */
+body { isolation: isolate; }
+
+.amb-root {
+  --amb-linea: color-mix(in oklch, var(--primary) 70%, transparent);
+  --amb-cara: color-mix(in oklch, var(--primary) 6%, white);
+  --amb-canto: color-mix(in oklch, var(--primary) 30%, white);
+  position: fixed;
+  inset: 0;
+  z-index: -10;
+  overflow: hidden;
+  pointer-events: none;
+  background: var(--background);
+}
+
+/* Capa lejana: cuadrícula de puntos, como un mapa. */
+.amb-mapa {
+  position: absolute;
+  inset: -10% 0;
+  background-image: radial-gradient(circle, color-mix(in oklch, var(--primary) 22%, transparent) 1px, transparent 1.5px);
+  background-size: 28px 28px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 60% 30%, black, transparent 75%);
+  mask-image: radial-gradient(ellipse 80% 60% at 60% 30%, black, transparent 75%);
+}
+.amb-tranquila .amb-mapa { opacity: 0.5; }
+
+/* Capa cercana: brújulas en CSS 3D. */
+.amb-escena { position: absolute; inset: 0; perspective: 900px; perspective-origin: 50% 40%; }
+.amb-completa .amb-escena { opacity: 0.85; }
+.amb-tranquila .amb-escena { opacity: 0.45; }
+.amb-flotante { position: absolute; transform-style: preserve-3d; will-change: transform; }
+.amb-giro {
+  position: relative;
+  transform-style: preserve-3d;
+  transform: rotateX(var(--inclina, 0deg)) rotateY(0deg);
+}
+.amb-giro.amb-anima {
+  animation-name: amb-gira;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+@keyframes amb-gira {
+  from { transform: rotateX(var(--inclina, 0deg)) rotateY(0deg) translateY(0); }
+  50%  { transform: rotateX(var(--inclina, 0deg)) rotateY(180deg) translateY(-10px); }
+  to   { transform: rotateX(var(--inclina, 0deg)) rotateY(360deg) translateY(0); }
+}
+.amb-cara {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  color: var(--amb-linea);
+  background: radial-gradient(circle at 35% 30%, white, var(--amb-cara) 70%);
+  border: 1.5px solid var(--amb-linea);
+  backface-visibility: hidden;
+}
+.amb-reverso {
+  background:
+    repeating-radial-gradient(circle, transparent 0 6px, color-mix(in oklch, var(--primary) 10%, transparent) 6px 7px),
+    var(--amb-cara);
+}
+.amb-canto { position: absolute; background: var(--amb-canto); }
+
+/* Viñeta: aclara los bordes para que el texto siempre gane. */
+.amb-vineta {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 120% 90% at 50% 40%, transparent 50%, color-mix(in oklch, var(--background) 80%, transparent));
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .amb-anima { animation: none !important; }
+}
