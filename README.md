@@ -67,6 +67,9 @@ pnpm build      # prisma generate + next build
     (regla UX "Auto-Rotating Content Controls"). Con movimiento reducido arranca en pausa. Las
     pestañas sirven para saltar a un caso. Mientras avanza solo, el plan no se anuncia a lectores
     de pantalla; en pausa sí.
+  - La brújula del panel es la misma del fondo, en plano: carátula, rosa de los vientos de ocho
+    puntas y aguja salen de `components/brujula-svg.tsx`, que comparten los dos para que nunca
+    se separen. En el panel la carátula va sin números de grados (a ese tamaño serían ruido).
   - Aguja con resorte (pasa y regresa, como una brújula real) y un temblor de ±1.2°, el único
     movimiento continuo. Pestaña activa con `layoutId`; fuentes y plan con `AnimatePresence` y
     entrada escalonada.

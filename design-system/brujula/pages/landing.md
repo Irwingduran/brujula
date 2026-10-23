@@ -25,6 +25,8 @@ una ilustración fija.
 - El caso inicial se pinta completo desde el servidor: sin JS se ve el primer plan.
 - Cambio de caso: estado inmediato y animación interrumpible: `AnimatePresence mode="wait"`,
   resorte en la aguja, `layoutId` en la pestaña activa.
+- La brújula del panel es la del fondo en plano (piezas de `components/brujula-svg.tsx`): una sola
+  brújula en todo el sitio. Sin números de grados en el panel.
 - Movimiento continuo: sólo la aguja, que tiembla apenas como una brújula real.
 - Entrada del texto en CSS (visible sin JS); con movimiento reducido todo queda quieto.
 - Botones: área táctil ≥ 44 px; pestañas con `aria-pressed`.
