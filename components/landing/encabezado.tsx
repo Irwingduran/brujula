@@ -8,53 +8,57 @@ import { ArrowRight } from "@phosphor-icons/react"
 import { DIAGNOSTIC_PATH } from "@/lib/landing-content"
 import { BotonPrincipal } from "./boton-principal"
 
-/** Píxeles de scroll a partir de los que el menú se vuelve barra flotante. */
+/** Píxeles de scroll a partir de los que aparece la barra. */
 const UMBRAL = 24
 
 /**
  * Menú de la landing. Arriba no tiene barra: el logo y el botón quedan sobre
- * el hero, sin raya ni fondo. Al bajar aparece una barra flotante de cristal
- * casi opaco (el contenido ya no se transparenta), separada de los bordes, con
- * una línea violeta en la base que avanza con la página: el rumbo recorrido.
+ * el hero, sin raya ni fondo. Al bajar aparece una barra blanca sólida de
+ * borde a borde (sin huecos por donde se asome el contenido), y en lugar de
+ * una raya gris lleva en la base una línea violeta a todo lo ancho que avanza
+ * con la página: el rumbo recorrido.
  *
- * La barra es una placa detrás del contenido que sólo cambia opacidad y
- * escala; el logo y el botón no se mueven. Ocupa 4rem igual que antes (el
- * hero descuenta esa altura) y va en el flujo, así que no tapa la primera
+ * El logo y el botón usan el mismo ancho y relleno que las secciones
+ * (`px-5 sm:px-6` por fuera de `max-w-6xl`), así que alinean con el título. La
+ * barra es una placa detrás que sólo cambia de opacidad; el menú mide 4rem
+ * (el hero descuenta esa altura) y va en el flujo, sin tapar la primera
  * sección. Sin JavaScript se queda en el estado de arriba, que es legible.
  */
 export function Encabezado() {
-  const [flotando, setFlotando] = useState(false)
+  const [desplazado, setDesplazado] = useState(false)
   const { scrollY, scrollYProgress } = useScroll()
   const progreso = useSpring(scrollYProgress, { stiffness: 120, damping: 30 })
 
-  useMotionValueEvent(scrollY, "change", (y) => setFlotando(y > UMBRAL))
-  // Si la página se abre ya desplazada (recarga a media página), arranca flotando.
+  useMotionValueEvent(scrollY, "change", (y) => setDesplazado(y > UMBRAL))
+  // Si la página se abre ya desplazada (recarga a media página), arranca con barra.
   useEffect(() => {
-    const id = requestAnimationFrame(() => setFlotando(window.scrollY > UMBRAL))
+    const id = requestAnimationFrame(() => setDesplazado(window.scrollY > UMBRAL))
     return () => cancelAnimationFrame(id)
   }, [])
 
   return (
-    <header className="sticky top-0 z-50 px-2 pt-2 sm:px-4">
-      <div className="relative mx-auto max-w-6xl">
-        <motion.div
-          aria-hidden="true"
-          className="absolute inset-0 overflow-hidden rounded-2xl border border-gray-200/80 bg-white/[0.97] shadow-lg shadow-violet-950/[0.06] backdrop-blur-xl"
-          initial={false}
-          animate={{ opacity: flotando ? 1 : 0, scale: flotando ? 1 : 0.98 }}
-          transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
-        >
-          <motion.span
-            className="absolute inset-x-4 bottom-0 block h-0.5 origin-left rounded-full bg-violet-600"
-            style={{ scaleX: progreso }}
-          />
-        </motion.div>
+    <header className="sticky top-0 z-50">
+      <motion.div
+        aria-hidden="true"
+        className="absolute inset-0 bg-white shadow-[0_1px_0_rgb(0_0_0/0.04),0_8px_24px_-16px_rgb(46_16_101/0.25)]"
+        initial={false}
+        animate={{ opacity: desplazado ? 1 : 0 }}
+        transition={{ duration: 0.2, ease: "easeOut" }}
+      >
+        <span className="absolute inset-x-0 bottom-0 h-px bg-violet-100" />
+        <motion.span
+          className="absolute inset-x-0 bottom-0 block h-0.5 origin-left bg-violet-600"
+          style={{ scaleX: progreso }}
+        />
+      </motion.div>
 
-        <nav className="relative flex h-14 items-center justify-between gap-3 pl-3 pr-1.5 sm:pl-4" aria-label="Principal">
+      {/* Relleno por fuera del ancho máximo, igual que las secciones: el logo alinea con el título. */}
+      <div className="relative px-5 sm:px-6">
+        <nav className="mx-auto flex h-16 max-w-6xl items-center justify-between gap-3" aria-label="Principal">
           <Link
             href="/"
             aria-label="Brújula, ir al inicio"
-            className="flex min-h-11 items-center rounded-lg focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-violet-700"
+            className="-ml-1 flex min-h-11 items-center rounded-lg px-1 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
           >
             <Image src="/logo.svg" alt="" width={200} height={54} priority className="h-7 w-auto sm:h-8" />
           </Link>
