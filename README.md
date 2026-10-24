@@ -86,8 +86,8 @@ pnpm build      # prisma generate + next build
     se elegían a mano (`6785aa9`).
 - **Menú** (`components/landing/encabezado.tsx`): arriba no hay barra, el logo y el botón quedan
   sobre el hero. Al bajar 24 px aparece una barra blanca sólida de borde a borde, sin huecos por
-  donde se asome el contenido, y en la base lo recorrido de la página es una línea casi blanca de la que
-  sólo brilla la punta, en violeta (el rumbo recorrido). Una primera versión flotante y redondeada se descartó: dejaba ver
+  donde se asome el contenido, separada del contenido por una sombra suave. Sin línea de progreso: al hacer
+  scroll el menú no se mueve. Una primera versión flotante y redondeada se descartó: dejaba ver
   el texto pasar por el hueco y desalineaba el logo. El logo y el botón alinean exacto con el
   título y el panel del hero (mismo relleno por fuera de `max-w-6xl`). La barra sólo cambia de
   opacidad; el menú mide 4rem y no tapa la primera sección. Logo de 32 px de alto.
