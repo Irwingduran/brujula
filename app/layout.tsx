@@ -3,7 +3,10 @@ import { Geist, Geist_Mono } from 'next/font/google'
 import { Analytics } from '@vercel/analytics/next'
 import { AuthProvider } from '@/components/auth-provider'
 import { OrigenCapture } from '@/components/shared/origen-capture'
+import { AmbientBackground } from '@/components/ambient-background'
+import { MotionProvider } from '@/components/motion-provider'
 import './globals.css'
+import './ambient.css'
 
 const _geist = Geist({ subsets: ["latin"] });
 const _geistMono = Geist_Mono({ subsets: ["latin"] });
@@ -76,9 +79,13 @@ export default function RootLayout({
           nunca aparece en el campo en la primera carga (BUG-de PLAN-MEJORAS #3).
         */}
         <OrigenCapture />
-        <AuthProvider>
-          {children}
-        </AuthProvider>
+        <MotionProvider>
+          {/* Fondo 3D fijo detrás de todo (z-index -10); el body aísla su capa. */}
+          <AmbientBackground />
+          <AuthProvider>
+            {children}
+          </AuthProvider>
+        </MotionProvider>
         <Analytics />
       </body>
     </html>

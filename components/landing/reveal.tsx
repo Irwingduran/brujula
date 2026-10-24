@@ -1,7 +1,8 @@
 "use client"
 
 import type { ReactNode } from "react"
-import { motion, useReducedMotion } from "framer-motion"
+import { motion } from "framer-motion"
+import { useMenosMovimiento } from "@/hooks/use-menos-movimiento"
 
 interface RevealProps {
   children: ReactNode
@@ -19,9 +20,15 @@ interface RevealProps {
  *
  * Respeta `prefers-reduced-motion`: si el usuario pidió menos movimiento, el
  * contenido se renderiza visible y estático en lugar de desplazarse.
+ *
+ * La preferencia se lee con `useMenosMovimiento`, que arranca igual que el
+ * servidor y cambia al hidratar. Con `useReducedMotion` de Motion el primer
+ * render del navegador ya era distinto al del servidor, React no corregía el
+ * `opacity: 0` del HTML y, con movimiento reducido, las secciones quedaban
+ * invisibles.
  */
 export function Reveal({ children, className, delay = 0 }: RevealProps) {
-  const prefersReducedMotion = useReducedMotion()
+  const prefersReducedMotion = useMenosMovimiento()
 
   if (prefersReducedMotion) {
     return <div className={className}>{children}</div>
