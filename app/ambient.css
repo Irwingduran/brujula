@@ -21,6 +21,11 @@ body { isolation: isolate; }
 @media (max-width: 767px) {
   .amb-root { --amb-x: 82%; --amb-y: 80%; --amb-tam: 125vw; }
 }
+/* Desde que el hero ocupa las dos columnas, la brújula del fondo se recoge a
+   la esquina: antes asomaba justo donde ahora vive el instrumento. */
+@media (min-width: 1024px) {
+  .amb-completa { --amb-x: 94%; --amb-y: 86%; }
+}
 
 /* Capa lejana: la carta náutica, centrada en la brújula. */
 .amb-carta {
@@ -47,6 +52,9 @@ body { isolation: isolate; }
 }
 .amb-completa .amb-escena { opacity: 0.6; }
 .amb-tranquila .amb-escena { opacity: 0.32; }
+/* Sólo la carta: donde la página trae su propia brújula (ver /soluciones). */
+.amb-solo-carta .amb-escena { display: none; }
+.amb-solo-carta .amb-carta { opacity: 0.55; }
 .amb-plano { position: relative; width: 100%; height: 100%; transform-style: preserve-3d; will-change: transform; }
 .amb-caja, .amb-capa { position: absolute; inset: 0; transform-style: preserve-3d; }
 .amb-svg { width: 100%; height: 100%; overflow: visible; }

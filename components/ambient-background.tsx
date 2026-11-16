@@ -53,23 +53,70 @@ export function AmbientBackground() {
     return () => window.removeEventListener("pointermove", mover)
   }, [reducir, rawX, rawY])
 
+  const rumbo = useRumboDeSeccion(!reducir)
+
   const { scrollYProgress } = useScroll()
   const scroll = useSpring(scrollYProgress, { stiffness: 50, damping: 20 })
   const cartaY = useTransform(scroll, (v) => v * -40)
 
   if (pathname.startsWith("/admin")) return null
 
+  // /soluciones trae su propio dial en la entrada: ahí el fondo conserva la
+  // carta náutica y retira la brújula, porque a la vista va una sola.
   const completa = pathname === "/"
+  const soloCarta = pathname === "/soluciones"
 
   return (
-    <div aria-hidden="true" className={`amb-root ${completa ? "amb-completa" : "amb-tranquila"}`}>
+    <div aria-hidden="true" className={`amb-root ${soloCarta ? "amb-solo-carta" : completa ? "amb-completa" : "amb-tranquila"}`}>
       <motion.div className="amb-carta" style={{ y: reducir ? 0 : cartaY }}>
         <Carta movil={movil} />
       </motion.div>
-      <Brujula px={px} py={py} scroll={scroll} reducir={reducir} movil={movil} />
+      <Brujula px={px} py={py} scroll={scroll} reducir={reducir} movil={movil} rumbo={rumbo} />
       <div className="amb-vineta" />
     </div>
   )
+}
+
+/**
+ * Rumbo al que apunta la aguja, según la sección que estás leyendo.
+ *
+ * Es el detalle que sólo este proyecto tendría: en una brújula de verdad la
+ * aguja no gira porque sí, marca hacia dónde vas. Aquí cada sección de la
+ * página tiene su rumbo y la aguja viaja hacia él con un resorte, despacio,
+ * mientras bajas. No es decoración: es la misma idea del producto, que la
+ * lectura de un negocio da un rumbo.
+ *
+ * Se mide con IntersectionObserver —sin escuchar el scroll— y devuelve 0 si
+ * la página no tiene secciones o si pediste menos movimiento.
+ */
+function useRumboDeSeccion(activo: boolean): number {
+  const [rumbo, setRumbo] = useState(0)
+
+  useEffect(() => {
+    if (!activo) return
+    const secciones = Array.from(document.querySelectorAll("main > section, main > div > section"))
+    if (secciones.length === 0) return
+
+    // Un giro corto por sección: la aguja recorre poco más de media vuelta en
+    // toda la página, sin dar vueltas completas que marearían.
+    const paso = 32
+    const observador = new IntersectionObserver(
+      (entradas) => {
+        const visible = entradas
+          .filter((e) => e.isIntersecting)
+          .sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0]
+        if (!visible) return
+        const i = secciones.indexOf(visible.target)
+        if (i >= 0) setRumbo(i * paso)
+      },
+      { rootMargin: "-35% 0px -35% 0px", threshold: [0, 0.25, 0.5] },
+    )
+    secciones.forEach((s) => observador.observe(s))
+    return () => observador.disconnect()
+  }, [activo])
+
+  // Con movimiento reducido la aguja se queda quieta, sin tocar el estado.
+  return activo ? rumbo : 0
 }
 
 /** Inclinación base: la brújula acostada como sobre una mesa. */
@@ -81,12 +128,15 @@ function Brujula({
   scroll,
   reducir,
   movil,
+  rumbo,
 }: {
   px: MotionValue<number>
   py: MotionValue<number>
   scroll: MotionValue<number>
   reducir: boolean
   movil: boolean
+  /** Grados a los que apunta la aguja; cambia con la sección visible. */
+  rumbo: number
 }) {
   // Con el scroll se acuesta un poco más y sube; con el puntero se ladea.
   const rotateX = useTransform([py, scroll] as MotionValue<number>[], ([y, s]: number[]) => INCLINACION + y * -4 + s * 10)
@@ -114,11 +164,18 @@ function Brujula({
           </div>
         </div>
 
-        <div className="amb-capa" style={{ transform: "translateZ(34px)" }}>
+        {/* La aguja busca el rumbo de la sección que estás leyendo. El temblor
+            sigue siendo CSS, dentro, para que las dos cosas no se peleen. */}
+        <motion.div
+          className="amb-capa"
+          style={{ transform: "translateZ(34px)" }}
+          animate={{ rotate: reducir ? 0 : rumbo }}
+          transition={{ type: "spring", stiffness: 26, damping: 14, mass: 1.2 }}
+        >
           <div className={`amb-aguja ${reducir ? "" : "amb-anima"}`}>
             <AgujaBrujula />
           </div>
-        </div>
+        </motion.div>
 
         {/* Aro de cristal, lo más alto: el borde que atrapa la luz. */}
         <span className="amb-cristal" style={{ transform: "translateZ(44px)" }} />

@@ -74,6 +74,9 @@ export function InstrumentoHero() {
     if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setFocoTeclado(false)
   }
 
+  // Velo claro, no tarjeta: lo justo para que el texto no pelee con la carta
+  // náutica del fondo, sin borde ni sombra que lo conviertan en la captura de
+  // pantalla de otro producto.
   return (
     <div
       ref={ref}
@@ -81,10 +84,10 @@ export function InstrumentoHero() {
       onPointerLeave={() => setEncima(false)}
       onFocus={alEnfocar}
       onBlur={alDesenfocar}
-      className="overflow-hidden rounded-3xl border border-gray-200/80 bg-white/90 shadow-xl shadow-violet-950/5 backdrop-blur-md"
+      className="relative rounded-3xl bg-white/55 p-5 backdrop-blur-[3px] sm:p-6 lg:p-7"
     >
       {/* Pestañas de los casos, con su progreso, y el control de pausa. */}
-      <div className="flex items-center gap-1.5 border-b border-gray-100 px-1.5 py-2 sm:gap-2 sm:px-3">
+      <div className="flex items-center gap-1.5 border-b border-gray-200/70 pb-2 sm:gap-2">
         <div role="group" aria-label="Ejemplos" className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto sm:gap-1">
           {casos.map((c, i) => (
             <Pestana key={c.id} caso={c} activa={i === indice} progreso={progreso} onElegir={() => elegir(i)} />
@@ -93,18 +96,22 @@ export function InstrumentoHero() {
         <BotonPausa pausado={pausado} onCambiar={() => setPausaManual(!pausado)} />
       </div>
 
-      <div className="grid lg:grid-cols-[minmax(0,1fr)_15rem_minmax(0,1.25fr)]">
+      {/* Una columna, de arriba abajo: lo que nos cuentas y lo que vemos →
+          la brújula cruza y da el rumbo → el plan. Sin tarjeta alrededor: el
+          instrumento vive en la página, al lado de la promesa, y no como la
+          captura de pantalla de otro producto. */}
+      <div className="grid gap-5 pt-5 sm:gap-6">
         {/* 1 · Las dos mitades: adentro y afuera, con el mismo peso. */}
-        <div className="p-5 sm:p-6 lg:p-7">
+        <div>
           <AnimatePresence mode="wait" initial={false}>
             <Fuentes key={caso.id} caso={caso} />
           </AnimatePresence>
         </div>
 
         {/* 2 · La brújula las cruza y da el rumbo. */}
-        <div className="flex items-center gap-5 border-t border-gray-100 px-5 py-5 sm:px-6 lg:flex-col lg:justify-center lg:gap-4 lg:border-l lg:border-t-0 lg:px-6">
+        <div className="flex items-center gap-5 border-y border-gray-200/70 py-4">
           <Aguja angulo={caso.angulo} />
-          <div className="min-w-0 lg:text-center">
+          <div className="min-w-0">
             <p className="text-xs font-semibold text-gray-500">{HERO_INSTRUMENTO.rumboLabel}</p>
             <AnimatePresence mode="wait" initial={false}>
               <motion.p
@@ -122,20 +129,20 @@ export function InstrumentoHero() {
         </div>
 
         {/* 3 · El plan de ese caso. */}
-        <div className="flex flex-col border-t border-gray-100 p-5 sm:p-6 lg:border-l lg:border-t-0 lg:p-7">
+        <div className="flex flex-col">
           <p className="flex items-center gap-1.5 text-sm font-semibold text-gray-600">
             <Compass className="h-4 w-4 text-violet-700" weight="fill" aria-hidden="true" />
             {HERO_INSTRUMENTO.planLabel}
           </p>
 
           {/* Mientras avanza solo no se anuncia: interrumpiría cada 8 s. */}
-          <div aria-live={corriendo ? "off" : "polite"} className="mt-4 min-h-[14rem] sm:min-h-[11.5rem]">
+          <div aria-live={corriendo ? "off" : "polite"} className="mt-3 min-h-[13rem]">
             <AnimatePresence mode="wait" initial={false}>
               <Plan key={caso.id} caso={caso} />
             </AnimatePresence>
           </div>
 
-          <p className="mt-4 border-t border-gray-100 pt-3 text-xs text-gray-500">{HERO_INSTRUMENTO.disclaimer}</p>
+          <p className="mt-4 border-t border-gray-200/70 pt-3 text-xs text-gray-500">{HERO_INSTRUMENTO.disclaimer}</p>
         </div>
       </div>
     </div>
@@ -318,7 +325,7 @@ function Aguja({ angulo }: { angulo: number }) {
   return (
     <div
       aria-hidden="true"
-      className="relative h-32 w-32 shrink-0 rounded-full shadow-md shadow-violet-950/10 sm:h-36 sm:w-36 lg:h-48 lg:w-48"
+      className="relative h-28 w-28 shrink-0 rounded-full bg-white/70 shadow-md shadow-violet-950/10 sm:h-32 sm:w-32"
     >
       <div className="absolute inset-0">
         <Caratula paso={10} numeros={false} />

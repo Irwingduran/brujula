@@ -55,6 +55,14 @@ export function Encabezado() {
           >
             <Image src="/logo.svg" alt="" width={200} height={54} priority className="h-7 w-auto sm:h-8" />
           </Link>
+          {/* Único enlace del menú: el catálogo. Se oculta en móvil, donde el
+              espacio es del botón; ahí se llega por el pie o por la landing. */}
+          <Link
+            href="/soluciones"
+            className="ml-auto mr-1 hidden min-h-11 items-center rounded-lg px-3 text-sm font-medium text-gray-700 transition-colors hover:text-violet-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700 sm:inline-flex"
+          >
+            Soluciones
+          </Link>
           <BotonPrincipal href={DIAGNOSTIC_PATH} variante="menu" className="gap-1.5">
             {/* Mismo texto que los demás botones; en móvil se recorta para caber junto al logo. */}
             {/* Un solo nodo de texto: el botón es flex con `gap` y separaría cada pedazo. */}
