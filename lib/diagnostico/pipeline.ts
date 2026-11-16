@@ -1,4 +1,4 @@
-import OpenAI from "openai"
+import { nuevoClienteLLM } from "@/lib/ai/cliente"
 import type { EvidenceItem } from "@/lib/ai/contracts"
 import type { FormularioCampos, ClasificacionResult, SintomaResult, DiagnosticFinding, FindingDraft, AccionResult, RedaccionResult, DiagnosticoResult, PresenciaResumen } from "./schemas"
 import { SintomasOutputSchema, FindingsDraftOutputSchema, DiagnosticFindingSchema, AccionesOutputSchema, RedaccionSchema } from "./schemas"
@@ -23,18 +23,12 @@ const TEMPERATURES = {
   redaccion: 0.5,
 } as const
 
-function getClient(): OpenAI {
-  return new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-  })
-}
-
 async function llamarLLM(
   systemPrompt: string,
   userPrompt: string,
   temperature: number,
 ): Promise<string> {
-  const client = getClient()
+  const client = nuevoClienteLLM()
   const response = await client.chat.completions.create({
     ...completionParams(MODEL, { maxTokens: 1000, temperature }),
     messages: [

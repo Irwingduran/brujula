@@ -2,7 +2,7 @@ import { request as httpRequest, type IncomingMessage } from "node:http"
 import { request as httpsRequest } from "node:https"
 import { lookup } from "node:dns/promises"
 import { isIP } from "node:net"
-import OpenAI from "openai"
+import { hayProveedorLLM, nuevoClienteLLM } from "@/lib/ai/cliente"
 import { LLM_MODEL_LIGHT, completionParams } from "@/lib/ai/llm"
 import { NextResponse } from "next/server"
 import { WebsiteAnalysisSchema, type WebsiteSignals } from "@/lib/ai/contracts"
@@ -52,11 +52,11 @@ export async function POST(request: Request) {
     const senales = extractSignals(html, finalUrl)
     const htmlContent = cleanHtml(html)
 
-    if (!process.env.OPENAI_API_KEY) {
+    if (!hayProveedorLLM()) {
       return NextResponse.json({ ...getFallbackAnalysis(normalizedUrl, "Análisis no disponible"), senales })
     }
 
-    const client = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+    const client = nuevoClienteLLM()
     const completion = await client.chat.completions.create({
       ...completionParams(LLM_MODEL_LIGHT, { maxTokens: 800, temperature: 0.3 }),
       response_format: { type: "json_object" },
