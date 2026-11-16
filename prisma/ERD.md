@@ -18,6 +18,9 @@ erDiagram
     String descripcion_problema 
     String url_sitio 
     Json website_analisis "❓"
+    String nombre_negocio "❓"
+    String ciudad "❓"
+    String que_vende "❓"
     String industria_otra "❓"
     String dolor_otro "❓"
     String herramienta_otra "❓"
@@ -112,6 +115,7 @@ erDiagram
     String confianza "❓"
     Json criterios "❓"
     Json evidencia "❓"
+    Json capturas "❓"
     Json descartados "❓"
     String errores 
     String competidor "❓"

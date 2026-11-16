@@ -1,4 +1,5 @@
 import type { Prisma } from "@prisma/client"
+import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import type { WizardData } from "@/lib/types"
 
@@ -74,6 +75,75 @@ export async function encargarVisitaDesdeSesion(sessionId: string, data: WizardD
   } catch (error) {
     console.error("[visita-agente] error encargando visita:", error)
   }
+}
+
+// ── Encargo desde el admin ───────────────────────────────────────────────────
+
+const texto = (max: number) => z.string().trim().max(max)
+const vacioANull = (v: string) => (v ? v : null)
+
+/** Lo que el dueño escribe en /admin/visitas para encargar una visita sin wizard. */
+export const EntradaManualSchema = z.object({
+  negocio: texto(200).min(1, "Falta el nombre del negocio."),
+  ciudad: texto(120).min(1, "Falta la ciudad."),
+  vende: texto(200).transform(vacioANull),
+  giro: texto(80).transform(vacioANull),
+  url: texto(2000).transform(vacioANull).refine((v) => !v || /^https?:\/\//i.test(v), "La URL debe empezar con http:// o https://"),
+  red: texto(2000).transform(vacioANull),
+  leadId: texto(60).transform(vacioANull),
+  forzar: z.boolean().default(false),
+})
+export type EntradaManual = z.infer<typeof EntradaManualSchema>
+
+export type ResultadoEncargoManual =
+  | { ok: true; id: string; webhookOk: boolean }
+  | { ok: false; error: "sin_agente" }
+  | { ok: false; error: "duplicada"; existenteId: string }
+
+const normalizar = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ")
+
+/**
+ * Visita encargada a mano desde el admin: misma entrada que arma el wizard,
+ * pero sin sesión (`sesion_id` nulo es lo que la distingue) y, si se indica,
+ * ya colgada de un lead para que al aprobarse se le pegue sola. Si ya hay
+ * una visita viva (pendiente, en curso o lista) del mismo negocio en la misma
+ * ciudad, no se duplica salvo que se fuerce.
+ */
+export async function encargarVisitaManual(datos: EntradaManual): Promise<ResultadoEncargoManual> {
+  if (!agenteConfigurado()) return { ok: false, error: "sin_agente" }
+
+  const entrada: EntradaVisitaAgente = {
+    negocio: datos.negocio,
+    ciudad: datos.ciudad,
+    vende: datos.vende,
+    giro: datos.giro,
+    url: datos.url,
+    red: datos.red,
+  }
+
+  if (!datos.forzar) {
+    const vivas = await prisma.visitaAgente.findMany({
+      where: { estado: { in: ["pendiente", "en_curso", "lista"] } },
+      select: { id: true, entrada: true },
+      orderBy: { created_at: "desc" },
+      take: 100,
+    })
+    const repetida = vivas.find((v) => {
+      const e = v.entrada as unknown as EntradaVisitaAgente
+      return normalizar(e.negocio) === normalizar(entrada.negocio) && normalizar(e.ciudad) === normalizar(entrada.ciudad)
+    })
+    if (repetida) return { ok: false, error: "duplicada", existenteId: repetida.id }
+  }
+
+  const visita = await prisma.visitaAgente.create({
+    data: {
+      lead_id: datos.leadId,
+      entrada: entrada as unknown as Prisma.InputJsonObject,
+      limite_minutos: LIMITE_MINUTOS,
+    },
+  })
+  const webhookOk = await enviarWebhook(visita.id, entrada, visita.limite_minutos)
+  return { ok: true, id: visita.id, webhookOk }
 }
 
 /** POST al webhook del agente; actualiza estado e intentos según la respuesta. */
@@ -156,7 +226,23 @@ export async function reintentarVisitasAgente(): Promise<{ reenviadas: number; f
   return { reenviadas, fallidas: fallidas + cerradas.count }
 }
 
-/** Al promover la sesión a Lead, la visita hereda el lead_id. */
+/**
+ * Al promover la sesión a Lead, la visita hereda el lead_id. Si ya se había
+ * aprobado (materializada como VisitaExterna) y el lead aún no tiene visita,
+ * se vincula también, para que el diagnóstico que arranca enseguida la lea.
+ */
 export async function vincularVisitasAgenteALead(tx: Prisma.TransactionClient, sessionId: string, leadId: string) {
   await tx.visitaAgente.updateMany({ where: { sesion_id: sessionId, lead_id: null }, data: { lead_id: leadId } })
+  const aprobada = await tx.visitaAgente.findFirst({
+    where: { sesion_id: sessionId, estado: "aprobada", visita_externa_id: { not: null } },
+    orderBy: { recibido_at: "desc" },
+    select: { visita_externa_id: true },
+  })
+  if (!aprobada?.visita_externa_id) return
+  const yaTiene = await tx.visitaExterna.findUnique({ where: { lead_id: leadId }, select: { id: true } })
+  if (yaTiene) return
+  await tx.visitaExterna.updateMany({
+    where: { id: aprobada.visita_externa_id, lead_id: null },
+    data: { lead_id: leadId, vinculo: "agente", vinculado_at: new Date() },
+  })
 }

@@ -8,6 +8,7 @@ import { CONFIANZA_PILL, ESTADO_LABEL, ESTADO_PILL, duracion, fechaHora } from "
 import type { EntradaVisitaAgente } from "@/lib/visitas/agente"
 import { CAMPANA_AGENTE } from "@/lib/visitas/aprobar"
 import { VisitasMano, type VisitaFila } from "@/components/admin/visitas-mano"
+import { EncargarVisita } from "@/components/admin/encargar-visita"
 
 export const dynamic = "force-dynamic"
 
@@ -28,7 +29,7 @@ export default async function VisitasAgentePage({ searchParams }: { searchParams
       orderBy: { created_at: "desc" },
       take: 200,
       select: {
-        id: true, estado: true, created_at: true, recibido_at: true, duracion_s: true, confianza: true, intentos: true,
+        id: true, estado: true, created_at: true, recibido_at: true, duracion_s: true, confianza: true, intentos: true, sesion_id: true,
         entrada: true, criterios: true, descartados: true, errores: true, revision_comentario: true,
         lead: { select: { id: true, nombre: true, visita: { select: { id: true } } } },
       },
@@ -46,6 +47,7 @@ export default async function VisitasAgentePage({ searchParams }: { searchParams
       orderBy: { fecha: "desc" },
       include: { lead: { select: { id: true, nombre: true, email: true, diagnostico_v2: true } } },
     }),
+    // Leads sin visita, para colgarles una visita encargada a mano al agente.
     prisma.lead.findMany({
       where: { visita: null },
       orderBy: { created_at: "desc" },
@@ -88,7 +90,9 @@ export default async function VisitasAgentePage({ searchParams }: { searchParams
         </div>
       )}
 
-      <div className="flex flex-wrap gap-2">
+      <EncargarVisita candidatos={candidatos} configurado={agenteConfigurado()} />
+
+      <div className="mt-6 flex flex-wrap gap-2">
         <Link href="/admin/visitas" className={cn("rounded-full border px-3 py-1 text-xs font-medium", !filtro ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted")}>
           Todas · {total}
         </Link>
@@ -142,9 +146,12 @@ export default async function VisitasAgentePage({ searchParams }: { searchParams
                   <td className="px-4 py-3">
                     {v.lead ? (
                       <Link href={`/admin/leads/${v.lead.id}`} className="text-foreground hover:text-primary">{v.lead.nombre}</Link>
-                    ) : (
+                    ) : v.sesion_id ? (
                       <span className="text-xs text-muted-foreground">sin terminar el wizard</span>
+                    ) : (
+                      <span className="text-xs text-muted-foreground">sin lead</span>
                     )}
+                    {!v.sesion_id && <div className="text-xs text-primary">encargada desde el admin</div>}
                     {v.lead?.visita && <div className="text-xs text-muted-foreground">tiene visita a mano</div>}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">{fechaHora(v.created_at)}</td>
@@ -158,7 +165,7 @@ export default async function VisitasAgentePage({ searchParams }: { searchParams
         </table>
       </div>
 
-      <VisitasMano visitas={visitasMano} candidatos={candidatos} />
+      <VisitasMano visitas={visitasMano} />
     </div>
   )
 }

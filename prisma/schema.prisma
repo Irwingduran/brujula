@@ -46,6 +46,11 @@ model Lead {
   descripcion_problema  String    @default("")
   url_sitio             String    @default("")
   website_analisis      Json?
+  // Lo que el dueño declara de su negocio en el paso 1. Nombre y ciudad son
+  // obligatorios desde el 16 nov 2026 y cruzan al lead con la visita por fuera.
+  nombre_negocio        String?
+  ciudad                String?
+  que_vende             String?
   industria_otra        String?
   dolor_otro            String?
   herramienta_otra      String?

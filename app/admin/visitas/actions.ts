@@ -5,9 +5,9 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { aprobarVisitaAgente, rechazarVisitaAgente } from "@/lib/visitas/aprobar"
 import { prisma } from "@/lib/prisma"
-import { enviarWebhook, type EntradaVisitaAgente } from "@/lib/visitas/agente"
+import { enviarWebhook, encargarVisitaManual, EntradaManualSchema, type EntradaVisitaAgente } from "@/lib/visitas/agente"
 import { importarVisitasCsv } from "@/lib/visitas/importar"
-import { vincularVisitasPendientes, vincularManual, desvincular } from "@/lib/visitas/vincular"
+import { vincularVisitasPendientes } from "@/lib/visitas/vincular"
 import { regenerarDiagnostico } from "@/lib/diagnostico/regenerar"
 
 const RUTA = "/admin/visitas"
@@ -71,6 +71,34 @@ function volverLista(params: Record<string, string>) {
   redirect(`${RUTA}?${new URLSearchParams(params).toString()}`)
 }
 
+/** Encarga una visita al agente con los datos escritos en el admin, sin wizard. */
+export async function encargarVisitaManualAction(formData: FormData) {
+  await exigirSesion()
+  const campo = (k: string) => String(formData.get(k) ?? "")
+  const parsed = EntradaManualSchema.safeParse({
+    negocio: campo("negocio"),
+    ciudad: campo("ciudad"),
+    vende: campo("vende"),
+    giro: campo("giro") === "otra" ? campo("giro_otra") : campo("giro"),
+    url: campo("url"),
+    red: campo("red"),
+    leadId: campo("leadId"),
+    forzar: formData.get("forzar") === "on",
+  })
+  if (!parsed.success) volverLista({ error: parsed.error.issues[0]?.message ?? "Revisa los datos del negocio." })
+
+  const r = await encargarVisitaManual(parsed.data!)
+  if (!r.ok && r.error === "sin_agente") volverLista({ error: "El agente no está configurado (AGENTE_WEBHOOK_URL)." })
+  if (!r.ok && r.error === "duplicada") {
+    volverLista({ error: `Ya hay una visita viva de ese negocio en esa ciudad (${r.existenteId}). Ábrela, o marca «encargar de todos modos».` })
+  }
+  const ok = r as { ok: true; id: string; webhookOk: boolean }
+  if (parsed.data!.leadId) revalidatePath(`/admin/leads/${parsed.data!.leadId}`)
+  volver(ok.id, ok.webhookOk
+    ? { ok: "Visita encargada; el agente ya la tiene." }
+    : { error: "La visita quedó creada pero el webhook falló; revisa AGENTE_WEBHOOK_URL y la clave, y reenvíala desde aquí." })
+}
+
 const CAMPANA_RE = /^[a-z0-9_-]{2,40}$/
 
 export async function importarVisitasAction(formData: FormData) {
@@ -94,23 +122,6 @@ export async function importarVisitasAction(formData: FormData) {
     console.error("Error importando visitas:", error)
     volverLista({ error: "No se pudo importar el CSV. Revisa que sea el archivo que exporta visita.html." })
   }
-}
-
-export async function vincularVisitaAction(formData: FormData) {
-  await exigirSesion()
-  const visitaId = String(formData.get("visitaId") ?? "")
-  const leadId = String(formData.get("leadId") ?? "")
-  if (!visitaId || !leadId) volverLista({ error: "Elige un lead para vincular." })
-  await vincularManual(visitaId, leadId)
-  volverLista({ ok: "Visita vinculada. Si el lead ya tenía diagnóstico, regenéralo para que la retome." })
-}
-
-export async function desvincularVisitaAction(formData: FormData) {
-  await exigirSesion()
-  const visitaId = String(formData.get("visitaId") ?? "")
-  if (!visitaId) volverLista({ error: "Visita no encontrada." })
-  await desvincular(visitaId)
-  volverLista({ ok: "Visita desvinculada." })
 }
 
 export async function regenerarDiagnosticoAction(formData: FormData) {

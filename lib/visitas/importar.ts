@@ -11,7 +11,8 @@ export interface ImportacionResultado {
 
 /**
  * Importa el CSV de visita.html. Idempotente: la misma visita (mismo `id`)
- * se actualiza en vez de duplicarse, y el vínculo con el lead se conserva.
+ * se actualiza en vez de duplicarse, y el vínculo con el lead y la campaña
+ * original se conservan.
  */
 export async function importarVisitasCsv(text: string, campana: string): Promise<ImportacionResultado> {
   const { visitas, errores } = parseVisitasCsv(text)
@@ -22,7 +23,9 @@ export async function importarVisitasCsv(text: string, campana: string): Promise
     const data = rowADatos(row, campana)
     const existente = await prisma.visitaExterna.findUnique({ where: { codigo: row.id }, select: { id: true } })
     if (existente) {
-      await prisma.visitaExterna.update({ where: { codigo: row.id }, data })
+      // La campaña con la que entró se conserva: reimportar no re-etiqueta.
+      const { campana: _campana, ...sinCampana } = data
+      await prisma.visitaExterna.update({ where: { codigo: row.id }, data: sinCampana })
       actualizadas++
     } else {
       await prisma.visitaExterna.create({ data })

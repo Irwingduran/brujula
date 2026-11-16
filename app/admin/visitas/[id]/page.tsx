@@ -101,8 +101,10 @@ export default async function VisitaAgenteDetalle({ params, searchParams }: { pa
               <div className="text-xs text-muted-foreground">{v.lead.email}</div>
               {v.lead.visita && <div className="text-xs text-muted-foreground">Tiene visita a mano ({v.lead.visita.campana}): es la referencia.</div>}
             </>
-          ) : (
+          ) : v.sesion_id ? (
             <span className="text-xs text-muted-foreground">Sin lead todavía (no terminó el wizard).</span>
+          ) : (
+            <span className="text-xs text-muted-foreground">Encargada desde el admin, sin lead.</span>
           )}
           {v.visita_externa && <div className="mt-1 text-xs text-emerald-700">Materializada como VisitaExterna{v.visita_externa.lead_id ? " y vinculada al lead" : ""}.</div>}
         </div>
