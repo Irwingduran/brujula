@@ -1,4 +1,4 @@
-import OpenAI from "openai"
+import { hayProveedorLLM, nuevoClienteLLM } from "@/lib/ai/cliente"
 import { LLM_MODEL, completionParams } from "@/lib/ai/llm"
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
@@ -32,7 +32,7 @@ export async function POST(request: Request) {
       return NextResponse.json(lead.briefing_profesional)
     }
 
-    if (!process.env.OPENAI_API_KEY) {
+    if (!hayProveedorLLM()) {
       const fallback = getFallback(lead)
       await prisma.lead.update({
         where: { id: leadId },
@@ -182,9 +182,7 @@ Responde ÚNICAMENTE con JSON válido:
   }
 }`
 
-    const client = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-    })
+    const client = nuevoClienteLLM()
 
     const completion = await client.chat.completions.create({
       ...completionParams(LLM_MODEL, { maxTokens: 1800, temperature: 0.5 }),

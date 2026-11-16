@@ -3,6 +3,7 @@ import { Logo } from "@/components/shared/logo"
 
 const ENLACES = [
   { href: "/diagnostico", texto: "Diagnóstico" },
+  { href: "/soluciones", texto: "Soluciones" },
   { href: "/privacidad", texto: "Aviso de privacidad" },
   { href: "mailto:hola@somosbrujula.com.mx", texto: "hola@somosbrujula.com.mx" },
 ] as const
@@ -25,12 +26,12 @@ export function Footer() {
         </div>
 
         <nav aria-label="Pie de página" className="flex flex-col gap-3 text-sm md:items-end">
-          <ul className="flex flex-col gap-3 sm:flex-row sm:gap-6">
+          <ul className="flex flex-col gap-1 sm:flex-row sm:gap-6">
             {ENLACES.map((enlace) => (
               <li key={enlace.href}>
                 <Link
                   href={enlace.href}
-                  className="text-gray-600 transition-colors hover:text-gray-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
+                  className="inline-flex min-h-11 items-center text-gray-600 transition-colors hover:text-gray-950 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-violet-700"
                 >
                   {enlace.texto}
                 </Link>

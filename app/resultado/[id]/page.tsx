@@ -9,7 +9,6 @@ import { DiagnosisV2Renderer, DIAGNOSIS_CTA_MESSAGES } from "@/components/diagno
 import { parseDiagnosticoForDisplay } from "@/lib/diagnostico/compat"
 import { ResultadoCTAs } from "@/components/diagnosis/resultado-ctas"
 import { ServiciosRecomendados } from "@/components/diagnosis/servicios-recomendados"
-import { ResultAccessInitializer } from "@/components/diagnosis/result-access-initializer"
 import { CopyResultLink } from "@/components/diagnosis/copy-result-link"
 import { CheckCircle } from "@phosphor-icons/react/dist/ssr"
 import type { Metadata } from "next"
@@ -71,7 +70,6 @@ export default async function ResultadoPage({
 
   return (
     <div className="min-h-screen bg-background">
-      <ResultAccessInitializer token={id} />
       <TrackingPixel leadId={lead.id} />
 
       <header className="border-b border-border bg-card">
@@ -108,15 +106,14 @@ export default async function ResultadoPage({
             email={lead.email}
             telefono={lead.telefono}
             segmento={score.segmento}
-            resultToken={id}
             cupon={cupon}
             showServices
             showCtas
           />
         ) : canRenderLegacy ? (
-          <LegacyResultado lead={lead} score={score} resultToken={id} />
+          <LegacyResultado lead={lead} score={score} />
         ) : (
-          <UnavailableResultado lead={lead} score={score} resultToken={id} />
+          <UnavailableResultado lead={lead} score={score} />
         )}
       </main>
 
@@ -138,14 +135,13 @@ type ResultadoLead = {
 type ResultadoProps = {
   lead: ResultadoLead
   score: ScoreBreakdown
-  resultToken: string
 }
 
 /**
  * Último recurso: el lead existe pero ningún diagnóstico guardado se puede
  * mostrar. Se conservan las acciones para que el contacto no se pierda.
  */
-function UnavailableResultado({ lead, score, resultToken }: ResultadoProps) {
+function UnavailableResultado({ lead, score }: ResultadoProps) {
   return (
     <div className="mt-10 flex flex-col gap-6">
       <div className="rounded-xl border border-border bg-muted/30 p-6 text-center">
@@ -159,7 +155,6 @@ function UnavailableResultado({ lead, score, resultToken }: ResultadoProps) {
         email={lead.email}
         telefono={lead.telefono}
         segmento={score.segmento}
-        resultToken={resultToken}
         cupon={getCuponActivo(lead.cupon)}
         ctaMessages={DIAGNOSIS_CTA_MESSAGES}
       />
@@ -167,7 +162,7 @@ function UnavailableResultado({ lead, score, resultToken }: ResultadoProps) {
   )
 }
 
-function LegacyResultado({ lead, score, resultToken }: ResultadoProps) {
+function LegacyResultado({ lead, score }: ResultadoProps) {
   const raw = lead.diagnostico_ia as Record<string, unknown> | null
   const diagnosis = lead.diagnostico as DiagnosisResult
   const result = raw ?? {}
@@ -193,7 +188,6 @@ function LegacyResultado({ lead, score, resultToken }: ResultadoProps) {
         email={lead.email}
         telefono={lead.telefono}
         segmento={score.segmento}
-        resultToken={resultToken}
         cupon={getCuponActivo(lead.cupon)}
         ctaMessages={DIAGNOSIS_CTA_MESSAGES}
       />

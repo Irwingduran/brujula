@@ -199,7 +199,6 @@ export function Step4Results({ diagnosis, score, nombre, email, leadId, resultTo
           leadId={leadId!}
           email={email}
           segmento={score.segmento}
-          resultToken={resultToken}
           cupon={cupon}
           showFeedback
           showCtas={Boolean(leadId) && !v2Loading}
@@ -255,7 +254,6 @@ export function Step4Results({ diagnosis, score, nombre, email, leadId, resultTo
           leadId={leadId}
           email={email}
           segmento={score.segmento}
-          resultToken={resultToken}
           cupon={cupon}
           ctaMessages={DIAGNOSIS_CTA_MESSAGES}
         />

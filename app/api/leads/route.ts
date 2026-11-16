@@ -13,6 +13,7 @@ import type { WizardData, ScoreBreakdown } from "@/lib/types"
 import { clearWizardSessionCookie, getWizardSessionId } from "@/lib/wizard/session-cookie"
 import { OrigenSchema, leadOrigenFields } from "@/lib/origen"
 import { vincularVisitaParaLead } from "@/lib/visitas/vincular"
+import { vincularVisitasAgenteALead } from "@/lib/visitas/agente"
 import { limitLeadCreate } from "@/lib/rate-limit"
 import { getClientIp } from "@/lib/http/client-ip"
 import { versionPrivacidadConocida } from "@/lib/privacidad"
@@ -129,7 +130,10 @@ export async function POST(request: Request) {
             where: { id: sessionId, lead_id: null },
             data: { lead_id: lead.id },
           })
-          if (promoted.count) await vincularPromocion(tx, sessionId, lead.id)
+          if (promoted.count) {
+            await vincularPromocion(tx, sessionId, lead.id)
+            await vincularVisitasAgenteALead(tx, sessionId, lead.id)
+          }
         })
         await clearWizardSessionCookie()
       }

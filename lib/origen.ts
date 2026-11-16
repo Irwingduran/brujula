@@ -8,6 +8,8 @@ import { z } from "zod"
  * `cupon` canjea un beneficio visible en el resultado (ver CUPONES),
  * `v` es el código de la tarjeta "Brújula te visitó" (sólo para cruzar con la
  * investigación previa), `ref` es una referencia libre sin beneficio.
+ * `qa=1` marca la sesión como prueba: no encarga la visita por fuera al
+ * agente (docs/AGENTE_VISITA_EXTERNA.md) y no llega al Lead.
  * Se captura al entrar a cualquier página (OrigenCapture), se guarda en
  * localStorage para sobrevivir recargas y se envía al crear el lead.
  */
@@ -43,9 +45,12 @@ export const OrigenSchema = z.object({
   cupon: z.string().trim().toUpperCase().regex(CODE).optional(),
   visita: z.string().trim().toUpperCase().regex(CODE).optional(),
   ref: z.string().trim().toLowerCase().regex(/^[a-z0-9_-]{2,32}$/).optional(),
+  qa: z.literal(true).optional(),
 }).strict()
 
 export type Origen = z.infer<typeof OrigenSchema>
+
+const ORIGEN_KEYS = ["cupon", "visita", "ref", "qa"] as const
 
 /** Cupón vigente y conocido, o null. */
 export function getCuponActivo(codigo: string | null | undefined, now = new Date()): Cupon | null {
@@ -73,14 +78,15 @@ export function parseOrigenFromSearch(search: string): Origen | null {
     cupon: params.get("cupon") ?? undefined,
     visita: params.get("v") ?? undefined,
     ref: params.get("ref") ?? undefined,
+    qa: params.get("qa") === "1" ? (true as const) : undefined,
   }
   const parsed = OrigenSchema.safeParse(raw)
   if (!parsed.success) {
     // Un parámetro malformado no debe tirar los demás.
     const clean: Origen = {}
-    for (const key of ["cupon", "visita", "ref"] as const) {
+    for (const key of ORIGEN_KEYS) {
       const one = OrigenSchema.safeParse({ [key]: raw[key] })
-      if (one.success && one.data[key]) clean[key] = one.data[key]
+      if (one.success && one.data[key]) (clean as Record<string, unknown>)[key] = one.data[key]
     }
     return Object.keys(clean).length ? clean : null
   }
@@ -90,8 +96,8 @@ export function parseOrigenFromSearch(search: string): Origen | null {
 /** Quita claves `undefined` (zod las conserva) y devuelve null si no queda nada. */
 function compact(origen: Origen): Origen | null {
   const clean: Origen = {}
-  for (const key of ["cupon", "visita", "ref"] as const) {
-    if (origen[key]) clean[key] = origen[key]
+  for (const key of ORIGEN_KEYS) {
+    if (origen[key]) (clean as Record<string, unknown>)[key] = origen[key]
   }
   return Object.keys(clean).length ? clean : null
 }

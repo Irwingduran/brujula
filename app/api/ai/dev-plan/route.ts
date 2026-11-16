@@ -1,4 +1,4 @@
-import OpenAI from "openai"
+import { hayProveedorLLM, nuevoClienteLLM } from "@/lib/ai/cliente"
 import { LLM_MODEL, completionParams } from "@/lib/ai/llm"
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
@@ -38,13 +38,11 @@ export async function POST(request: Request) {
     const queryContexto = `Plan de desarrollo para ${lead.industria}. Dolores: ${lead.dolores_principales.join(", ")}. Herramientas: ${lead.herramientas_actuales.join(", ")}. Presupuesto: ${lead.presupuesto}. Urgencia: ${lead.urgencia}`
     const guidance = await getPromptGuidance(industryCode, { query: queryContexto, segmento: null, etapa: "plan_desarrollo" })
 
-    if (!process.env.OPENAI_API_KEY) {
+    if (!hayProveedorLLM()) {
       return NextResponse.json(getFallback(industryLabel))
     }
 
-    const client = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-    })
+    const client = nuevoClienteLLM()
 
     const prompt = `Eres un consultor técnico senior que diseña planes de desarrollo para agencias que venden soluciones digitales a PYMEs. Tu trabajo es analizar los datos de un lead y generar un plan de desarrollo que el AGENCIA/ADMIN pueda ejecutar.
 

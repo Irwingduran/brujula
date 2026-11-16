@@ -19,7 +19,6 @@ type DiagnosisV2RendererProps = {
   email: string
   telefono?: string | null
   segmento: ScoreBreakdown["segmento"]
-  resultToken?: string | null
   cupon?: Cupon | null
   showFeedback?: boolean
   showServices?: boolean
@@ -38,7 +37,6 @@ export function DiagnosisV2Renderer({
   email,
   telefono,
   segmento,
-  resultToken,
   cupon,
   showFeedback = false,
   showServices = false,
@@ -59,7 +57,6 @@ export function DiagnosisV2Renderer({
           email={email}
           telefono={telefono}
           segmento={segmento}
-          resultToken={resultToken}
           cupon={cupon}
           ctaMessages={DIAGNOSIS_CTA_MESSAGES}
         />

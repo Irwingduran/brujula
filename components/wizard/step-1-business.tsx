@@ -4,7 +4,7 @@ import { INDUSTRIES, COMPANY_SIZES, PAIN_POINTS, CURRENT_TOOLS, INDUSTRY_PAIN_SU
 import type { WizardStep1Data, PainPoint, CompanySize, CurrentTool, WebsiteAnalysis, PresenciaAnalysis } from "@/lib/types"
 import { useState, useEffect, useRef, useCallback } from "react"
 import { motion } from "framer-motion"
-import { Check, CaretDown, Buildings, UsersThree, Warning, Wrench, ArrowRight, SpinnerGap, Sparkle, CheckCircle, Globe, User, MapPin } from "@phosphor-icons/react"
+import { Check, CaretDown, Buildings, UsersThree, Warning, Wrench, ArrowRight, SpinnerGap, Sparkle, CheckCircle, Globe, User, Storefront } from "@phosphor-icons/react"
 import { cn } from "@/lib/utils"
 import { StepNavTop, scrollToFirstError } from "./step-nav-top"
 import { CuponField } from "./cupon-field"
@@ -47,6 +47,22 @@ const PRESENCIA_GOOGLE = process.env.NEXT_PUBLIC_PRESENCIA_GOOGLE === "1"
  */
 type PainOverrideMap = Partial<Record<PainPoint, { label: string; description: string }>>
 const painPointsCache = new Map<string, { overrides: PainOverrideMap; hints: string[] }>()
+// Ejemplos concretos por industria para el campo "¿Y en concreto qué ofreces?".
+const EJEMPLOS_QUE_VENDE: Record<string, string> = {
+  restaurante: "Ej: tacos de trompo, sushi, comida corrida",
+  retail: "Ej: ropa para niños, refacciones, ferretería",
+  servicios_profesionales: "Ej: despacho contable, abogados laborales, arquitectura",
+  salud: "Ej: dentista, nutrióloga, fisioterapia",
+  educacion: "Ej: clases de inglés, regularización, cursos de barbería",
+  inmobiliaria: "Ej: renta de departamentos, venta de terrenos, administración de condominios",
+  tecnologia: "Ej: desarrollo de apps, soporte de redes, cámaras de seguridad",
+  manufactura: "Ej: uniformes industriales, muebles de madera, inyección de plástico",
+  logistica: "Ej: fletes locales, mudanzas, paquetería",
+}
+function placeholderQueVende(industria: string): string {
+  return EJEMPLOS_QUE_VENDE[industria] ?? "Ej: uniformes industriales, taller mecánico, clases de inglés"
+}
+
 function painPointsCacheKey(industria: string, industriaOtra?: string): string {
   return industria === "otra" ? `otra:${(industriaOtra ?? "").trim().toLowerCase()}` : industria
 }
@@ -73,7 +89,7 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
   const websiteAnalysisRef = useRef<WebsiteAnalysis | null>(data?.website_analysis ?? null)
   const lastAnalyzedUrl = useRef(data?.url_sitio ?? "")
 
-  // Presencia exterior: cómo lo encuentra un cliente nuevo (opcional, recomendado)
+  // Tu negocio: nombre y ciudad (obligatorios) y qué vende; alimentan la presencia exterior
   const [nombreNegocio, setNombreNegocio] = useState(data?.nombre_negocio ?? "")
   const [ciudad, setCiudad] = useState(data?.ciudad ?? "")
   const [queVende, setQueVende] = useState(data?.que_vende ?? "")
@@ -224,10 +240,8 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
     if (urlSitio.trim() && !isValidUrl(urlSitio)) {
       e.urlSitio = "Ingresa un dominio válido (ej: tunegocio.com)"
     }
-    // Presencia: si llena uno, necesita los dos para poder buscarlo
-    if (Boolean(nombreNegocio.trim()) !== Boolean(ciudad.trim())) {
-      e.presencia = "Para buscarte en Google necesitamos el nombre del negocio y la ciudad"
-    }
+    if (!nombreNegocio.trim()) e.nombreNegocio = "Escribe el nombre de tu negocio"
+    if (!ciudad.trim()) e.ciudad = "¿En qué ciudad está tu negocio?"
     setErrors(e)
     return Object.keys(e).length === 0
   }
@@ -365,6 +379,47 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
         </p>
       </motion.div>
 
+      {/* Tu negocio: nombre y ciudad son obligatorios. Alimentan la presencia
+          exterior (Places, cuando NEXT_PUBLIC_PRESENCIA_GOOGLE) y la visita por
+          fuera del agente (lib/visitas/agente.ts); al usuario no se le explica
+          qué se hace con ellos, es trabajo de fondo. */}
+      <motion.fieldset variants={itemVariants} className="glass-card rounded-2xl p-6">
+        <div className="flex items-center gap-3 mb-4">
+          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
+            <Storefront className="h-5 w-5" />
+          </div>
+          <legend className="text-base font-semibold text-foreground">¿Cuál es tu negocio?</legend>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div>
+            <label htmlFor="nombre_negocio" className="mb-1.5 block text-sm font-medium text-foreground">Nombre del negocio</label>
+            <input
+              id="nombre_negocio"
+              type="text"
+              value={nombreNegocio}
+              onChange={(e) => setNombreNegocio(e.target.value)}
+              placeholder="Ej: Taller Hernández"
+              maxLength={120}
+              className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            />
+            {errors.nombreNegocio && <p className="mt-2 text-sm text-destructive font-medium">{errors.nombreNegocio}</p>}
+          </div>
+          <div>
+            <label htmlFor="ciudad" className="mb-1.5 block text-sm font-medium text-foreground">Ciudad</label>
+            <input
+              id="ciudad"
+              type="text"
+              value={ciudad}
+              onChange={(e) => setCiudad(e.target.value)}
+              placeholder="Ej: Monterrey"
+              maxLength={80}
+              className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            />
+            {errors.ciudad && <p className="mt-2 text-sm text-destructive font-medium">{errors.ciudad}</p>}
+          </div>
+        </div>
+      </motion.fieldset>
+
       {/* Industry */}
       <motion.fieldset variants={itemVariants} className="glass-card rounded-2xl p-6">
         <div className="flex items-center gap-3 mb-4">
@@ -403,6 +458,25 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
         )}
         {errors.industria && <p className="mt-2 text-sm text-destructive font-medium">{errors.industria}</p>}
         {errors.industriaOtra && <p className="mt-2 text-sm text-destructive font-medium">{errors.industriaOtra}</p>}
+        {/* Precisión dentro de la categoría: lo que un cliente escribiría para
+            buscar sin saber el nombre. Alimenta la presencia exterior y la
+            visita del agente; aquí sólo se pide como detalle de la industria. */}
+        {industria && (
+          <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="mt-4">
+            <label htmlFor="que_vende" className="mb-1.5 block text-sm font-medium text-foreground">
+              ¿Y en concreto qué ofreces? <span className="font-normal text-muted-foreground">(opcional)</span>
+            </label>
+            <input
+              id="que_vende"
+              type="text"
+              value={queVende}
+              onChange={(e) => setQueVende(e.target.value)}
+              placeholder={placeholderQueVende(industria)}
+              maxLength={120}
+              className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
+            />
+          </motion.div>
+        )}
       </motion.fieldset>
 
       {/* Company Size */}
@@ -547,66 +621,6 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
         {errors.dolorOtro && <p className="mt-2 text-sm text-destructive font-medium">{errors.dolorOtro}</p>}
         {errors.dolores && <p className="mt-2 text-sm text-destructive font-medium">{errors.dolores}</p>}
       </motion.fieldset>
-
-      {/* Presencia exterior: se busca en Google como lo haría un cliente nuevo */}
-      {PRESENCIA_GOOGLE && (
-      <motion.div variants={itemVariants} className="glass-card rounded-2xl p-6">
-        <div className="flex items-center gap-3 mb-4">
-          <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-primary/10 text-primary">
-            <MapPin className="h-5 w-5" />
-          </div>
-          <div>
-            <h3 className="text-base font-semibold text-foreground">
-              ¿Cómo te encuentra un cliente nuevo? (recomendado)
-            </h3>
-            <p className="text-sm text-muted-foreground">
-              Te buscamos en Google como lo haría alguien que no te conoce y te decimos qué ve.
-            </p>
-          </div>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <div>
-            <label htmlFor="nombre_negocio" className="mb-1.5 block text-sm font-medium text-foreground">Nombre del negocio</label>
-            <input
-              id="nombre_negocio"
-              type="text"
-              value={nombreNegocio}
-              onChange={(e) => setNombreNegocio(e.target.value)}
-              placeholder="Ej: Taller Hernández"
-              maxLength={120}
-              className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
-            />
-          </div>
-          <div>
-            <label htmlFor="ciudad" className="mb-1.5 block text-sm font-medium text-foreground">Ciudad</label>
-            <input
-              id="ciudad"
-              type="text"
-              value={ciudad}
-              onChange={(e) => setCiudad(e.target.value)}
-              placeholder="Ej: Monterrey"
-              maxLength={80}
-              className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
-            />
-          </div>
-          <div className="sm:col-span-2">
-            <label htmlFor="que_vende" className="mb-1.5 block text-sm font-medium text-foreground">
-              ¿Qué buscaría en Google alguien que necesita lo que vendes?
-            </label>
-            <input
-              id="que_vende"
-              type="text"
-              value={queVende}
-              onChange={(e) => setQueVende(e.target.value)}
-              placeholder="Ej: uniformes industriales, taller mecánico, despacho contable"
-              maxLength={120}
-              className="w-full rounded-xl border-2 border-border bg-white px-4 py-3 text-base text-foreground transition-all focus:border-primary focus:outline-none focus:ring-4 focus:ring-primary/10"
-            />
-          </div>
-        </div>
-        {errors.presencia && <p className="mt-2 text-sm text-destructive font-medium">{errors.presencia}</p>}
-      </motion.div>
-      )}
 
       {/* Website */}
       <motion.div variants={itemVariants} className="glass-card rounded-2xl p-6">

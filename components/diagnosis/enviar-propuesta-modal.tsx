@@ -30,10 +30,9 @@ interface Props {
   email: string
   open: boolean
   onClose: () => void
-  source?: "result_primary_cta"
 }
 
-export function EnviarPropuestaModal({ leadId, email, open, onClose, source }: Props) {
+export function EnviarPropuestaModal({ leadId, email, open, onClose }: Props) {
   const [enviando, setEnviando] = useState(false)
   const [exito, setExito] = useState(false)
   const [error, setError] = useState<ProposalError | null>(null)
@@ -46,7 +45,6 @@ export function EnviarPropuestaModal({ leadId, email, open, onClose, source }: P
       const res = await fetch(`/api/leads/${leadId}/enviar-propuesta`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ source }),
       })
       const data = await res.json().catch(() => ({}))
 

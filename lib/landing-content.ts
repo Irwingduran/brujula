@@ -28,6 +28,12 @@ export const HERO = {
     "Nos cuentas cómo vendes, te buscamos como un cliente nuevo y cruzamos las dos cosas para decirte por dónde empezar.",
   primaryCta: "Empezar mi diagnóstico gratis",
   secondaryCta: "Ver qué recibes",
+  // Rótulo del instrumento: sin él, el panel parece la captura de otro
+  // producto. Con él, es la muestra de lo que te vas a llevar.
+  instrumentoLabel: "Así se ve tu resultado",
+  // La mecánica, en el hero y no sólo a media página: es lo que contesta
+  // "¿qué es esto?" antes de que la persona decida bajar.
+  pasosLabel: "Cómo funciona",
 } as const
 
 // ── INSTRUMENTO DEL HERO ──

@@ -1,4 +1,4 @@
-import OpenAI from "openai"
+import { hayProveedorLLM, nuevoClienteLLM } from "@/lib/ai/cliente"
 import { LLM_MODEL, completionParams } from "@/lib/ai/llm"
 import { NextResponse } from "next/server"
 import { getPromptGuidance } from "@/lib/diagnostico/knowledge"
@@ -39,14 +39,12 @@ export async function POST(request: Request) {
     const maxQuestions = MAX_ADAPTIVE_QUESTIONS_BY_ROUND[round]
 
     // Si no hay API key, retornar preguntas de fallback
-    if (!process.env.OPENAI_API_KEY) {
-      console.warn("OPENAI_API_KEY no configurada, usando preguntas de fallback")
+    if (!hayProveedorLLM()) {
+      console.warn("Sin llave de OpenRouter ni de OpenAI, usando preguntas de fallback")
       return NextResponse.json(buildQuestionsResponse(getFallbackQuestions(round), round, maxQuestions))
     }
 
-    const client = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-    })
+    const client = nuevoClienteLLM()
 
     // === CONTEXTO DE RESPUESTAS ANTERIORES ===
     const previousContext = previousAnswers.length > 0

@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input"
 import { Textarea } from "@/components/ui/textarea"
 import { Switch } from "@/components/ui/switch"
 import { Spinner } from "@/components/ui/spinner"
-import { SERVICE_CATEGORIES, type ServiceCategory } from "@/lib/servicios/catalog"
+import { SERVICE_CATEGORIES } from "@/lib/servicios/catalog"
 
 const INDUSTRIES = [
   { value: "restaurante", label: "Restaurante" },
@@ -106,15 +106,6 @@ export function ServiceFormModal({ open, onClose, onSave, initial }: ServiceForm
     setForm((prev) => ({
       ...prev,
       [key]: prev[key].includes(value) ? prev[key].filter((v) => v !== value) : [...prev[key], value],
-    }))
-  }
-
-  function toggleDeliverable(value: string) {
-    setForm((prev) => ({
-      ...prev,
-      deliverables: prev.deliverables.includes(value)
-        ? prev.deliverables.filter((v) => v !== value)
-        : [...prev.deliverables, value],
     }))
   }
 

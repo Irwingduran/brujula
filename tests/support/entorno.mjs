@@ -4,8 +4,9 @@
 // reales. Next.js lo carga para toda variable que no venga ya definida, así
 // que el servidor de pruebas arranca con TODAS esas variables fijadas a
 // propósito: base local, correos y Upstash vacíos, sin llave de OpenAI (las
-// rutas de IA usan sus respuestas de respaldo) y una URL de OpenAI que no
-// existe, para que cualquier llamada que se escape falle en vez de cobrar.
+// rutas de IA usan sus respuestas de respaldo) y las direcciones de OpenAI y
+// OpenRouter apuntadas a un puerto que no existe, para que cualquier llamada que
+// se escape falle en vez de cobrar.
 
 import { spawnSync } from "node:child_process"
 import { existsSync, readFileSync, rmSync } from "node:fs"
@@ -40,10 +41,16 @@ export function envDelServidor(puerto) {
     UPSTASH_REDIS_REST_TOKEN: "",
     OPENAI_API_KEY: "",
     OPENAI_BASE_URL: "http://127.0.0.1:9/v1",
+    OPEN_ROUTER_KEY: "",
+    OPENROUTER_BASE_URL: "http://127.0.0.1:9/v1",
     CRON_SECRET: "cron-de-pruebas",
     NEXT_PUBLIC_AGENDA_URL: "",
     NEXT_PUBLIC_PRESENCIA_GOOGLE: "",
     GOOGLE_PLACES_API_KEY: "",
+    // Sin webhook el wizard no encarga visitas por fuera al agente.
+    AGENTE_WEBHOOK_URL: "",
+    AGENTE_WEBHOOK_KEY: "",
+    AGENTE_VISITAS_TOKEN: "",
   }
   // Cualquier otra variable del .env (Brevo, Upstash, WhatsApp, llaves de
   // terceros…) se vacía, incluidas las que se agreguen en el futuro.

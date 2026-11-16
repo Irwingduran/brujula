@@ -1,4 +1,4 @@
-import OpenAI from "openai"
+import { hayProveedorLLM, nuevoClienteLLM } from "@/lib/ai/cliente"
 import { LLM_MODEL_LIGHT, completionParams } from "@/lib/ai/llm"
 import { NextResponse } from "next/server"
 import { PAIN_POINTS, INDUSTRY_PAIN_OVERRIDES, INDUSTRY_PAIN_HINTS } from "@/lib/constants"
@@ -40,7 +40,7 @@ export async function POST(request: Request) {
       return NextResponse.json({ error: "Industria requerida" }, { status: 400 })
     }
 
-    if (!process.env.OPENAI_API_KEY) {
+    if (!hayProveedorLLM()) {
       return NextResponse.json(getFallback(industria))
     }
 
@@ -86,9 +86,7 @@ Responde ÚNICAMENTE con JSON válido:
   "hints": ["...", "...", "..."]
 }`
 
-    const client = new OpenAI({
-      apiKey: process.env.OPENAI_API_KEY,
-    })
+    const client = nuevoClienteLLM()
 
     const completion = await client.chat.completions.create({
       ...completionParams(LLM_MODEL_LIGHT, { maxTokens: 600, temperature: 0.7 }),

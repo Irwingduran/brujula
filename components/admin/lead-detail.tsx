@@ -5,7 +5,7 @@ import { toast } from "sonner"
 
 import { useState } from "react"
 import type { Lead, PipelineStage } from "@/lib/types"
-import { PIPELINE_STAGES, INDUSTRIES, PAIN_POINTS, COMPANY_SIZES, BUDGET_RANGES, URGENCY_OPTIONS, BRANCH_CONFIGS, optionDisplayLabel } from "@/lib/constants"
+import { PIPELINE_STAGES, INDUSTRIES, PAIN_POINTS, COMPANY_SIZES, BUDGET_RANGES, URGENCY_OPTIONS, optionDisplayLabel } from "@/lib/constants"
 import { getBranchFieldLabel, getBranchOptionLabel } from "@/lib/branching"
 import { CUPONES } from "@/lib/origen"
 import { ScoreBadge } from "./score-badge"

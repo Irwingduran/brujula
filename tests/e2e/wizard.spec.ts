@@ -22,10 +22,11 @@ test("recargar la página retoma el borrador en el paso donde iba", async ({ pag
   await expect(page.locator("#email")).toBeVisible()
 })
 
-test("el wizard completo termina en un resultado con sus tres caminos, abrible por su enlace", async ({ page, browser }) => {
+test("el wizard completo termina en un resultado con sus dos caminos, abrible por su enlace", async ({ page, browser }) => {
   const datos = datosUnicos()
   await completarWizard(page, datos)
-  for (const camino of ["Llamada con un experto", "Diagnóstico a fondo", "Recibirlo por correo"]) {
+  // El tercer camino, el diagnóstico a fondo, se retiró el 7 de noviembre de 2026.
+  for (const camino of ["Llamada con un experto", "Recibirlo por correo"]) {
     await expect(page.getByRole("button", { name: new RegExp(camino) })).toBeVisible()
   }
   const lead = await base.lead.findFirstOrThrow({ where: { email: datos.email } })

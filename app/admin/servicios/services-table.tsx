@@ -3,7 +3,7 @@
 import { useCallback, useState } from "react"
 import { MagnifyingGlass, CaretDown, CaretUp, Pencil, Trash, Plus } from "@phosphor-icons/react"
 import type { Service } from "@prisma/client"
-import { SERVICE_CATEGORIES, type ServiceCategory } from "@/lib/servicios/catalog"
+import { SERVICE_CATEGORIES } from "@/lib/servicios/catalog"
 import { ServiceFormModal, type ServiceFormData } from "@/components/admin/service-form-modal"
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"

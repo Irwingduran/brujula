@@ -20,9 +20,6 @@ export async function POST(
         { status: 429 },
       )
     }
-    const body = await request.json().catch(() => ({}))
-    const source = body?.source === "result_primary_cta" ? body.source : undefined
-
     const lead = await prisma.lead.findUnique({ where: { id } })
     if (!lead) {
       return NextResponse.json({ error: "Lead no encontrado" }, { status: 404 })
@@ -128,19 +125,6 @@ export async function POST(
         where: { id },
         data: { propuesta_enviada_at: ahora },
       })
-      if (source) {
-        const extension = await tx.diagnosisExtensionSession.findUnique({
-          where: { lead_id: id },
-          select: { id: true },
-        })
-        await tx.diagnosisExtensionEvent.create({
-          data: {
-            lead_id: id,
-            session_id: extension?.id,
-            event_type: "extension_proposal_requested",
-          },
-        })
-      }
     })
 
     return NextResponse.json({

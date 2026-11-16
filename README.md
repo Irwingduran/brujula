@@ -11,6 +11,43 @@ pnpm build      # prisma generate + next build
 
 ## FIX_NOTES
 
+- **El hero prometía pero no explicaba qué es Brújula.** Quien llegaba en frío leía «te decimos
+  qué arreglar primero» sin saber que es un diagnóstico en línea, que lo contesta uno mismo en
+  unos seis minutos y que el resultado llega al correo. Ahora el hero trae la mecánica en tres
+  pasos con sus tiempos y el panel lleva el rótulo «Así se ve tu resultado»; ambos reutilizan
+  texto que ya existía en `lib/landing-content.ts`, a media página de distancia.
+- **El demo del hero empezaba fuera de pantalla.** En un portátil había que bajar para ver la
+  parte que explica el producto. Ahora el hero es una sola pieza a dos columnas: promesa a la
+  izquierda, instrumento a la derecha, todo sobre el pliegue.
+- **Desborde horizontal a 320 px:** el contenido del instrumento ensanchaba la pista de la rejilla
+  y arrastraba a la columna del texto. `min-w-0` en las dos columnas, y el titular con `clamp`
+  para que encoja con la pantalla.
+- **El hero decía la promesa en un bloque plano.** Ahora el titular es el instrumento: las dos
+  mitades de la promesa separadas por el eje de la brújula, con la aguja asentándose en el norte
+  al cargar, y la mitad de «todavía no» en contorno en vez de relleno. Es el mismo texto de
+  `lib/landing-content.ts`, sin una palabra nueva.
+- **`/soluciones` era un bloque de seis tarjetas idénticas de siete pantallas, sin mapa.** Ahora
+  tiene carta de rumbos: cada problema lleva su rumbo en grados y la lista queda pegada mientras
+  lees (riel a la izquierda en escritorio, fichas bajo el menú en el celular, con la activa traída
+  a la vista). La tarjeta adelgazó: el contraste pasó de dos cajas a un viaje con la aguja en medio.
+- **Etiquetas de 11 px en las piezas nuevas.** Subieron a 12 px, que es el mínimo del proyecto.
+- **Desborde horizontal en el celular de `/soluciones`:** la fila de fichas crecía con su contenido
+  dentro de la rejilla; `min-w-0` la contiene y la lista se desliza por dentro.
+- **El riel no se quedaba pegado:** en una rejilla el hijo se estira a lo alto de la fila y `sticky`
+  se queda sin recorrido. `self-start` lo ancla.
+- **Los botones del hero vivían lejos de la frase que los justifica.** En escritorio el bloque era
+  `justify-between`: el texto quedaba a la izquierda y los dos botones se iban al extremo derecho,
+  sueltos. Ahora texto, botones y garantías van en una sola columna de 38 rem: la mirada baja en
+  línea recta (promesa → cómo → empezar). Las tres garantías («Gratis», «Sin tarjeta», «Sin
+  llamadas de venta») ya existían en `COMO_FUNCIONA.gratis`, a media página de distancia; se
+  reutilizan aquí, donde quitan el miedo al clic.
+- **Las anclas saltaban.** `html { scroll-behavior: smooth }` en `app/globals.css`, apagado con
+  `prefers-reduced-motion` (guía UX "Smooth Scroll", severidad alta).
+- **Los enlaces del pie medían 20 px de alto.** Pasan a `min-h-11` (44 px), que es el mínimo
+  táctil. Verificado: en la landing sólo queda bajo 44 px el enlace "Saltar al contenido", que
+  está oculto hasta recibir el foco.
+- **`/soluciones` no era alcanzable.** Se enlaza desde el menú (escritorio), el pie y una banda
+  nueva en la landing, y se sumó al `sitemap.xml`.
 - **El hero y su ilustración dependían de JavaScript para verse.** Se dibujaban con `opacity: 0`
   desde el servidor y Motion los mostraba al hidratar; si JS fallaba o tardaba, la primera pantalla
   quedaba vacía. Ahora la entrada es CSS (`.hero-entra`, `.hero-subraya` en `app/globals.css`):
@@ -116,6 +153,45 @@ pnpm build      # prisma generate + next build
   - `components/landing/reveal.tsx` (las demás secciones) sigue pintando `opacity: 0` desde el
     servidor: sin JavaScript, todo lo que está debajo del hero queda invisible.
 
+- **Banda de soluciones en la landing** (`components/landing/soluciones-banda.tsx`), después de
+  «Todavía no» y antes de «Cómo funciona». El orden es el argumento: primero lo que no te vamos a
+  vender, luego lo que sí existe. Lee su contenido de `lib/soluciones-content.ts`, el mismo archivo
+  que `/soluciones`, para que las dos páginas no se contradigan. Sin tachado en las muestras: en
+  «Todavía no» la raya cruza un consejo de tres palabras; aquí cruzaría tres renglones y dejaría de
+  leerse.
+- **La aguja del fondo apunta al rumbo de la sección que estás leyendo** (`useRumboDeSeccion` en
+  `components/ambient-background.tsx`). Es la subida de nivel del fondo 3D que ya existía: en una
+  brújula de verdad la aguja no gira porque sí, marca hacia dónde vas, y aquí cada sección tiene su
+  rumbo. 32° por sección —poco más de media vuelta en toda la página, sin marear—, con resorte
+  lento (rigidez 26, amortiguación 14). Se mide con `IntersectionObserver`, sin escuchar el scroll;
+  con movimiento reducido se queda en cero. El temblor de la aguja sigue siendo CSS, dentro, para
+  que las dos animaciones no se peleen.
+- **`/soluciones` usa la variante completa del fondo**, como la landing: es una página de lectura
+  larga, no una pantalla de trabajo.
+- **Reglas de `/soluciones`:** `design-system/brujula/pages/soluciones.md`. La que manda: cada
+  pieza dice qué hace, no qué cuesta, y recuerda que aparece en un plan sólo si el diagnóstico lo
+  pide. Sin precios (`BUG-024`) ni promesas de resultado (`DEC-027`) mientras esas dos sigan
+  abiertas.
+
+- **El dial de `/soluciones`** (`components/soluciones/entrada.tsx`): la brújula del sitio con seis
+  marcas, una por problema, cada una en su rumbo. Dice de un vistazo lo que la página tarda siete
+  pantallas en contar. Como la página ya trae su brújula, el fondo pasa a la variante «sólo carta»
+  (`amb-solo-carta`): conserva la carta náutica y retira la del fondo, porque la regla del sistema
+  es que a la vista haya una sola.
+- **La aguja dentro de cada tarjeta** gira de un rumbo al otro cuando la tarjeta recibe el puntero
+  o el foco. Es el paso de «Hoy» a «Con esto» hecho con el instrumento del producto, en vez de un
+  «VS» de video.
+
+- **Hero: el titular como dial** (`components/landing/hero.tsx` + `eje-hero.tsx`). Patrón
+  `editorial-grid-magazine` de UI/UX Pro Max —rejilla asimétrica, alto contraste, tipografía de
+  revista— llevado a la marca: la promesa partida en norte y sur, el eje en medio y la aguja de
+  `components/brujula-svg.tsx`, la misma del fondo y del panel, girando desde el sur hasta
+  asentarse en el norte con un resorte largo (rigidez 18, amortiguación 11, 0.5 s de retardo).
+  El contorno de la mitad de abajo (`.hero-contorno`) es el detalle que sólo este proyecto
+  tendría: «todavía no» pesa menos sin dejar de ser enorme. La entrada sigue siendo CSS, así que
+  el titular se lee completo sin JavaScript; con movimiento reducido la aguja ya está en el norte
+  y lo único que se pierde es el viaje.
+
 ## Prueba de dos minutos en el celular
 
 1. Abre la landing: el título, el texto y los botones entran en orden y "qué arreglar primero" se
@@ -128,3 +204,11 @@ pnpm build      # prisma generate + next build
    al diagnóstico.
 5. Gira el celular a horizontal: no aparece scroll lateral.
 6. En Ajustes, activa "Reducir movimiento" y recarga: todo aparece completo y quieto.
+7. Baja hasta «Lo que podemos construir»: las tres tarjetas se levantan al tocarlas y llevan a
+   `/soluciones`.
+8. En `/soluciones`, cada tarjeta parte en dos («Hoy» y «Con esto»), con el caso en monoespaciada
+   debajo. En el celular se apilan, «Hoy» arriba.
+9. En `/soluciones`, baja: la fila de fichas se queda bajo el menú y la del rumbo que lees se trae
+   sola a la vista. Toca una y salta a ese problema.
+10. Recarga la landing y mira el titular: la aguja viene del sur y se asienta apuntando a «qué
+    arreglar primero». Con «Reducir movimiento» ya está en el norte desde el principio.

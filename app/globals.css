@@ -160,6 +160,27 @@
   box-decoration-break: clone;
   animation: hero-subraya 0.8s cubic-bezier(0.65, 0, 0.35, 1) var(--d, 0s) both;
 }
+/* Mitad de abajo del titular: contorno en vez de relleno. Ocupa lo mismo y
+   pesa menos, que es lo que significa "todavía no". `paint-order` evita que
+   el trazo se coma el interior de las letras; con `color: transparent` el
+   texto sigue siendo texto, seleccionable y leído por el lector de pantalla.
+   Si el navegador no entiende `-webkit-text-stroke`, se ve relleno normal. */
+.hero-contorno {
+  color: transparent;
+  -webkit-text-stroke: 1.5px rgb(15 23 42 / 0.92);
+  paint-order: stroke fill;
+}
+@supports not (-webkit-text-stroke: 1px black) {
+  .hero-contorno { color: rgb(15 23 42 / 0.92); }
+}
+@media (min-width: 640px) {
+  .hero-contorno { -webkit-text-stroke-width: 2.5px; }
+}
+
+/* Las anclas de la landing y de /soluciones se deslizan en vez de saltar. */
+html { scroll-behavior: smooth; }
+
 @media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
   .hero-entra, .hero-subraya { animation: none; }
 }

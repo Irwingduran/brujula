@@ -5,6 +5,17 @@ generator client {
   provider = "prisma-client-js"
 }
 
+// Diagrama del modelo de datos, en mermaid. Se regenera en cada
+// `prisma generate` —incluido el postinstall—, así que no se desactualiza, y
+// GitHub lo dibuja solo. Vive junto al schema y no en `docs/`, que está fuera
+// de Git: la carpeta no existiría en el build de Vercel y la escritura
+// fallaría. Con salida .md no hace falta mermaid-cli ni navegador. Para
+// apagarlo: DISABLE_ERD=true.
+generator erd {
+  provider = "prisma-erd-generator"
+  output   = "../prisma/ERD.md"
+}
+
 datasource db {
   provider  = "postgresql"
   url       = env("DATABASE_URL")
@@ -98,6 +109,7 @@ model Lead {
   diagnosis_extension   DiagnosisExtensionSession?
   diagnosis_extension_events DiagnosisExtensionEvent[]
   visita                VisitaExterna?
+  visitas_agente        VisitaAgente[]
 
   @@index([origen])
 }
@@ -138,12 +150,62 @@ model VisitaExterna {
 
   lead_id          String?   @unique
   lead             Lead?     @relation(fields: [lead_id], references: [id], onDelete: SetNull)
-  vinculo          String?   // "codigo" | "dominio" | "email" | "manual"
+  vinculo          String?   // "codigo" | "dominio" | "email" | "manual" | "agente"
   vinculado_at     DateTime?
+  visita_agente    VisitaAgente?
 
   @@index([campana])
   @@index([codigo_corto])
   @@index([host])
+}
+
+// Visita por fuera hecha por el agente remoto (docs/AGENTE_VISITA_EXTERNA.md).
+// Guarda el encargo, lo que devolvió y la revisión del dueño. Al aprobarse se
+// materializa como VisitaExterna (campana "agente_v0") y el resultado público
+// la lee por el mismo camino que una visita a mano.
+model VisitaAgente {
+  id               String    @id @default(cuid())
+  created_at       DateTime  @default(now())
+  updated_at       DateTime  @updatedAt
+
+  // pendiente → en_curso → lista → aprobada | rechazada ; en_curso → fallida
+  estado           String    @default("pendiente")
+
+  sesion_id        String?   // WizardSession.id que la creó (paso 1)
+  lead_id          String?   // se llena cuando la sesión se promueve a Lead
+  lead             Lead?     @relation(fields: [lead_id], references: [id], onDelete: SetNull)
+
+  // Encargo (lo que se le mandó al agente por webhook)
+  entrada          Json
+  limite_minutos   Int       @default(10)
+  intentos         Int       @default(0)
+  enviado_at       DateTime? // último webhook aceptado (2xx)
+
+  // Resultado tal como llegó, y lo que quedó tras aplicar las reglas
+  resultado_raw    Json?
+  recibido_at      DateTime?
+  duracion_s       Int?
+  negocio_encontrado Json?   // { nombre, maps_url, direccion, confianza, municipio?, colonia?, telefonos?, tienda_terceros? }
+  confianza        String?   // alta | media | baja (copiada para filtrar)
+  criterios        Json?     // { itemId: índice de opción } ya validados
+  evidencia        Json?     // { itemId: { url, captura, nota } }
+  capturas         Json?     // [{ criterio, url, nombre, bytes, subida_at }] subidas por el agente
+  descartados      Json?     // [{ id, motivo }] criterios que no pasaron las reglas
+  errores          String[]  @default([])
+  competidor       String?
+  mensaje          String?
+  notas            String    @default("")
+
+  // Revisión del dueño (fase sombra)
+  revisado_at      DateTime?
+  revision_comentario String?
+
+  visita_externa_id String?  @unique // VisitaExterna creada al aprobar
+  visita_externa   VisitaExterna? @relation(fields: [visita_externa_id], references: [id], onDelete: SetNull)
+
+  @@index([estado])
+  @@index([sesion_id])
+  @@index([lead_id])
 }
 
 model Service {

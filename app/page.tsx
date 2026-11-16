@@ -4,6 +4,7 @@ import { Hero } from "@/components/landing/hero"
 import { QueRevisamos } from "@/components/landing/que-revisamos"
 import { LoQueRecibes } from "@/components/landing/lo-que-recibes"
 import { TodaviaNo } from "@/components/landing/todavia-no"
+import { SolucionesBanda } from "@/components/landing/soluciones-banda"
 import { ComoFunciona } from "@/components/landing/como-funciona"
 import { FAQSection } from "@/components/landing/faq"
 import { FinalCta } from "@/components/landing/final-cta"
@@ -38,6 +39,7 @@ export default function LandingPage() {
         <QueRevisamos />
         <LoQueRecibes />
         <TodaviaNo />
+        <SolucionesBanda />
         <ComoFunciona />
         <FAQSection />
         <FinalCta />

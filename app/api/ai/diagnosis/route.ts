@@ -1,4 +1,4 @@
-import OpenAI from "openai"
+import { hayProveedorLLM, nuevoClienteLLM } from "@/lib/ai/cliente"
 import { LLM_MODEL, completionParams } from "@/lib/ai/llm"
 import { NextResponse } from "next/server"
 import { getKnowledgePack, getIndustryBenchmarks, getPromptGuidance } from "@/lib/diagnostico/knowledge"
@@ -32,13 +32,11 @@ export async function POST(request: Request) {
     getPromptGuidance(industryCode, { query: queryContexto, segmento: null, etapa: "diagnostico" }),
   ])
 
-  if (!process.env.OPENAI_API_KEY) {
+  if (!hayProveedorLLM()) {
     return NextResponse.json(getFallback(industryCode))
   }
 
-  const client = new OpenAI({
-    apiKey: process.env.OPENAI_API_KEY,
-  })
+  const client = nuevoClienteLLM()
 
   const website = step1.website_analysis
   const websiteContext = website && !website.error

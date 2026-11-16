@@ -1,10 +1,11 @@
-import { NextResponse } from "next/server"
+import { NextResponse, after } from "next/server"
 import { randomUUID } from "crypto"
 import { prisma } from "@/lib/prisma"
 import { limitWizardSessionCreate, limitWizardSessionPatch } from "@/lib/rate-limit"
 import { getWizardSessionId, setWizardSessionCookie } from "@/lib/wizard/session-cookie"
 import { getClientIp } from "@/lib/http/client-ip"
 import { versionPrivacidadConocida } from "@/lib/privacidad"
+import { encargarVisitaDesdeSesion } from "@/lib/visitas/agente"
 
 // DATA-011 — progreso incremental del wizard antes de completarse.
 // El identificador de sesión vive en una cookie httpOnly generada aquí;
@@ -12,7 +13,9 @@ import { versionPrivacidadConocida } from "@/lib/privacidad"
 // Retención: 30 días desde la creación (purge_at), sin renovarse por
 // actividad, para no extender indefinidamente el plazo (ver CHANGELOG
 // Fase 2). Ninguna sesión sin lead_id puede disparar correo, WhatsApp
-// ni entrar al pipeline — esta ruta no lo hace.
+// ni entrar al pipeline — esta ruta no lo hace. La única salida hacia
+// afuera es el encargo de la visita por fuera al agente (al salir del
+// paso 1): investiga al negocio, no contacta al prospecto.
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000
 
@@ -80,6 +83,7 @@ export async function PATCH(request: Request) {
     const payload = body?.payload
     const nombre = typeof body?.nombre === "string" ? body.nombre : undefined
     const email = typeof body?.email === "string" ? body.email : undefined
+    const qa = body?.qa === true
 
     if (pasoActual === undefined || payload === undefined) {
       return NextResponse.json(
@@ -113,6 +117,13 @@ export async function PATCH(request: Request) {
         ...(email !== undefined ? { email } : {}),
       },
     })
+
+    // Al salir del paso 1 (paso_actual pasa a 1) ya hay negocio y ciudad:
+    // se encarga la visita por fuera al agente mientras el usuario sigue
+    // contestando. Corre después de responder; nunca bloquea ni falla el PATCH.
+    if (pasoActual >= 1) {
+      after(() => encargarVisitaDesdeSesion(sessionId, payload, qa))
+    }
 
     return NextResponse.json({ ok: true })
   } catch (error) {

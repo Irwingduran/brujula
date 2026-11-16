@@ -1,7 +1,8 @@
 import type { CSSProperties } from "react"
-import { ArrowRight, Compass } from "@phosphor-icons/react/dist/ssr"
-import { DIAGNOSTIC_PATH, HERO, RECIBES } from "@/lib/landing-content"
+import { ArrowRight, Check, Compass } from "@phosphor-icons/react/dist/ssr"
+import { COMO_FUNCIONA, DIAGNOSTIC_PATH, HERO, RECIBES } from "@/lib/landing-content"
 import { BotonPrincipal } from "./boton-principal"
+import { EjeHero } from "./eje-hero"
 import { InstrumentoHero } from "./instrumento-hero"
 
 /** Retardo como variable CSS para `.hero-entra` / `.hero-subraya`. */
@@ -10,15 +11,18 @@ function d(segundos: number): CSSProperties {
 }
 
 /**
- * Primera pantalla. Composición editorial: el título va a todo lo ancho en
- * dos renglones (la promesa completa de un vistazo), el texto y los botones
- * debajo, y abajo el instrumento: una demo donde eliges qué te pasa y la
- * brújula te da el rumbo y el plan. Reglas en
+ * Primera pantalla. El titular **es** el instrumento: la promesa viene partida
+ * en sus dos mitades —lo que va primero y lo que todavía no— y entre ellas
+ * pasa el eje de la brújula, con la aguja asentándose en el norte. De todo lo
+ * que podrías hacer, esto es lo que apunta. Reglas en
  * design-system/brujula/pages/landing.md. Contiene el único `h1`.
  *
- * La entrada es CSS (etiqueta → título → texto y botones → instrumento),
- * para que se pinte sin esperar a JavaScript; "qué arreglar primero" se
- * subraya después, como se marca una prioridad.
+ * La mitad de abajo va en contorno y no en relleno: se lee igual de grande,
+ * pero pesa menos, que es exactamente lo que significa "todavía no".
+ *
+ * La entrada es CSS (etiqueta → mitad de arriba → eje → mitad de abajo → texto
+ * y botones → instrumento), para que se pinte sin esperar a JavaScript; "qué
+ * arreglar primero" se subraya al final, como se marca una prioridad.
  *
  * Desde `lg` la sección ocupa una pantalla descontando el encabezado de 4rem
  * (`svh`, para que la barra del navegador móvil no la haga saltar).
@@ -26,7 +30,10 @@ function d(segundos: number): CSSProperties {
 export function Hero() {
   return (
     <section className="relative px-5 pb-16 pt-10 sm:px-6 lg:flex lg:min-h-[calc(100svh-4rem)] lg:flex-col lg:justify-center lg:py-10">
-      <div className="mx-auto w-full max-w-6xl">
+      {/* Dos columnas desde lg: la promesa a la izquierda y el instrumento a la
+          derecha, visible sin bajar. Antes el demo empezaba fuera de pantalla. */}
+      <div className="mx-auto grid w-full max-w-6xl items-start gap-10 lg:grid-cols-[minmax(0,1.02fr)_minmax(0,0.98fr)] lg:gap-14 xl:gap-20">
+        <div className="min-w-0">
         <p
           className="hero-entra inline-flex items-center gap-2 rounded-full border border-violet-200 bg-white/80 py-1 pl-1 pr-3 text-xs font-semibold text-violet-700 backdrop-blur-sm"
           style={d(0)}
@@ -37,24 +44,28 @@ export function Hero() {
           {HERO.badge}
         </p>
 
-        <h1
-          className="hero-entra mt-5 text-[2.5rem] font-bold leading-[1.02] tracking-[-0.045em] text-gray-950 sm:text-6xl lg:text-[clamp(3.5rem,5.3vw,4.85rem)]"
-          style={d(0.06)}
-        >
-          {HERO.headline.prefix}{" "}
-          <span className="hero-subraya text-violet-700" style={d(0.6)}>
-            {HERO.headline.highlight}
-          </span>{" "}
-          {/* En escritorio la promesa se parte justo donde cambia: lo que sí, lo que no. */}
-          <span className="lg:block">{HERO.headline.suffix}</span>
+        <h1 className="mt-6 text-[clamp(2.05rem,8.6vw,2.5rem)] font-bold leading-[1.02] tracking-[-0.045em] sm:text-[3.25rem] lg:text-[clamp(2.7rem,3.5vw,3.7rem)]">
+          <span className="hero-entra block text-gray-950" style={d(0.06)}>
+            {HERO.headline.prefix}{" "}
+            <span className="hero-subraya text-violet-700" style={d(0.9)}>
+              {HERO.headline.highlight}
+            </span>
+          </span>
+
+          <span className="hero-entra block" style={d(0.18)}>
+            <EjeHero />
+          </span>
+
+          {/* Contorno, no relleno: ocupa lo mismo y pesa menos. */}
+          <span className="hero-entra hero-contorno block" style={d(0.26)}>
+            {HERO.headline.suffix}
+          </span>
         </h1>
 
-        <div
-          className="hero-entra mt-6 flex flex-col gap-7 lg:flex-row lg:items-end lg:justify-between lg:gap-12"
-          style={d(0.14)}
-        >
-          <p className="max-w-[34rem] text-pretty text-lg leading-relaxed text-gray-600 sm:text-xl">{HERO.subtitle}</p>
-          <div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:items-center">
+        <div className="hero-entra mt-7" style={d(0.36)}>
+          <p className="text-pretty text-lg leading-relaxed text-gray-600 sm:text-xl">{HERO.subtitle}</p>
+
+          <div className="mt-6 flex flex-col gap-3 sm:flex-row sm:items-center">
             <BotonPrincipal href={DIAGNOSTIC_PATH}>
               {HERO.primaryCta}
               <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" aria-hidden="true" />
@@ -63,9 +74,47 @@ export function Hero() {
               {HERO.secondaryCta}
             </BotonPrincipal>
           </div>
+
+          <ul className="mt-5 flex flex-wrap items-center gap-x-5 gap-y-2 text-sm text-gray-600">
+            {COMO_FUNCIONA.gratis.map((garantia) => (
+              <li key={garantia} className="flex items-center gap-1.5">
+                <Check className="h-4 w-4 text-violet-700" weight="bold" aria-hidden="true" />
+                {garantia}
+              </li>
+            ))}
+          </ul>
+
+          {/* La mecánica, aquí y no sólo a media página: es lo que contesta
+              "¿qué es esto?" antes de que la persona decida bajar. Los tiempos
+              y los títulos son los mismos de "Cómo funciona", sin reescribir. */}
+          <div className="mt-7 border-t border-gray-200/80 pt-5">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-gray-500">{HERO.pasosLabel}</p>
+            <ol className="mt-4 grid gap-4 sm:grid-cols-3">
+              {COMO_FUNCIONA.pasos.map((paso, i) => (
+                <li key={paso.id} className="flex gap-3 sm:block">
+                  <span
+                    aria-hidden="true"
+                    className="font-mono text-xs tabular-nums text-violet-700 sm:block"
+                  >
+                    {i + 1}
+                  </span>
+                  <span className="block sm:mt-1.5">
+                    <span className="block text-sm font-semibold leading-snug text-gray-900">{paso.titulo}</span>
+                    <span className="mt-0.5 block text-sm text-gray-500">{paso.tiempo}</span>
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </div>
         </div>
 
-        <div className="hero-entra mt-10 lg:mt-12" style={d(0.3)}>
+        </div>
+
+        <div className="hero-entra min-w-0 lg:mt-2" style={d(0.46)}>
+          <p className="mb-3 flex items-center gap-2 text-xs font-semibold uppercase tracking-[0.18em] text-violet-700">
+            <Compass className="h-4 w-4" weight="fill" aria-hidden="true" />
+            {HERO.instrumentoLabel}
+          </p>
           <InstrumentoHero />
         </div>
       </div>

@@ -44,9 +44,6 @@ function createLimiter(prefix: string, tokens: number, window: `${number} ${"s" 
 
 const wizardSessionCreateLimiter = createLimiter("wizard-session-create", 5, "10 m")
 const wizardSessionPatchLimiter = createLimiter("wizard-session-patch", 30, "10 m")
-const diagnosisExtensionCreateLimiter = createLimiter("diagnosis-extension-create", 5, "10 m")
-const diagnosisExtensionPatchLimiter = createLimiter("diagnosis-extension-patch", 30, "10 m")
-const diagnosisExtensionEmailLimiter = createLimiter("diagnosis-extension-email", 3, "1 h")
 const adminLoginLimiter = createLimiter("admin-login", 10, "1 m")
 const aiPainPointsLimiter = createLimiter("ai-pain-points", 10, "10 m")
 const aiQuestionsLimiter = createLimiter("ai-questions", 10, "10 m")
@@ -64,7 +61,6 @@ const leadEmailPorIpLimiter = createLimiter("lead-email-ip", 10, "1 h")
 const leadLlamadaPorLeadLimiter = createLimiter("lead-llamada-lead", 3, "1 h")
 const leadLlamadaPorIpLimiter = createLimiter("lead-llamada-ip", 10, "1 h")
 const leadTrackLimiter = createLimiter("lead-track", 60, "10 m")
-const resultAccessLimiter = createLimiter("result-access", 60, "10 m")
 
 async function limit(limiter: Ratelimit | null, identifier: string) {
   if (!limiter) return ALLOWED_WHEN_UNCONFIGURED
@@ -84,21 +80,6 @@ export function limitWizardSessionPatch(sessionId: string) {
 /** Intento de login de admin. Identificador: IP. */
 export function limitAdminLogin(ip: string) {
   return limit(adminLoginLimiter, ip)
-}
-
-/** Creación o reanudación de diagnóstico extendido. Identificador: IP. */
-export function limitDiagnosisExtensionCreate(ip: string) {
-  return limit(diagnosisExtensionCreateLimiter, ip)
-}
-
-/** Escritura de una respuesta del diagnóstico extendido. Identificador: sesión. */
-export function limitDiagnosisExtensionPatch(sessionId: string) {
-  return limit(diagnosisExtensionPatchLimiter, sessionId)
-}
-
-/** Envío del diagnóstico completo por correo. Identificador: sesión. */
-export function limitDiagnosisExtensionEmail(sessionId: string) {
-  return limit(diagnosisExtensionEmailLimiter, sessionId)
 }
 
 /** Personalizar desafíos por industria (paso 1). Identificador: IP. */
@@ -165,7 +146,3 @@ export function limitLeadTrack(ip: string) {
   return limit(leadTrackLimiter, ip)
 }
 
-/** Canjear o registrar eventos del enlace de resultado. Identificador: IP. */
-export function limitResultAccess(ip: string) {
-  return limit(resultAccessLimiter, ip)
-}

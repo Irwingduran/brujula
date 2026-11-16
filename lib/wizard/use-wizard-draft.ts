@@ -3,6 +3,7 @@
 import { useCallback, useRef } from "react"
 import type { WizardData } from "@/lib/types"
 import { PRIVACIDAD_VERSION } from "@/lib/privacidad"
+import { loadOrigen } from "@/lib/origen"
 
 /**
  * Espejo local + sincronización a `WizardSession` (DATA-011).
@@ -104,6 +105,8 @@ export function useWizardDraft(initialServerSessionActive = false) {
       // Sincronización a servidor: en segundo plano, no bloquea el flujo.
       if (!hasServerSession.current) return
       const { nombre, email } = extractContact(wizardData)
+      // ?qa=1 en la URL: sesión de prueba, no encarga la visita por fuera.
+      const qa = loadOrigen()?.qa === true
 
       fetch("/api/wizard-session", {
         method: "PATCH",
@@ -113,6 +116,7 @@ export function useWizardDraft(initialServerSessionActive = false) {
           payload: wizardData,
           ...(nombre ? { nombre } : {}),
           ...(email ? { email } : {}),
+          ...(qa ? { qa } : {}),
         }),
       }).catch(() => {
         // Fallo silencioso: el espejo local conserva el progreso y el
