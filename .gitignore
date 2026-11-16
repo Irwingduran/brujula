@@ -32,3 +32,6 @@ next-env.d.ts
 # QA-008: resultados de Playwright
 /test-results/
 /playwright-report/
+
+# Skills instaladas con `npx skills add`: viven en ~/.claude/skills, no en el repo.
+.agents/

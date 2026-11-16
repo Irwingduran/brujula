@@ -1,11 +1,9 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter } from "next/navigation"
-import { UserCircle, Envelope, Ticket, CalendarCheck, Sparkle } from "@phosphor-icons/react"
+import { UserCircle, Envelope, Ticket, CalendarCheck } from "@phosphor-icons/react"
 import { cn } from "@/lib/utils"
 import type { Cupon } from "@/lib/origen"
-import type { ExtensionEventType } from "@/lib/diagnosis-extension/analytics"
 import { SolicitarLlamadaModal } from "./solicitar-llamada-modal"
 import { EnviarPropuestaModal } from "./enviar-propuesta-modal"
 
@@ -15,51 +13,16 @@ interface Props {
   telefono?: string | null
   segmento: string
   ctaMessages: Record<string, string>
-  resultToken?: string | null
   /** Cupón vigente con el que llegó el lead (ver lib/origen.ts); muestra su beneficio. */
   cupon?: Cupon | null
 }
 
-export function ResultadoCTAs({ leadId, email, telefono, segmento, ctaMessages, resultToken, cupon }: Props) {
-  const router = useRouter()
+export function ResultadoCTAs({ leadId, email, telefono, segmento, ctaMessages, cupon }: Props) {
   const [llamadaOpen, setLlamadaOpen] = useState(false)
   const [propuestaOpen, setPropuestaOpen] = useState(false)
-  const [continuing, setContinuing] = useState(false)
-  const [extensionError, setExtensionError] = useState("")
-
-  function track(event: ExtensionEventType) {
-    if (!resultToken) return
-    void fetch("/api/result-access", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ token: resultToken, event }),
-    }).catch(() => {})
-  }
 
   function openLlamada() {
-    track("extension_choice_call")
     setLlamadaOpen(true)
-  }
-
-  // Canjea el enlace por la cookie de la extensión (registra
-  // extension_choice_continue en el servidor) y entra al cuestionario.
-  async function continueDiagnosis() {
-    if (!resultToken) return
-    track("extension_cta_clicked")
-    setContinuing(true)
-    setExtensionError("")
-    try {
-      const response = await fetch("/api/result-access", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ token: resultToken }),
-      })
-      if (!response.ok) throw new Error("No pudimos validar tu enlace.")
-      router.push("/diagnostico-extendido")
-    } catch (cause) {
-      setExtensionError(cause instanceof Error ? cause.message : "No pudimos continuar. Inténtalo de nuevo.")
-      setContinuing(false)
-    }
   }
 
   return (
@@ -101,9 +64,9 @@ export function ResultadoCTAs({ leadId, email, telefono, segmento, ctaMessages, 
               {ctaMessages[segmento] || ctaMessages.COLD}
             </p>
 
-            {/* Tres caminos al mismo nivel; el diagnóstico a fondo sólo
-                existe con enlace público (resultToken). */}
-            <div className={cn("mt-4 grid gap-2", resultToken ? "sm:grid-cols-3" : "sm:grid-cols-2")}>
+            {/* Dos caminos al mismo nivel. El tercero, el diagnóstico a fondo
+                (Fase 2A), se retiró el 7 de noviembre de 2026. */}
+            <div className="mt-4 grid gap-2 sm:grid-cols-2">
               <Opcion
                 destacada
                 Icon={CalendarCheck}
@@ -111,15 +74,6 @@ export function ResultadoCTAs({ leadId, email, telefono, segmento, ctaMessages, 
                 detalle="20 minutos por videollamada, sin compromiso."
                 onClick={openLlamada}
               />
-              {resultToken && (
-                <Opcion
-                  Icon={Sparkle}
-                  titulo={continuing ? "Abriendo..." : "Diagnóstico a fondo"}
-                  detalle="Hasta 7 preguntas más y un análisis automático."
-                  onClick={continueDiagnosis}
-                  disabled={continuing}
-                />
-              )}
               <Opcion
                 Icon={Envelope}
                 titulo="Recibirlo por correo"
@@ -127,7 +81,6 @@ export function ResultadoCTAs({ leadId, email, telefono, segmento, ctaMessages, 
                 onClick={() => setPropuestaOpen(true)}
               />
             </div>
-            {extensionError && <p className="mt-2 text-sm text-destructive">{extensionError}</p>}
           </div>
         </div>
       </section>
@@ -137,7 +90,6 @@ export function ResultadoCTAs({ leadId, email, telefono, segmento, ctaMessages, 
         telefono={telefono}
         open={llamadaOpen}
         onClose={() => setLlamadaOpen(false)}
-        source={resultToken ? "extension_choice" : undefined}
       />
 
       <EnviarPropuestaModal
@@ -145,7 +97,6 @@ export function ResultadoCTAs({ leadId, email, telefono, segmento, ctaMessages, 
         email={email}
         open={propuestaOpen}
         onClose={() => setPropuestaOpen(false)}
-        source="result_primary_cta"
       />
     </>
   )

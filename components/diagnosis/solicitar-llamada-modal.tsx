@@ -18,7 +18,6 @@ interface Props {
   telefono?: string | null
   open: boolean
   onClose: () => void
-  source?: "extension_choice"
 }
 
 /**
@@ -31,7 +30,7 @@ export function SolicitarLlamadaModal(props: Props) {
     : <SolicitudPorTextoModal {...props} />
 }
 
-function AgendaCalendarioModal({ leadId, open, onClose, source, agendaUrl }: Props & { agendaUrl: string }) {
+function AgendaCalendarioModal({ leadId, open, onClose, agendaUrl }: Props & { agendaUrl: string }) {
   // El iframe de Google no avisa cuando la cita se confirma: se registra al
   // abrir, una sola vez por visita, y la cita real queda en Google Calendar.
   const registradoRef = useRef(false)
@@ -41,9 +40,9 @@ function AgendaCalendarioModal({ leadId, open, onClose, source, agendaUrl }: Pro
     void fetch(`/api/leads/${leadId}/solicitar-llamada`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ via: "calendario", source }),
+      body: JSON.stringify({ via: "calendario" }),
     }).catch(() => {})
-  }, [open, leadId, source])
+  }, [open, leadId])
 
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onClose() }}>
@@ -78,7 +77,7 @@ function AgendaCalendarioModal({ leadId, open, onClose, source, agendaUrl }: Pro
   )
 }
 
-function SolicitudPorTextoModal({ leadId, telefono, open, onClose, source }: Props) {
+function SolicitudPorTextoModal({ leadId, telefono, open, onClose }: Props) {
   const [preferencia, setPreferencia] = useState("")
   const [telefonoEdit, setTelefonoEdit] = useState(telefono ?? "")
   const [enviando, setEnviando] = useState(false)
@@ -97,7 +96,6 @@ function SolicitudPorTextoModal({ leadId, telefono, open, onClose, source }: Pro
         body: JSON.stringify({
           preferencia_horaria: preferencia.trim(),
           telefono: telefonoEdit.trim() || undefined,
-          source,
         }),
       })
 

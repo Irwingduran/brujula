@@ -16,7 +16,7 @@ export async function POST(
       return NextResponse.json({ error: "Demasiados intentos. Espera un momento." }, { status: 429 })
     }
     const body = await request.json()
-    const { telefono, source } = body
+    const { telefono } = body
 
     // Con calendario (lib/agenda.ts) la persona elige el horario en Google y
     // aquí sólo queda constancia de que lo abrió; la cita real no pasa por
@@ -75,19 +75,6 @@ export async function POST(
           nota: preferencia_horaria,
           estado: { confirmada: false, requiereRevision },
         } })
-      }
-      if (source === "extension_choice") {
-        const extension = await tx.diagnosisExtensionSession.findUnique({
-          where: { lead_id: id },
-          select: { id: true },
-        })
-        await tx.diagnosisExtensionEvent.create({
-          data: {
-            lead_id: id,
-            session_id: extension?.id,
-            event_type: "extension_call_requested",
-          },
-        })
       }
     })
 
