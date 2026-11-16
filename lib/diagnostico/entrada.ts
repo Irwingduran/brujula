@@ -3,7 +3,7 @@ import { EvidenceItemSchema, type EvidenceItem } from "@/lib/ai/contracts"
 import { buildDiagnosticEvidence } from "@/lib/diagnostico/evidence"
 import type { FormularioCampos } from "@/lib/diagnostico/schemas"
 import { buildVisitaEvidence } from "@/lib/presencia/visita"
-import { visitaComoInput } from "@/lib/visitas/importar"
+import { visitaComoInput } from "@/lib/visitas/externa"
 
 /**
  * Completa lo que el cliente manda al pipeline con lo que sólo el servidor

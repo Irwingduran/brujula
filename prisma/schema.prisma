@@ -119,10 +119,11 @@ model Lead {
   @@index([origen])
 }
 
-/// Revisión hecha a mano fuera de Brújula (brujula-expo/visita.html) antes
-/// de que el negocio entre al diagnóstico. Se importa desde el CSV que
-/// exporta esa herramienta y se cruza con el Lead para que el diagnóstico
-/// retome la conversación de la tarjeta en vez de empezar de cero.
+/// Revisión del negocio desde fuera, antes de que entre al diagnóstico. Las 28
+/// de Monterrey (campana expo_pyme_2026) se hicieron a mano con visita.html y
+/// entraron por CSV en septiembre de 2026; desde noviembre las crea el agente
+/// al aprobarse (campana agente_v0). Se cruza con el Lead para que el
+/// diagnóstico retome esa lectura en vez de empezar de cero.
 model VisitaExterna {
   id               String    @id @default(cuid())
   codigo           String    @unique // id de visita.html (ej. "mtuczkl1")

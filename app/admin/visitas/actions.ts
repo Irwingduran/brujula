@@ -6,8 +6,6 @@ import { redirect } from "next/navigation"
 import { aprobarVisitaAgente, rechazarVisitaAgente } from "@/lib/visitas/aprobar"
 import { prisma } from "@/lib/prisma"
 import { enviarWebhook, encargarVisitaManual, EntradaManualSchema, type EntradaVisitaAgente } from "@/lib/visitas/agente"
-import { importarVisitasCsv } from "@/lib/visitas/importar"
-import { vincularVisitasPendientes } from "@/lib/visitas/vincular"
 import { regenerarDiagnostico } from "@/lib/diagnostico/regenerar"
 
 const RUTA = "/admin/visitas"
@@ -64,7 +62,7 @@ export async function reenviarVisitaAction(formData: FormData) {
   volver(id, ok ? { ok: "Webhook reenviado; el agente ya la tiene." } : { error: "El webhook falló otra vez; revisa AGENTE_WEBHOOK_URL y la clave." })
 }
 
-// ── Visitas a mano (CSV de visita.html) ──────────────────────────────────────
+// ── Visitas a mano ───────────────────────────────────────────────────────────
 
 function volverLista(params: Record<string, string>) {
   revalidatePath(RUTA)
@@ -97,31 +95,6 @@ export async function encargarVisitaManualAction(formData: FormData) {
   volver(ok.id, ok.webhookOk
     ? { ok: "Visita encargada; el agente ya la tiene." }
     : { error: "La visita quedó creada pero el webhook falló; revisa AGENTE_WEBHOOK_URL y la clave, y reenvíala desde aquí." })
-}
-
-const CAMPANA_RE = /^[a-z0-9_-]{2,40}$/
-
-export async function importarVisitasAction(formData: FormData) {
-  await exigirSesion()
-  const archivo = formData.get("archivo")
-  const campana = String(formData.get("campana") ?? "").trim().toLowerCase()
-  if (!(archivo instanceof File) || archivo.size === 0) volverLista({ error: "Elige el CSV exportado desde visita.html." })
-  if (!CAMPANA_RE.test(campana)) volverLista({ error: "La campaña debe ser corta, en minúsculas y sin espacios (p. ej. visitas_2026_11)." })
-  const texto = await (archivo as File).text()
-  try {
-    const resultado = await importarVisitasCsv(texto, campana)
-    const { vinculadas } = await vincularVisitasPendientes()
-    volverLista({
-      ok: `Importado: ${resultado.nuevas} nuevas, ${resultado.actualizadas} actualizadas, ${vinculadas} vinculadas a un lead.`,
-      ...(resultado.errores.length
-        ? { error: `${resultado.errores.length} filas no se pudieron leer: ${resultado.errores.map((e) => `fila ${e.fila} (${e.negocio || "sin nombre"}): ${e.error}`).join(" · ")}` }
-        : {}),
-    })
-  } catch (error) {
-    if (isRedirect(error)) throw error
-    console.error("Error importando visitas:", error)
-    volverLista({ error: "No se pudo importar el CSV. Revisa que sea el archivo que exporta visita.html." })
-  }
 }
 
 export async function regenerarDiagnosticoAction(formData: FormData) {

@@ -1,5 +1,5 @@
 import { prisma } from "@/lib/prisma"
-import { hostDe } from "@/lib/visitas/csv"
+import { hostDe } from "@/lib/visitas/externa"
 
 /** De más a menos seguro; "agente" es la visita por fuera de la misma sesión del wizard. */
 export type Vinculo = "codigo" | "agente" | "dominio" | "nombre" | "email" | "manual"
@@ -111,35 +111,6 @@ export async function vincularVisitaParaLead(leadId: string): Promise<Vinculo | 
   if (!mejor) return null
   await vincular(mejor.v.id, lead.id, mejor.vinculo)
   return mejor.vinculo
-}
-
-/** Tras importar: cruza todas las visitas sin lead contra los leads sin visita. */
-export async function vincularVisitasPendientes(): Promise<{ vinculadas: number }> {
-  const visitas = await prisma.visitaExterna.findMany({
-    where: { lead_id: null },
-    select: SELECT_VISITA,
-  })
-  if (!visitas.length) return { vinculadas: 0 }
-  const leads = await prisma.lead.findMany({
-    where: { visita: null },
-    orderBy: { created_at: "desc" },
-    select: SELECT_LEAD,
-  })
-  const usados = new Set<string>()
-  let vinculadas = 0
-  for (const v of visitas) {
-    const candidatos = leads
-      .filter((l) => !usados.has(l.id))
-      .map((l) => ({ l, vinculo: cruzar(l, v) }))
-      .filter((c): c is { l: LeadParaCruce; vinculo: Vinculo } => c.vinculo !== null)
-      .sort((a, b) => ORDEN[a.vinculo] - ORDEN[b.vinculo])
-    const mejor = candidatos[0]
-    if (!mejor) continue
-    await vincular(v.id, mejor.l.id, mejor.vinculo)
-    usados.add(mejor.l.id)
-    vinculadas++
-  }
-  return { vinculadas }
 }
 
 export async function vincularManual(visitaId: string, leadId: string) {

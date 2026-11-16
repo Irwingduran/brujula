@@ -39,7 +39,7 @@ export default async function VisitasAgentePage({ searchParams }: { searchParams
   const porEstado = Object.fromEntries(conteos.map((c) => [c.estado, c._count._all])) as Record<string, number>
   const total = conteos.reduce((n, c) => n + c._count._all, 0)
 
-  // Visitas hechas a mano (CSV de visita.html), con el lead al que ya se
+  // Visitas hechas a mano (las de Monterrey), con el lead al que ya se
   // reconocieron. Las del agente no van aquí: se materializan al aprobarse.
   const [visitasDb, candidatos] = await Promise.all([
     prisma.visitaExterna.findMany({

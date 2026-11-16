@@ -1,7 +1,7 @@
 import Link from "next/link"
-import { ArrowsClockwise, UploadSimple, CaretRight } from "@phosphor-icons/react/dist/ssr"
+import { ArrowsClockwise, CaretRight } from "@phosphor-icons/react/dist/ssr"
 import { SubmitButton } from "@/components/admin/submit-button"
-import { importarVisitasAction, regenerarDiagnosticoAction } from "@/app/admin/visitas/actions"
+import { regenerarDiagnosticoAction } from "@/app/admin/visitas/actions"
 import { campanaLabel } from "@/lib/presencia/visita"
 import { cn } from "@/lib/utils"
 import { VEREDICTO_PILL } from "@/lib/visitas/admin"
@@ -39,46 +39,21 @@ function fecha(d: Date, opts: Intl.DateTimeFormatOptions = { day: "numeric", mon
 }
 
 /**
- * Revisiones hechas a mano fuera de Brújula (visita.html), ya dentro de la
- * app. La vinculación con el lead es automática (código de tarjeta, sitio,
+ * Revisiones hechas a mano fuera de Brújula (las de Monterrey), ya dentro de
+ * la app. Las nuevas las hace el agente. La vinculación con el lead es automática (código de tarjeta, sitio,
  * nombre + ciudad, correo) al crearse el lead y después de cada importación;
  * aquí sólo se ve el estado y se regenera el diagnóstico cuando hace falta.
  */
 export function VisitasMano({ visitas }: { visitas: VisitaFila[] }) {
-  const vinculadas = visitas.filter((v) => v.lead).length
-
   return (
     <section className="mt-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h2 className="font-sans text-lg font-bold text-foreground">Visitas a mano</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {visitas.length} importadas · {vinculadas} ya son un lead ·{" "}
-            {visitas.length - vinculadas} esperando que el dueño entre al diagnóstico.
             Se vinculan solas por el código de la tarjeta (?v=), el dominio del sitio, el nombre del negocio con su ciudad, o el dominio del correo.
           </p>
         </div>
-        <form action={importarVisitasAction} className="flex flex-wrap items-center gap-2">
-          <input
-            type="text"
-            name="campana"
-            required
-            placeholder="campaña, p. ej. visitas_2026_11"
-            pattern="[a-z0-9_-]{2,40}"
-            title="Minúsculas, números, guion y guion bajo"
-            className="w-48 rounded-lg border border-border bg-white px-2 py-1.5 text-xs"
-          />
-          <input
-            type="file"
-            name="archivo"
-            accept=".csv,text/csv"
-            required
-            className="text-xs text-muted-foreground file:mr-2 file:rounded-lg file:border file:border-border file:bg-white file:px-3 file:py-1.5 file:text-xs file:font-medium file:text-foreground hover:file:bg-muted"
-          />
-          <SubmitButton pendingLabel="Importando...">
-            <UploadSimple className="h-3.5 w-3.5" /> Importar CSV de visita.html
-          </SubmitButton>
-        </form>
       </div>
 
       <div className="mt-4 overflow-x-auto rounded-xl border border-border bg-card">
@@ -157,7 +132,7 @@ export function VisitasMano({ visitas }: { visitas: VisitaFila[] }) {
             {visitas.length === 0 && (
               <tr>
                 <td colSpan={6} className="px-4 py-10 text-center text-sm text-muted-foreground">
-                  Todavía no hay visitas importadas. Exporta el CSV desde visita.html («Exportar CSV») y súbelo aquí.
+                  No hay visitas a mano.
                 </td>
               </tr>
             )}
