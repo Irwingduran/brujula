@@ -33,7 +33,7 @@ export const TONO_TEXTO: Record<PresenciaTono | "", string> = {
   "": "text-muted-foreground",
 }
 
-export const EJE_LABEL: Record<string, string> = {
+export const EJE_VISITA_LABEL: Record<string, string> = {
   enc: "¿Te encuentran?",
   web: "¿Te entienden?",
   red: "¿Estás vivo? (redes y anuncios)",

@@ -4,6 +4,7 @@ import { SubmitButton } from "@/components/admin/submit-button"
 import { importarVisitasAction, vincularVisitaAction, desvincularVisitaAction, regenerarDiagnosticoAction } from "@/app/admin/visitas/actions"
 import { campanaLabel } from "@/lib/presencia/visita"
 import { cn } from "@/lib/utils"
+import { VEREDICTO_PILL } from "@/lib/visitas/admin"
 
 export interface VisitaFila {
   id: string
@@ -29,13 +30,6 @@ export interface LeadCandidato {
   nombre: string
   email: string
   created_at: Date
-}
-
-const VEREDICTO_PILL: Record<string, string> = {
-  invisible: "bg-rose-100 text-rose-800",
-  dificil: "bg-amber-100 text-amber-800",
-  pero: "bg-amber-100 text-amber-800",
-  bien: "bg-emerald-100 text-emerald-800",
 }
 
 const VINCULO_LABEL: Record<string, string> = {

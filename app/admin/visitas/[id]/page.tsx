@@ -8,7 +8,7 @@ import { aprobarVisitaAction, rechazarVisitaAction, reenviarVisitaAction } from 
 import { VISITA_ITEMS } from "@/lib/visitas/items"
 import { criteriosDesdePlaces, filasComparacion, tasaCoincidencia, type FilaComparacion } from "@/lib/visitas/comparar"
 import { construirVisitaExterna, type Criterios } from "@/lib/visitas/puntaje"
-import { CONFIANZA_PILL, EJE_LABEL, ESTADO_LABEL, ESTADO_PILL, TONO_TEXTO, VEREDICTO_PILL, duracion, fechaHora } from "@/lib/visitas/admin"
+import { CONFIANZA_PILL, EJE_VISITA_LABEL, ESTADO_LABEL, ESTADO_PILL, TONO_TEXTO, VEREDICTO_PILL, duracion, fechaHora } from "@/lib/visitas/admin"
 import type { EntradaVisitaAgente } from "@/lib/visitas/agente"
 import type { CapturaSubida, EvidenciaCriterio } from "@/lib/visitas/agente-resultado"
 import type { PresenciaAnalysis, WebsiteAnalysis } from "@/lib/ai/contracts"
@@ -254,7 +254,7 @@ function Celda({ celda }: { celda: { texto: string; tono: "bad" | "mid" | "good"
 function FilasEje({ eje, filas }: { eje: string; filas: FilaComparacion[] }) {
   return (
     <>
-      <tr className="bg-muted/30"><td colSpan={5} className="px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{EJE_LABEL[eje] ?? eje}</td></tr>
+      <tr className="bg-muted/30"><td colSpan={5} className="px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{EJE_VISITA_LABEL[eje] ?? eje}</td></tr>
       {filas.map((f) => (
         <tr key={f.id} className={cn("border-b border-border last:border-0", f.coincide === false && "bg-rose-50/60", f.coincide === true && "bg-emerald-50/40")}>
           <td className="px-4 py-2 align-top">

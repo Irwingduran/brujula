@@ -56,7 +56,7 @@ export function indiceMensaje(mensaje: string | null | undefined): number {
  * "No verificado") no suman ni al puntaje ni al máximo. Sin sitio / sin redes
  * el eje entero vale 0 aunque no se revise lo demás.
  */
-export function puntajesVisita(a: Criterios): { pct: Record<EjePuntuado, number>; verificados: number } {
+function puntajesVisita(a: Criterios): { pct: Record<EjePuntuado, number>; verificados: number } {
   const s: Record<EjePuntuado, number> = { enc: 0, web: 0, red: 0 }
   const max: Record<EjePuntuado, number> = { enc: 0, web: 0, red: 0 }
   let verificados = 0

@@ -16,7 +16,7 @@ import type { WizardData } from "@/lib/types"
 
 const WEBHOOK_TIMEOUT_MS = 8_000
 const MAX_INTENTOS = 3
-export const LIMITE_MINUTOS = Number(process.env.AGENTE_LIMITE_MINUTOS) || 10
+const LIMITE_MINUTOS = Number(process.env.AGENTE_LIMITE_MINUTOS) || 10
 
 export interface EntradaVisitaAgente {
   negocio: string
@@ -83,10 +83,7 @@ export async function enviarWebhook(visitaId: string, entrada: EntradaVisitaAgen
   if (!url) return false
 
   const headers: Record<string, string> = { "Content-Type": "application/json" }
-  if (key) {
-    headers.Authorization = `Bearer ${key}`
-    headers["X-Webhook-Key"] = key
-  }
+  if (key) headers.Authorization = `Bearer ${key}`
 
   let ok = false
   let detalle = ""
