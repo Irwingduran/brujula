@@ -16,6 +16,8 @@ import type { WizardData } from "@/lib/types"
 
 export const dynamic = "force-dynamic"
 
+const ITEMS_POR_ID = new Map(VISITA_ITEMS.map((i) => [i.id, i]))
+
 interface NegocioEncontrado {
   nombre?: string; maps_url?: string | null; direccion?: string | null; confianza?: string
   municipio?: string | null; colonia?: string | null; telefonos?: string[]; tienda_terceros?: string[]
@@ -255,7 +257,10 @@ function FilasEje({ eje, filas }: { eje: string; filas: FilaComparacion[] }) {
       <tr className="bg-muted/30"><td colSpan={5} className="px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{EJE_LABEL[eje] ?? eje}</td></tr>
       {filas.map((f) => (
         <tr key={f.id} className={cn("border-b border-border last:border-0", f.coincide === false && "bg-rose-50/60", f.coincide === true && "bg-emerald-50/40")}>
-          <td className="px-4 py-2 align-top"><code className="text-xs">{f.id}</code>{f.referencia && <div className="text-[10px] text-muted-foreground">ref: {f.referencia === "mano" ? "a mano" : "Places"}</div>}</td>
+          <td className="px-4 py-2 align-top">
+            <div className="text-xs font-medium text-foreground">{ITEMS_POR_ID.get(f.id)?.titulo ?? f.id}</div>
+            <div className="text-[10px] text-muted-foreground"><code>{f.id}</code>{f.referencia && <> · ref: {f.referencia === "mano" ? "a mano" : "Places"}</>}</div>
+          </td>
           <td className="px-4 py-2 align-top"><Celda celda={f.agente} /></td>
           <td className="px-4 py-2 align-top text-xs text-muted-foreground">
             {f.agente?.evidencia ? (
