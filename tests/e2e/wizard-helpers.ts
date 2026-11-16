@@ -13,6 +13,10 @@ const avanzar = (page: Page) =>
 export async function llenarPaso1(page: Page, nombre: string) {
   await page.locator("#nombre").fill(nombre)
   await page.locator("#nombre").blur()
+  // Nombre del negocio y ciudad son obligatorios. El servidor de pruebas no
+  // tiene AGENTE_WEBHOOK_URL, así que no se encarga ninguna visita por fuera.
+  await page.locator("#nombre_negocio").fill(`Negocio de ${nombre}`)
+  await page.locator("#ciudad").fill("Monterrey")
   await page.locator("select").first().selectOption("servicios_profesionales")
   await page.getByRole("button", { name: "2-5 empleados" }).click()
   await page.getByRole("checkbox").first().click()
