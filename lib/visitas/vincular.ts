@@ -32,7 +32,7 @@ interface VisitaParaCruce {
  * Cómo se reconoce que un lead es el negocio que ya visitamos, de más a menos
  * seguro: el código de la tarjeta (?v=), el dominio del sitio que escribió,
  * el dominio de su correo. Nombre del negocio no se pide en el wizard, así
- * que lo que no cae aquí se vincula a mano desde /admin/expo.
+ * que lo que no cae aquí se vincula a mano desde /admin/visitas.
  */
 export function cruzar(lead: LeadParaCruce, visita: VisitaParaCruce): Vinculo | null {
   if (lead.visita_codigo && lead.visita_codigo.toUpperCase() === visita.codigo_corto) return "codigo"

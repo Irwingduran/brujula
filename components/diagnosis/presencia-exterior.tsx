@@ -3,7 +3,7 @@
 import { Binoculars, XCircle, WarningCircle, CheckCircle, MapPin, Storefront } from "@phosphor-icons/react"
 import type { PresenciaResumen } from "@/lib/diagnostico/schemas"
 import { EJE_LABEL } from "@/lib/presencia/veredicto"
-import { campanaLabel, fechaVisitaLarga } from "@/lib/presencia/visita"
+import { campanaLabel, esVisitaEnPersona, fechaVisitaLarga } from "@/lib/presencia/visita"
 import { cn } from "@/lib/utils"
 
 const TONO = {
@@ -35,6 +35,7 @@ function barColor(pct: number) {
 export function PresenciaExterior({ presencia }: { presencia: PresenciaResumen }) {
   if (presencia.key === "sin_datos") return null
   const visita = presencia.visita
+  const enPersona = !!visita && esVisitaEnPersona(visita.campana)
   const malos = presencia.hallazgos.filter((h) => h.tono !== "good")
   // Lo que está bien se muestra, pero acotado: el valor está en lo que falla.
   const buenos = presencia.hallazgos.filter((h) => h.tono === "good").slice(0, 6)
@@ -44,18 +45,23 @@ export function PresenciaExterior({ presencia }: { presencia: PresenciaResumen }
     <div className={cn("glass-card rounded-2xl overflow-hidden border-l-4", BORDE[presencia.key])}>
       <div className="p-6 sm:p-8">
         <div className="flex items-center gap-2 mb-4">
-          {visita ? <Storefront className="h-5 w-5 text-primary" /> : <Binoculars className="h-5 w-5 text-primary" />}
+          {enPersona ? <Storefront className="h-5 w-5 text-primary" /> : <Binoculars className="h-5 w-5 text-primary" />}
           <span className="text-xs font-bold text-primary uppercase tracking-wider">
-            {visita ? "Lo que vimos antes de conocerte" : "Cómo te ve un cliente nuevo"}
+            {enPersona ? "Lo que vimos antes de conocerte" : "Cómo te ve un cliente nuevo"}
           </span>
         </div>
 
         <h3 className="text-xl sm:text-2xl font-bold text-foreground tracking-tight">{presencia.titulo}</h3>
         <p className="mt-2 text-sm sm:text-base text-foreground/90 leading-relaxed">{presencia.frase}</p>
-        {visita && (
+        {visita && enPersona && (
           <p className="mt-2 text-xs text-muted-foreground">
             Esto lo revisamos a mano el {fechaVisitaLarga(visita.fecha)} en {campanaLabel(visita.campana)}
             {visita.stand ? ` (stand ${visita.stand})` : ""}, como lo haría un cliente que no te conoce. Es la misma tarjeta que te entregamos.
+          </p>
+        )}
+        {visita && !enPersona && (
+          <p className="mt-2 text-xs text-muted-foreground">
+            Esto lo revisamos el {fechaVisitaLarga(visita.fecha)} en Google, Maps, tu sitio y tus redes, como lo haría un cliente que no te conoce.
           </p>
         )}
         {!visita && presencia.ejes.enc === null && (

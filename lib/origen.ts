@@ -3,11 +3,12 @@ import { z } from "zod"
 /**
  * Atribución del lead: con qué URL llegó al wizard.
  *
- *   /diagnostico?cupon=EXPOPYME&v=A7K2Q
+ *   /diagnostico?cupon=CODIGO&v=A7K2Q&ref=landing
  *
- * `cupon` canjea un beneficio visible en el resultado (ver CUPONES),
- * `v` es el código de la tarjeta "Brújula te visitó" (sólo para cruzar con la
- * investigación previa), `ref` es una referencia libre sin beneficio.
+ * `cupon` canjea un beneficio visible en el resultado (ver CUPONES; el campo
+ * del paso 1 también lo acepta escrito a mano), `v` es el código de una
+ * tarjeta de visita a mano (sólo para cruzar con esa visita), `ref` es una
+ * referencia libre sin beneficio.
  * `qa=1` marca la sesión como prueba: no encarga la visita por fuera al
  * agente (docs/AGENTE_VISITA_EXTERNA.md) y no llega al Lead.
  * Se captura al entrar a cualquier página (OrigenCapture), se guarda en
@@ -26,6 +27,8 @@ export type Cupon = {
   vigenteHasta: string
 }
 
+// Cupones que existieron. Uno vencido se sigue reconociendo para etiquetar a
+// los leads que llegaron con él, pero ya no se muestra ni se canjea.
 export const CUPONES: Record<string, Cupon> = {
   EXPOPYME: {
     codigo: "EXPOPYME",
@@ -65,7 +68,7 @@ export function leadOrigenFields(origen: Origen | null | undefined) {
   if (!origen) return {}
   const cupon = origen.cupon ? CUPONES[origen.cupon] : null
   return {
-    origen: cupon?.origen ?? origen.ref ?? (origen.visita ? "expo_pyme_2026" : undefined),
+    origen: cupon?.origen ?? origen.ref ?? (origen.visita ? "tarjeta_visita" : undefined),
     cupon: origen.cupon,
     visita_codigo: origen.visita,
   }

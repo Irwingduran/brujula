@@ -4,14 +4,13 @@ import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { signOut } from "next-auth/react"
-import { SquaresFour, Columns, Flame, Wrench, UserCircle, BookOpen, Storefront, Binoculars, ArrowSquareOut, SignOut } from "@phosphor-icons/react"
+import { SquaresFour, Columns, Flame, Wrench, UserCircle, BookOpen, Binoculars, ArrowSquareOut, SignOut } from "@phosphor-icons/react"
 import { cn } from "@/lib/utils"
 
 const NAV_ITEMS = [
   { href: "/admin", label: "Dashboard", icon: SquaresFour },
   { href: "/admin/contactos", label: "Contactos y seguimiento", icon: UserCircle },
   { href: "/admin/pipeline", label: "Pipeline", icon: Columns },
-  { href: "/admin/expo", label: "Expo PyME", icon: Storefront },
   { href: "/admin/visitas", label: "Visitas por fuera", icon: Binoculars },
   { href: "/admin/servicios", label: "Servicios", icon: Wrench },
   { href: "/admin/knowledge", label: "Knowledge", icon: BookOpen },

@@ -7,8 +7,8 @@ import { getCuponActivo, loadOrigen, setCuponOrigen, type Cupon } from "@/lib/or
 import { cn } from "@/lib/utils"
 
 /**
- * Código de campaña escrito a mano (para quien llegó sin el QR ni la URL
- * /expo). Se guarda en el mismo lugar que el cupón de la URL, así el resto del
+ * Código de campaña escrito a mano (para quien llegó sin el QR ni la URL con
+ * ?cupon=). Se guarda en el mismo lugar que el cupón de la URL, así el resto del
  * flujo (creación del lead, beneficio en el resultado) no distingue de dónde vino.
  */
 export function CuponField() {
@@ -50,7 +50,7 @@ export function CuponField() {
           value={codigo}
           onChange={(e) => aplicar(e.target.value)}
           onBlur={() => setTouched(true)}
-          placeholder="Ej. EXPOPYME"
+          placeholder="Código del cupón"
           className={cn(
             "w-full max-w-xs rounded-xl border-2 bg-white px-4 py-2.5 text-sm font-semibold uppercase tracking-wider text-foreground transition-all focus:outline-none focus:ring-4 focus:ring-primary/10",
             cupon ? "border-accent focus:border-accent" : invalido ? "border-destructive/60 focus:border-destructive" : "border-border focus:border-primary"

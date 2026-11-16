@@ -6,6 +6,8 @@ import { agenteConfigurado } from "@/lib/visitas/agente"
 import { visitasAutomaticas } from "@/lib/visitas/aprobar"
 import { CONFIANZA_PILL, ESTADO_LABEL, ESTADO_PILL, duracion, fechaHora } from "@/lib/visitas/admin"
 import type { EntradaVisitaAgente } from "@/lib/visitas/agente"
+import { CAMPANA_AGENTE } from "@/lib/visitas/aprobar"
+import { VisitasMano, type VisitaFila } from "@/components/admin/visitas-mano"
 
 export const dynamic = "force-dynamic"
 
@@ -18,6 +20,7 @@ const ESTADOS = ["lista", "en_curso", "pendiente", "fallida", "aprobada", "recha
 export default async function VisitasAgentePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
   const params = await searchParams
   const filtro = typeof params.estado === "string" && (ESTADOS as readonly string[]).includes(params.estado) ? params.estado : null
+  const aviso = { ok: typeof params.ok === "string" ? params.ok : null, error: typeof params.error === "string" ? params.error : null }
 
   const [visitas, conteos] = await Promise.all([
     prisma.visitaAgente.findMany({
@@ -35,6 +38,34 @@ export default async function VisitasAgentePage({ searchParams }: { searchParams
   const porEstado = Object.fromEntries(conteos.map((c) => [c.estado, c._count._all])) as Record<string, number>
   const total = conteos.reduce((n, c) => n + c._count._all, 0)
 
+  // Visitas hechas a mano (CSV de visita.html), con el lead al que ya se
+  // reconocieron. Las del agente no van aquí: se materializan al aprobarse.
+  const [visitasDb, candidatos] = await Promise.all([
+    prisma.visitaExterna.findMany({
+      where: { campana: { not: CAMPANA_AGENTE } },
+      orderBy: { fecha: "desc" },
+      include: { lead: { select: { id: true, nombre: true, email: true, diagnostico_v2: true } } },
+    }),
+    prisma.lead.findMany({
+      where: { visita: null },
+      orderBy: { created_at: "desc" },
+      take: 100,
+      select: { id: true, nombre: true, email: true, created_at: true },
+    }),
+  ])
+  const visitasMano: VisitaFila[] = visitasDb.map(({ lead, ...v }) => ({
+    ...v,
+    lead: lead
+      ? {
+          id: lead.id,
+          nombre: lead.nombre,
+          email: lead.email,
+          tieneDiagnostico: !!lead.diagnostico_v2,
+          conVisitaEnDiagnostico: !!(lead.diagnostico_v2 as { presencia?: { visita?: unknown } } | null)?.presencia?.visita,
+        }
+      : null,
+  }))
+
   return (
     <div className="p-6 lg:p-8">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
@@ -49,6 +80,13 @@ export default async function VisitasAgentePage({ searchParams }: { searchParams
           <div>Aprobación: <b>{visitasAutomaticas() ? "automática" : "a mano"}</b> <span className="text-muted-foreground/70">(AGENTE_VISITAS_AUTOMATICAS)</span></div>
         </div>
       </div>
+
+      {(aviso.ok || aviso.error) && (
+        <div className="mb-6 space-y-2">
+          {aviso.ok && <p className="rounded-lg border border-emerald-200 bg-emerald-50 px-4 py-2 text-sm text-emerald-800">{aviso.ok}</p>}
+          {aviso.error && <p className="rounded-lg border border-rose-200 bg-rose-50 px-4 py-2 text-sm text-rose-800">{aviso.error}</p>}
+        </div>
+      )}
 
       <div className="flex flex-wrap gap-2">
         <Link href="/admin/visitas" className={cn("rounded-full border px-3 py-1 text-xs font-medium", !filtro ? "border-primary bg-primary/10 text-primary" : "border-border text-muted-foreground hover:bg-muted")}>
@@ -119,6 +157,8 @@ export default async function VisitasAgentePage({ searchParams }: { searchParams
           </tbody>
         </table>
       </div>
+
+      <VisitasMano visitas={visitasMano} candidatos={candidatos} />
     </div>
   )
 }

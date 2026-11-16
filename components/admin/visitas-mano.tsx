@@ -1,12 +1,14 @@
 import Link from "next/link"
 import { ArrowsClockwise, LinkSimple, UploadSimple } from "@phosphor-icons/react/dist/ssr"
 import { SubmitButton } from "@/components/admin/submit-button"
-import { importarVisitasAction, vincularVisitaAction, desvincularVisitaAction, regenerarDiagnosticoAction } from "@/app/admin/expo/actions"
+import { importarVisitasAction, vincularVisitaAction, desvincularVisitaAction, regenerarDiagnosticoAction } from "@/app/admin/visitas/actions"
+import { campanaLabel } from "@/lib/presencia/visita"
 import { cn } from "@/lib/utils"
 
 export interface VisitaFila {
   id: string
   codigo_corto: string
+  campana: string
   fecha: Date
   negocio: string
   stand: string | null
@@ -41,6 +43,7 @@ const VINCULO_LABEL: Record<string, string> = {
   dominio: "por sitio",
   email: "por correo",
   manual: "a mano",
+  agente: "por el agente",
 }
 
 function fecha(d: Date, opts: Intl.DateTimeFormatOptions = { day: "numeric", month: "short" }) {
@@ -48,26 +51,35 @@ function fecha(d: Date, opts: Intl.DateTimeFormatOptions = { day: "numeric", mon
 }
 
 /**
- * Las revisiones hechas a mano en la expo (visita.html), ya dentro de
- * Brújula: cuáles ya se reconocieron como un lead y cuáles siguen esperando.
+ * Revisiones hechas a mano fuera de Brújula (visita.html), ya dentro de la
+ * app: cuáles ya se reconocieron como un lead y cuáles siguen esperando.
  * Desde aquí se importa el CSV, se vincula a mano lo que el cruce automático
- * no alcanzó y se regenera el diagnóstico para que retome la tarjeta.
+ * no alcanzó y se regenera el diagnóstico para que retome la visita.
  */
-export function VisitasExpo({ visitas, candidatos }: { visitas: VisitaFila[]; candidatos: LeadCandidato[] }) {
+export function VisitasMano({ visitas, candidatos }: { visitas: VisitaFila[]; candidatos: LeadCandidato[] }) {
   const vinculadas = visitas.filter((v) => v.lead).length
 
   return (
     <section className="mt-10">
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
-          <h2 className="font-sans text-lg font-bold text-foreground">Negocios que visitamos</h2>
+          <h2 className="font-sans text-lg font-bold text-foreground">Visitas a mano</h2>
           <p className="mt-1 text-sm text-muted-foreground">
-            {visitas.length} visitas importadas · {vinculadas} ya son un lead ·{" "}
+            {visitas.length} importadas · {vinculadas} ya son un lead ·{" "}
             {visitas.length - vinculadas} esperando que el dueño entre al diagnóstico.
-            Se reconocen solos por la tarjeta (?v=), el dominio del sitio o el del correo.
+            Se reconocen solos por el código de la tarjeta (?v=), el dominio del sitio o el del correo.
           </p>
         </div>
-        <form action={importarVisitasAction} className="flex items-center gap-2">
+        <form action={importarVisitasAction} className="flex flex-wrap items-center gap-2">
+          <input
+            type="text"
+            name="campana"
+            required
+            placeholder="campaña, p. ej. visitas_2026_11"
+            pattern="[a-z0-9_-]{2,40}"
+            title="Minúsculas, números, guion y guion bajo"
+            className="w-48 rounded-lg border border-border bg-white px-2 py-1.5 text-xs"
+          />
           <input
             type="file"
             name="archivo"
@@ -100,12 +112,13 @@ export function VisitasExpo({ visitas, candidatos }: { visitas: VisitaFila[]; ca
                   <div className="text-xs text-muted-foreground">
                     {[v.stand && `Stand ${v.stand}`, v.giro, v.ciudad].filter(Boolean).join(" · ")}
                   </div>
+                  <div className="text-[10px] text-muted-foreground/70">{campanaLabel(v.campana)}</div>
                   {v.url && (
                     <a href={v.url} target="_blank" rel="noreferrer" className="text-xs text-primary hover:underline">
                       {v.url.replace(/^https?:\/\/(www\.)?/, "")}
                     </a>
                   )}
-                  <div className="text-[10px] text-muted-foreground/70">Tarjeta {v.codigo_corto}</div>
+                  <div className="text-[10px] text-muted-foreground/70">Código {v.codigo_corto}</div>
                 </td>
                 <td className="px-4 py-3">
                   <span className={cn("rounded-full px-2 py-0.5 text-[10px] font-semibold", VEREDICTO_PILL[v.veredicto] ?? "bg-muted")}>
@@ -154,7 +167,7 @@ export function VisitasExpo({ visitas, candidatos }: { visitas: VisitaFila[]; ca
                 </td>
                 <td className="px-4 py-3">
                   {v.lead?.conVisitaEnDiagnostico ? (
-                    <span className="text-xs text-emerald-700">Retoma la tarjeta</span>
+                    <span className="text-xs text-emerald-700">Ya está en el diagnóstico</span>
                   ) : v.lead?.tieneDiagnostico ? (
                     <form action={regenerarDiagnosticoAction}>
                       <input type="hidden" name="leadId" value={v.lead.id} />
