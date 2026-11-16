@@ -21,7 +21,7 @@ const CriterioSchema = z.object({
   evidencia: EvidenciaSchema.nullish(),
 })
 
-export const NegocioEncontradoSchema = z.object({
+const NegocioEncontradoSchema = z.object({
   nombre: z.string().trim().min(1).max(200),
   maps_url: url.nullish(),
   direccion: z.string().trim().max(300).nullish(),

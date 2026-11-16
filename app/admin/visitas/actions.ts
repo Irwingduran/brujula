@@ -5,11 +5,12 @@ import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
 import { aprobarVisitaAgente, rechazarVisitaAgente } from "@/lib/visitas/aprobar"
 import { prisma } from "@/lib/prisma"
-import { enviarWebhook, type EntradaVisitaAgente } from "@/lib/visitas/agente"
+import { enviarWebhook, encargarVisitaManual, EntradaManualSchema, type EntradaVisitaAgente } from "@/lib/visitas/agente"
+import { regenerarDiagnostico } from "@/lib/diagnostico/regenerar"
 
 const RUTA = "/admin/visitas"
 
-// Igual que en /admin/expo: el middleware cubre /admin/*, pero la sesión se
+// El middleware cubre /admin/*, pero la sesión se
 // verifica aquí también para no depender de eso.
 async function exigirSesion() {
   const session = await getServerSession()
@@ -59,4 +60,54 @@ export async function reenviarVisitaAction(formData: FormData) {
   await prisma.visitaAgente.update({ where: { id }, data: { estado: "pendiente", intentos: 0, errores: [] } })
   const ok = await enviarWebhook(id, v!.entrada as unknown as EntradaVisitaAgente, v!.limite_minutos)
   volver(id, ok ? { ok: "Webhook reenviado; el agente ya la tiene." } : { error: "El webhook falló otra vez; revisa AGENTE_WEBHOOK_URL y la clave." })
+}
+
+// ── Visitas a mano ───────────────────────────────────────────────────────────
+
+function volverLista(params: Record<string, string>) {
+  revalidatePath(RUTA)
+  redirect(`${RUTA}?${new URLSearchParams(params).toString()}`)
+}
+
+/** Encarga una visita al agente con los datos escritos en el admin, sin wizard. */
+export async function encargarVisitaManualAction(formData: FormData) {
+  await exigirSesion()
+  const campo = (k: string) => String(formData.get(k) ?? "")
+  const parsed = EntradaManualSchema.safeParse({
+    negocio: campo("negocio"),
+    ciudad: campo("ciudad"),
+    vende: campo("vende"),
+    giro: campo("giro") === "otra" ? campo("giro_otra") : campo("giro"),
+    url: campo("url"),
+    red: campo("red"),
+    leadId: campo("leadId"),
+    forzar: formData.get("forzar") === "on",
+  })
+  if (!parsed.success) volverLista({ error: parsed.error.issues[0]?.message ?? "Revisa los datos del negocio." })
+
+  const r = await encargarVisitaManual(parsed.data!)
+  if (!r.ok && r.error === "sin_agente") volverLista({ error: "El agente no está configurado (AGENTE_WEBHOOK_URL)." })
+  if (!r.ok && r.error === "duplicada") {
+    volverLista({ error: `Ya hay una visita viva de ese negocio en esa ciudad (${r.existenteId}). Ábrela, o marca «encargar de todos modos».` })
+  }
+  const ok = r as { ok: true; id: string; webhookOk: boolean }
+  if (parsed.data!.leadId) revalidatePath(`/admin/leads/${parsed.data!.leadId}`)
+  volver(ok.id, ok.webhookOk
+    ? { ok: "Visita encargada; el agente ya la tiene." }
+    : { error: "La visita quedó creada pero el webhook falló; revisa AGENTE_WEBHOOK_URL y la clave, y reenvíala desde aquí." })
+}
+
+export async function regenerarDiagnosticoAction(formData: FormData) {
+  await exigirSesion()
+  const leadId = String(formData.get("leadId") ?? "")
+  if (!leadId) volverLista({ error: "Lead no encontrado." })
+  const resultado = await regenerarDiagnostico(leadId)
+  if (!resultado.ok) volverLista({ error: resultado.error })
+  revalidatePath(`/admin/leads/${leadId}`)
+  volverLista({ ok: `Diagnóstico regenerado con la visita en ${Math.round((resultado as { ms: number }).ms / 1000)} s. El correo no se reenvía solo.` })
+}
+
+// redirect() funciona lanzando una excepción; dentro de un try/catch hay que dejarla pasar.
+function isRedirect(error: unknown): boolean {
+  return typeof error === "object" && error !== null && "digest" in error && String((error as { digest: unknown }).digest).startsWith("NEXT_REDIRECT")
 }

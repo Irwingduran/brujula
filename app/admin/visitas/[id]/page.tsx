@@ -8,13 +8,15 @@ import { aprobarVisitaAction, rechazarVisitaAction, reenviarVisitaAction } from 
 import { VISITA_ITEMS } from "@/lib/visitas/items"
 import { criteriosDesdePlaces, filasComparacion, tasaCoincidencia, type FilaComparacion } from "@/lib/visitas/comparar"
 import { construirVisitaExterna, type Criterios } from "@/lib/visitas/puntaje"
-import { CONFIANZA_PILL, EJE_LABEL, ESTADO_LABEL, ESTADO_PILL, TONO_TEXTO, VEREDICTO_PILL, duracion, fechaHora } from "@/lib/visitas/admin"
+import { CONFIANZA_PILL, EJE_VISITA_LABEL, ESTADO_LABEL, ESTADO_PILL, TONO_TEXTO, VEREDICTO_PILL, duracion, fechaHora } from "@/lib/visitas/admin"
 import type { EntradaVisitaAgente } from "@/lib/visitas/agente"
 import type { CapturaSubida, EvidenciaCriterio } from "@/lib/visitas/agente-resultado"
 import type { PresenciaAnalysis, WebsiteAnalysis } from "@/lib/ai/contracts"
 import type { WizardData } from "@/lib/types"
 
 export const dynamic = "force-dynamic"
+
+const ITEMS_POR_ID = new Map(VISITA_ITEMS.map((i) => [i.id, i]))
 
 interface NegocioEncontrado {
   nombre?: string; maps_url?: string | null; direccion?: string | null; confianza?: string
@@ -99,8 +101,10 @@ export default async function VisitaAgenteDetalle({ params, searchParams }: { pa
               <div className="text-xs text-muted-foreground">{v.lead.email}</div>
               {v.lead.visita && <div className="text-xs text-muted-foreground">Tiene visita a mano ({v.lead.visita.campana}): es la referencia.</div>}
             </>
-          ) : (
+          ) : v.sesion_id ? (
             <span className="text-xs text-muted-foreground">Sin lead todavía (no terminó el wizard).</span>
+          ) : (
+            <span className="text-xs text-muted-foreground">Encargada desde el admin, sin lead.</span>
           )}
           {v.visita_externa && <div className="mt-1 text-xs text-emerald-700">Materializada como VisitaExterna{v.visita_externa.lead_id ? " y vinculada al lead" : ""}.</div>}
         </div>
@@ -252,10 +256,13 @@ function Celda({ celda }: { celda: { texto: string; tono: "bad" | "mid" | "good"
 function FilasEje({ eje, filas }: { eje: string; filas: FilaComparacion[] }) {
   return (
     <>
-      <tr className="bg-muted/30"><td colSpan={5} className="px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{EJE_LABEL[eje] ?? eje}</td></tr>
+      <tr className="bg-muted/30"><td colSpan={5} className="px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{EJE_VISITA_LABEL[eje] ?? eje}</td></tr>
       {filas.map((f) => (
         <tr key={f.id} className={cn("border-b border-border last:border-0", f.coincide === false && "bg-rose-50/60", f.coincide === true && "bg-emerald-50/40")}>
-          <td className="px-4 py-2 align-top"><code className="text-xs">{f.id}</code>{f.referencia && <div className="text-[10px] text-muted-foreground">ref: {f.referencia === "mano" ? "a mano" : "Places"}</div>}</td>
+          <td className="px-4 py-2 align-top">
+            <div className="text-xs font-medium text-foreground">{ITEMS_POR_ID.get(f.id)?.titulo ?? f.id}</div>
+            <div className="text-[10px] text-muted-foreground"><code>{f.id}</code>{f.referencia && <> · ref: {f.referencia === "mano" ? "a mano" : "Places"}</>}</div>
+          </td>
           <td className="px-4 py-2 align-top"><Celda celda={f.agente} /></td>
           <td className="px-4 py-2 align-top text-xs text-muted-foreground">
             {f.agente?.evidencia ? (

@@ -1,6 +1,6 @@
 import type { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
-import { hostDe } from "@/lib/visitas/csv"
+import { hostDe } from "@/lib/visitas/externa"
 import { construirVisitaExterna, type Criterios } from "@/lib/visitas/puntaje"
 import type { EntradaVisitaAgente } from "@/lib/visitas/agente"
 

@@ -132,6 +132,19 @@ export function buildVisitaEvidence(v: VisitaExternaInput): EvidenceItem[] {
 
 const CAMPANA_LABEL: Record<string, string> = {
   expo_pyme_2026: "Expo PyME Monterrey 2026",
+  agente_v0: "la revisión por fuera",
+}
+
+/** Campañas en las que la visita se hizo en persona y el dueño recibió una tarjeta. */
+const CAMPANAS_EN_PERSONA = new Set(["expo_pyme_2026"])
+
+/**
+ * Una visita en persona (expo) ya se le entregó al dueño como tarjeta; la del
+ * agente la hizo alguien por fuera y el dueño no la ha visto. Los textos del
+ * resultado y de los prompts cambian con eso.
+ */
+export function esVisitaEnPersona(campana: string): boolean {
+  return CAMPANAS_EN_PERSONA.has(campana)
 }
 
 export function fechaVisitaLarga(iso: string): string {
@@ -142,16 +155,25 @@ export function campanaLabel(campana: string): string {
   return CAMPANA_LABEL[campana] ?? campana
 }
 
-/** Bloque para los prompts: lo que ya le dijimos al dueño en persona. */
+/**
+ * Bloque para los prompts. En persona: lo que ya le dijimos al dueño con la
+ * tarjeta. Por fuera (agente): lo que vimos sin que él lo sepa todavía.
+ */
 export function resumirVisita(v: VisitaExternaInput): string {
   const hallazgos = hallazgosDesdeVisita(v)
   const lineas = hallazgos.map((h) => `- [${h.tono === "bad" ? "MAL" : h.tono === "mid" ? "REGULAR" : "BIEN"}] ${h.texto} (evidencia: ${h.id})`)
+  const enPersona = esVisitaEnPersona(v.campana)
+  const negocio = `«${v.negocio}»${v.ciudad ? ` (${v.ciudad})` : ""}`
   return [
-    `BRÚJULA YA VISITÓ ESTE NEGOCIO. El ${fechaVisitaLarga(v.fecha)}, en ${campanaLabel(v.campana)}${v.stand ? ` (stand ${v.stand})` : ""}, revisamos a mano «${v.negocio}»${v.ciudad ? ` (${v.ciudad})` : ""} como lo haría un cliente que no lo conoce y le entregamos una tarjeta en persona con este veredicto: "${v.veredicto_titulo}".`,
+    enPersona
+      ? `BRÚJULA YA VISITÓ ESTE NEGOCIO. El ${fechaVisitaLarga(v.fecha)}, en ${campanaLabel(v.campana)}${v.stand ? ` (stand ${v.stand})` : ""}, revisamos a mano ${negocio} como lo haría un cliente que no lo conoce y le entregamos una tarjeta en persona con este veredicto: "${v.veredicto_titulo}".`
+      : `BRÚJULA YA REVISÓ ESTE NEGOCIO POR FUERA. El ${fechaVisitaLarga(v.fecha)} revisamos ${negocio} en Google, Maps, su sitio y sus redes como lo haría un cliente que no lo conoce, con este veredicto: "${v.veredicto_titulo}".`,
     `Ejes que vimos: ¿Te encuentran? ${v.enc}% · ¿Te entienden? ${v.web}% · ¿Estás vivo? ${v.red_pct}%.`,
     ...lineas,
-    v.evidencia.trim() ? `En concreto (notas tomadas durante la visita, verificadas a mano): ${v.evidencia.trim()}` : "",
+    v.evidencia.trim() ? `En concreto (notas tomadas durante la revisión): ${v.evidencia.trim()}` : "",
     `Esta lectura es OBSERVADA por nosotros, no declarada por el negocio: pesa más que lo que dice el cuestionario cuando se contradicen.`,
-    `Retoma esa conversación: el dueño ya leyó la tarjeta. No presentes estos hallazgos como novedad ("vimos que...") sino como continuación ("como te dijimos en la expo...", "en la tarjeta te contamos que..."), y conecta lo que vimos desde fuera con lo que ahora nos contó desde dentro.`,
+    enPersona
+      ? `Retoma esa conversación: el dueño ya leyó la tarjeta. No presentes estos hallazgos como novedad ("vimos que...") sino como continuación ("como te dijimos en la expo...", "en la tarjeta te contamos que..."), y conecta lo que vimos desde fuera con lo que ahora nos contó desde dentro.`
+      : `El dueño NO ha visto esta revisión: preséntala como lo que vimos desde fuera ("revisamos cómo te encuentra un cliente nuevo y..."), sin hablar de tarjeta, stand ni expo, y conecta lo que vimos desde fuera con lo que nos contó desde dentro.`,
   ].filter(Boolean).join("\n")
 }
