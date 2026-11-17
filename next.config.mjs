@@ -1,3 +1,5 @@
+import { withSentryConfig } from "@sentry/nextjs/config"
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   // Sin `typescript.ignoreBuildErrors`: el build debe fallar si hay errores
@@ -45,4 +47,17 @@ const nextConfig = {
   },
 }
 
-export default nextConfig
+// Sentry (observabilidad). Los errores de servidor, edge y navegador se
+// reportan a somosbrujula/brujula; la inicialización vive en
+// sentry.server.config.ts, sentry.edge.config.ts e instrumentation-client.ts.
+// Los source maps sólo se suben cuando hay SENTRY_AUTH_TOKEN (en Vercel);
+// sin token el build compila igual y los errores llegan, pero minificados.
+export default withSentryConfig(nextConfig, {
+  org: "somosbrujula",
+  project: "brujula",
+  authToken: process.env.SENTRY_AUTH_TOKEN,
+  silent: !process.env.CI,
+  widenClientFileUpload: true,
+  // Quita las llamadas al logger interno del SDK del bundle del navegador.
+  disableLogger: true,
+})

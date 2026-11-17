@@ -3,8 +3,7 @@
 import useSWR from "swr"
 import Link from "next/link"
 import { KNOWLEDGE_INDUSTRIES } from "@/lib/constants"
-
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
+import { fetcher } from "@/lib/swr-fetcher"
 
 interface CoverageData {
   total: number

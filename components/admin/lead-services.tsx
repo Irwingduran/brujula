@@ -7,6 +7,7 @@ import { cn } from "@/lib/utils"
 import type { LeadServiceStatus } from "@/lib/servicios/types"
 import type { ServiceCategory } from "@/lib/servicios/catalog"
 import { SERVICE_CATEGORIES } from "@/lib/servicios/catalog"
+import { fetcher } from "@/lib/swr-fetcher"
 
 interface LeadService {
   lead_id: string
@@ -38,8 +39,6 @@ interface ServiceOption {
   category: ServiceCategory
   industries: string[]
 }
-
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
 const STATUS_COLORS: Record<LeadServiceStatus, string> = {
   suggested: "bg-blue-100 text-blue-800 dark:bg-blue-900/30 dark:text-blue-400",

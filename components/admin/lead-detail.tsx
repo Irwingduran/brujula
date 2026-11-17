@@ -14,12 +14,11 @@ import { cn } from "@/lib/utils"
 import { ArrowLeft, Envelope, Phone, Buildings, Calendar, FloppyDisk, Target, WarningCircle, ChatCircleText, TrendUp, Clock, Lightbulb, Globe, VideoCamera, PaperPlaneTilt, MagnifyingGlass, Compass, CalendarBlank, ListChecks, Ticket, ShieldCheck } from "@phosphor-icons/react"
 import Link from "next/link"
 import useSWR, { mutate } from "swr"
+import { fetcher } from "@/lib/swr-fetcher"
 
 interface LeadDetailProps {
   leadId: string
 }
-
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
 
 function ScoreBar({ label, value, max }: { label: string; value: number; max: number }) {
   const pct = Math.round((value / max) * 100)

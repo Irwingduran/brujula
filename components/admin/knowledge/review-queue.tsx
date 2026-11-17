@@ -3,8 +3,7 @@
 import { useState } from "react"
 import Link from "next/link"
 import useSWR from "swr"
-
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
+import { fetcher } from "@/lib/swr-fetcher"
 
 interface ContextoChunk {
   vinculo: "exacto" | "aproximado" | "no_encontrado"
