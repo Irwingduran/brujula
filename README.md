@@ -77,11 +77,11 @@ pnpm build      # prisma generate + next build
 
 ## DESIGN_NOTES
 
-- **Sistema de diseño:** `design-system/brujula/MASTER.md`, generado con UI/UX Pro Max
+- **Sistema de diseño:** partió de uno generado con UI/UX Pro Max
   (`search.py --design-system --motion 6`). Se tomó el patrón (hero + valor + CTA arriba y abajo),
   el estilo (minimalismo suizo) y la checklist. No se tomó su paleta (azul + CTA naranja) ni su
   tipografía (Outfit/Work Sans): la marca ya es violeta con un solo acento rosa para "lo que falla",
-  en Geist. La adaptación está escrita al inicio del archivo.
+  en Geist. Las reglas vigentes son las de estas notas y los comentarios de cada componente.
 - **Fondo 3D: una sola brújula** (`components/ambient-background.tsx`, `app/ambient.css`). Pedida
   explícitamente, así que no se tiró el dado; la receta más cercana es la 1/5 (figuras en CSS 3D),
   con una pieza grande en vez de muchas para no amontonar. Historial: brújulas flotando como
@@ -96,8 +96,8 @@ pnpm build      # prisma generate + next build
   - La rosa asoma entre los botones del hero y su panel; el resto se ve a través del cristal del
     panel. Completa en `/`, tranquila en el resto, apagada en `/admin`. En móvil, sin números de
     grados y con la mitad de marcas. Con movimiento reducido, quieta.
-- **Hero (tercera versión):** patrón *Product Demo* de UI/UX Pro Max, con reglas propias en
-  `design-system/brujula/pages/landing.md`. Título editorial a todo lo ancho en dos renglones (lo
+- **Hero (tercera versión):** patrón *Product Demo* de UI/UX Pro Max, con reglas propias
+  (abajo y en `components/landing/hero.tsx`). Título editorial a todo lo ancho en dos renglones (lo
   que sí / lo que no), con "qué arreglar primero" subrayado; texto y botones debajo; y abajo el
   **instrumento** (`components/landing/instrumento-hero.tsx`).
   - Cada caso junta **las dos mitades del diagnóstico con el mismo peso**: lo que nos cuentas
@@ -168,7 +168,7 @@ pnpm build      # prisma generate + next build
   que las dos animaciones no se peleen.
 - **`/soluciones` usa la variante completa del fondo**, como la landing: es una página de lectura
   larga, no una pantalla de trabajo.
-- **Reglas de `/soluciones`:** `design-system/brujula/pages/soluciones.md`. La que manda: cada
+- **Reglas de `/soluciones`:** la que manda: cada
   pieza dice qué hace, no qué cuesta, y recuerda que aparece en un plan sólo si el diagnóstico lo
   pide. Sin precios (`BUG-024`) ni promesas de resultado (`DEC-027`) mientras esas dos sigan
   abiertas.

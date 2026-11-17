@@ -24,10 +24,9 @@ export const metadata: Metadata = {
 /**
  * Página pública del catálogo.
  *
- * Reglas en design-system/brujula/pages/soluciones.md. La que manda: cada
- * pieza dice qué hace, no qué cuesta, y recuerda que aparece en un plan sólo
- * si el diagnóstico lo pide. Sin precios (BUG-024) y sin promesas de resultado
- * (DEC-027) mientras esas dos sigan abiertas.
+ * La regla que manda: cada pieza dice qué hace, no qué cuesta, y recuerda
+ * que aparece en un plan sólo si el diagnóstico lo pide. Sin precios (BUG-024)
+ * y sin promesas de resultado (DEC-027) mientras esas dos sigan abiertas.
  *
  * Agrupada por dolor y no por industria: es el idioma del resto del sitio.
  * Cada problema tiene un rumbo en grados, y la carta de rumbos (`Rumbos`) va
