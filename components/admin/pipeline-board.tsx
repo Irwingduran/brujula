@@ -10,8 +10,7 @@ import { cn } from "@/lib/utils"
 import Link from "next/link"
 import { DotsSixVertical, Funnel, Ticket } from "@phosphor-icons/react"
 import useSWR, { mutate } from "swr"
-
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
+import { fetcher } from "@/lib/swr-fetcher"
 
 function LeadCard({ lead }: { lead: Lead }) {
   const industryLabel = INDUSTRIES.find((i) => i.value === lead.industria)?.label ?? lead.industria
@@ -96,7 +95,7 @@ function Column({
 }
 
 export function PipelineBoard() {
-  const { data: leads = [] } = useSWR<Lead[]>("/api/leads", fetcher, {
+  const { data: leads = [], error } = useSWR<Lead[]>("/api/leads", fetcher, {
     refreshInterval: 5000,
   })
   const [filter, setFilter] = useState<LeadSegment | "ALL">("ALL")
@@ -143,6 +142,12 @@ export function PipelineBoard() {
           </button>
         ))}
       </div>
+
+      {error && (
+        <p className="rounded-lg border border-destructive/30 bg-destructive/5 px-3 py-2 text-sm text-destructive">
+          No se pudieron cargar los leads: {error.message}. Se reintenta solo cada 5 s.
+        </p>
+      )}
 
       {/* Kanban board */}
       <div className="flex gap-4 overflow-x-auto pb-4">

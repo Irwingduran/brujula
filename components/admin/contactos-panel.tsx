@@ -4,17 +4,13 @@ import { useState, type FormEvent } from "react"
 import Link from "next/link"
 import useSWR from "swr"
 import { ACCIONES, ETAPAS, type ContactoInput } from "@/lib/comercial/contracts"
+import { fetcher } from "@/lib/swr-fetcher"
 
 type Contacto = Omit<ContactoInput, "nota" | "tipo" | "request_id"> & { id: string }
 type Detalle = Contacto & {
   eventos: { id: string; tipo: string; nota: string; created_at: string; estado: Partial<Contacto> }[]
   lead: { id: string; diagnostico_v2: unknown; diagnostico_ia: unknown; llamada_solicitada_at: string | null } | null
   wizard_session: { paso_actual: number; updated_at: string; purge_at: string } | null
-}
-const fetcher = async (url: string) => {
-  const r = await fetch(url)
-  if (!r.ok) throw new Error("No se pudo cargar. Verifica tu sesión y vuelve a intentar.")
-  return r.json()
 }
 const fecha = (v: string | null) => v ? new Date(v).toLocaleString("es-MX", { dateStyle: "medium", timeStyle: "short" }) : "Sin fecha"
 const local = (v: string | null) => v ? new Date(new Date(v).getTime() - new Date(v).getTimezoneOffset() * 60000).toISOString().slice(0, 16) : ""

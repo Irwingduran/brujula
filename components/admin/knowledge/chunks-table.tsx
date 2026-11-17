@@ -4,8 +4,7 @@ import { useState } from "react"
 import useSWR from "swr"
 import { ChunkFormModal } from "./chunk-form-modal"
 import { KNOWLEDGE_INDUSTRIES } from "@/lib/constants"
-
-const fetcher = (url: string) => fetch(url).then((r) => r.json())
+import { fetcher } from "@/lib/swr-fetcher"
 
 interface Chunk {
   id: string
