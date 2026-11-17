@@ -24,7 +24,6 @@ const DURACION = 8000
  * Demo del producto en el hero. Cada caso junta las dos mitades del
  * diagnóstico con el mismo peso (lo que nos cuentas y lo que vemos por fuera),
  * la brújula las cruza y apunta a un rumbo, y sale el plan de ese caso.
- * Reglas en design-system/brujula/pages/landing.md.
  *
  * Avanza solo cada 8 s, con una barra de progreso en la pestaña del caso. Se
  * detiene con el botón de pausa, con el puntero encima, con el foco de

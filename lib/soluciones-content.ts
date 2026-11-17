@@ -1,7 +1,7 @@
 /**
  * Copy de /soluciones.
  *
- * Reglas de este archivo (ver design-system/brujula/pages/soluciones.md):
+ * Reglas de este archivo:
  * - Sólo datos serializables: sin JSX, sin componentes y sin iconos.
  * - Cada pieza dice qué hace, no qué cuesta. Sin precios mientras la landing
  *   prometa "pagas por ese trabajo, no una iguala mensual" (BUG-024), y sin

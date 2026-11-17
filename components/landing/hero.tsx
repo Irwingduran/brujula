@@ -14,8 +14,7 @@ function d(segundos: number): CSSProperties {
  * Primera pantalla. El titular **es** el instrumento: la promesa viene partida
  * en sus dos mitades —lo que va primero y lo que todavía no— y entre ellas
  * pasa el eje de la brújula, con la aguja asentándose en el norte. De todo lo
- * que podrías hacer, esto es lo que apunta. Reglas en
- * design-system/brujula/pages/landing.md. Contiene el único `h1`.
+ * que podrías hacer, esto es lo que apunta. Contiene el único `h1`.
  *
  * La mitad de abajo va en contorno y no en relleno: se lee igual de grande,
  * pero pesa menos, que es exactamente lo que significa "todavía no".

@@ -12,7 +12,7 @@ import { NOTA_PLAN, type Pieza } from "@/lib/soluciones-content"
  * contra "lo hace por ti"): una solución se entiende comparando el antes con
  * el después, no leyendo características.
  *
- * Decisiones de diseño (design-system/brujula/pages/soluciones.md):
+ * Decisiones de diseño:
  * - El contraste es un **viaje, no dos cajas**. "Hoy" queda en gris, hundido;
  *   "Con esto" sale en firme y más oscuro. Entre los dos, la
  *   aguja de la brújula del sitio: al pasar el puntero gira de un lado al otro,
