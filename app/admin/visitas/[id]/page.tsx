@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowSquareOut, CheckCircle, XCircle, ArrowsClockwise } from
 import { prisma } from "@/lib/prisma"
 import { cn } from "@/lib/utils"
 import { SubmitButton } from "@/components/admin/submit-button"
+import { VisorCapturas } from "@/components/admin/visor-capturas"
 import { aprobarVisitaAction, rechazarVisitaAction, reenviarVisitaAction } from "@/app/admin/visitas/actions"
 import { VISITA_ITEMS } from "@/lib/visitas/items"
 import { criteriosDesdePlaces, filasComparacion, tasaCoincidencia, type FilaComparacion } from "@/lib/visitas/comparar"
@@ -43,6 +44,9 @@ export default async function VisitaAgenteDetalle({ params, searchParams }: { pa
   const evidencia = (v.evidencia as Record<string, EvidenciaCriterio> | null) ?? null
   const descartados = (v.descartados as { id: string; motivo: string }[] | null) ?? []
   const capturas = (v.capturas as unknown as CapturaSubida[] | null) ?? []
+  // Para que el enlace "captura" de cada criterio abra el visor con el nombre
+  // real del archivo en vez de uno derivado de la URL.
+  const capturasPorUrl = new Map(capturas.map((c) => [c.url, c]))
 
   // Columna Places: del lead si ya existe; si no, de la sesión del wizard.
   let presencia: PresenciaAnalysis | null = null
@@ -191,7 +195,7 @@ export default async function VisitaAgenteDetalle({ params, searchParams }: { pa
           </thead>
           <tbody>
             {Object.entries(porEje).map(([eje, filasEje]) => (
-              <FilasEje key={eje} eje={eje} filas={filasEje} />
+              <FilasEje key={eje} eje={eje} filas={filasEje} capturasPorUrl={capturasPorUrl} />
             ))}
           </tbody>
         </table>
@@ -200,15 +204,7 @@ export default async function VisitaAgenteDetalle({ params, searchParams }: { pa
       {capturas.length > 0 && (
         <section className="mt-8">
           <h2 className="text-sm font-semibold text-foreground">Capturas ({capturas.length})</h2>
-          <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-5">
-            {capturas.map((c) => (
-              <a key={c.url} href={c.url} target="_blank" rel="noreferrer" className="block overflow-hidden rounded-lg border border-border bg-muted/30">
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img src={c.url} alt={c.nombre} className="aspect-[4/3] w-full object-cover" />
-                <div className="truncate px-2 py-1 text-[11px] text-muted-foreground">{c.criterio ?? "sin criterio"} · {c.nombre}</div>
-              </a>
-            ))}
-          </div>
+          <VisorCapturas capturas={capturas} />
         </section>
       )}
 
@@ -253,7 +249,7 @@ function Celda({ celda }: { celda: { texto: string; tono: "bad" | "mid" | "good"
   return <span className={cn("text-xs", TONO_TEXTO[celda.tono])}>{celda.texto}</span>
 }
 
-function FilasEje({ eje, filas }: { eje: string; filas: FilaComparacion[] }) {
+function FilasEje({ eje, filas, capturasPorUrl }: { eje: string; filas: FilaComparacion[]; capturasPorUrl: Map<string, CapturaSubida> }) {
   return (
     <>
       <tr className="bg-muted/30"><td colSpan={5} className="px-4 py-1.5 text-xs font-semibold uppercase tracking-wide text-muted-foreground">{EJE_VISITA_LABEL[eje] ?? eje}</td></tr>
@@ -269,7 +265,18 @@ function FilasEje({ eje, filas }: { eje: string; filas: FilaComparacion[] }) {
               <>
                 <a href={f.agente.evidencia.url} target="_blank" rel="noreferrer" className="inline-flex max-w-[14rem] items-center gap-1 truncate text-primary hover:underline" title={f.agente.evidencia.url}>{f.agente.evidencia.url.replace(/^https?:\/\//, "")} <ArrowSquareOut className="h-3 w-3 shrink-0" /></a>
                 {f.agente.evidencia.nota && <div className="mt-0.5">{f.agente.evidencia.nota}</div>}
-                {f.agente.evidencia.captura && <a href={f.agente.evidencia.captura} target="_blank" rel="noreferrer" className="mt-0.5 inline-block text-primary hover:underline">captura</a>}
+                {f.agente.evidencia.captura && (
+                  <VisorCapturas
+                    comoEnlace
+                    capturas={[
+                      capturasPorUrl.get(f.agente.evidencia.captura) ?? {
+                        criterio: f.id,
+                        url: f.agente.evidencia.captura,
+                        nombre: f.agente.evidencia.captura.split("/").pop() ?? "captura",
+                      },
+                    ]}
+                  />
+                )}
               </>
             ) : f.agente ? "—" : ""}
           </td>
