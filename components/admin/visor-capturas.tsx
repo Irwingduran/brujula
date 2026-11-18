@@ -19,10 +19,14 @@ import type { CapturaSubida } from "@/lib/visitas/agente-resultado"
  * `remotePatterns`, así que `next/image` no las puede optimizar.
  */
 
-/** Lo único que el visor necesita de una captura; `CapturaSubida` encaja sola. */
-export type CapturaVista = Pick<CapturaSubida, "criterio" | "url" | "nombre">
+/**
+ * Lo único que el visor necesita de una captura; `CapturaSubida` encaja sola.
+ * `titulo` es el nombre legible del criterio, que lo pone quien renderiza
+ * (el ID crudo se queda a la vista aparte, porque el agente reporta con él).
+ */
+export type CapturaVista = Pick<CapturaSubida, "criterio" | "url" | "nombre"> & { titulo?: string | null }
 
-const etiquetaDe = (c: CapturaVista) => [c.criterio ?? "sin criterio", c.nombre].filter(Boolean).join(" · ")
+const etiquetaDe = (c: CapturaVista) => c.titulo ?? c.criterio ?? "sin criterio"
 
 export function VisorCapturas({
   capturas,
@@ -68,6 +72,7 @@ export function VisorCapturas({
               key={c.url}
               type="button"
               onClick={() => setAbierta(i)}
+              title={[etiquetaDe(c), c.criterio, c.nombre].filter(Boolean).join(" · ")}
               className="block overflow-hidden rounded-lg border border-border bg-muted/30 text-left transition hover:border-primary/60 focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-hidden"
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -99,7 +104,8 @@ export function VisorCapturas({
 
             <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border px-4 py-2 text-xs text-muted-foreground">
               <span className="truncate">
-                {actual.criterio ? <code>{actual.criterio}</code> : "sin criterio"} · {actual.nombre}
+                <span className="text-foreground">{etiquetaDe(actual)}</span>
+                {actual.criterio && <> · <code>{actual.criterio}</code></>} · {actual.nombre}
               </span>
               <span className="flex items-center gap-3">
                 {navegable && <span>{(abierta ?? 0) + 1} de {total}</span>}
