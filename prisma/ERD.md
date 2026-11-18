@@ -95,6 +95,9 @@ erDiagram
     Json raw_json 
     String vinculo "❓"
     DateTime vinculado_at "❓"
+    DateTime publicado_at "❓"
+    Int publicado_version "❓"
+    Json publicado_json "❓"
     }
   
 
@@ -206,6 +209,11 @@ erDiagram
     DateTime created_at 
     DateTime last_used_at "❓"
     DateTime revoked_at "❓"
+    String canal 
+    String destinatario "❓"
+    DateTime enviado_at "❓"
+    DateTime primera_apertura_at "❓"
+    Int aperturas 
     }
   
 
@@ -273,7 +281,8 @@ erDiagram
     "VisitaAgente" |o--|o "VisitaExterna" : "visita_externa"
     "LeadService" }o--|| "Lead" : "lead"
     "LeadService" }o--|| "Service" : "service"
-    "PublicResultAccess" }o--|| "Lead" : "lead"
+    "PublicResultAccess" }o--|o "Lead" : "lead"
+    "PublicResultAccess" }o--|o "VisitaExterna" : "visita_externa"
     "DiagnosisExtensionSession" |o--|| "Lead" : "lead"
     "DiagnosisExtensionEvent" }o--|| "Lead" : "lead"
     "DiagnosisExtensionEvent" }o--|o "DiagnosisExtensionSession" : "session"
