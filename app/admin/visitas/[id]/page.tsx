@@ -19,6 +19,9 @@ export const dynamic = "force-dynamic"
 
 const ITEMS_POR_ID = new Map(VISITA_ITEMS.map((i) => [i.id, i]))
 
+/** Título legible de un criterio; si no está en la lista, se queda su ID. */
+const tituloCriterio = (id: string | null | undefined) => (id ? ITEMS_POR_ID.get(id)?.titulo ?? id : null)
+
 interface NegocioEncontrado {
   nombre?: string; maps_url?: string | null; direccion?: string | null; confianza?: string
   municipio?: string | null; colonia?: string | null; telefonos?: string[]; tienda_terceros?: string[]
@@ -44,8 +47,11 @@ export default async function VisitaAgenteDetalle({ params, searchParams }: { pa
   const evidencia = (v.evidencia as Record<string, EvidenciaCriterio> | null) ?? null
   const descartados = (v.descartados as { id: string; motivo: string }[] | null) ?? []
   const capturas = (v.capturas as unknown as CapturaSubida[] | null) ?? []
-  // Para que el enlace "captura" de cada criterio abra el visor con el nombre
-  // real del archivo en vez de uno derivado de la URL.
+  // El visor muestra el título legible del criterio; el ID crudo se queda
+  // aparte, porque el agente reporta con él. Para que el enlace "captura" de
+  // cada criterio abra el visor con el nombre real del archivo en vez de uno
+  // derivado de la URL.
+  const conTitulo = (c: CapturaSubida) => ({ ...c, titulo: tituloCriterio(c.criterio) })
   const capturasPorUrl = new Map(capturas.map((c) => [c.url, c]))
 
   // Columna Places: del lead si ya existe; si no, de la sesión del wizard.
@@ -169,7 +175,16 @@ export default async function VisitaAgenteDetalle({ params, searchParams }: { pa
           {descartados.length > 0 && (
             <div className="mt-3">
               <p className="text-xs font-medium text-rose-700">El agente opinó sin pasar las reglas ({descartados.length}):</p>
-              <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">{descartados.map((d) => <li key={d.id}><code>{d.id}</code> — {d.motivo}</li>)}</ul>
+              <ul className="mt-1 space-y-0.5 text-xs text-muted-foreground">
+                {descartados.map((d) => {
+                  const titulo = ITEMS_POR_ID.get(d.id)?.titulo
+                  return (
+                    <li key={d.id}>
+                      {titulo ? <>{titulo} <code className="text-[10px]">{d.id}</code></> : <code>{d.id}</code>} — {d.motivo}
+                    </li>
+                  )
+                })}
+              </ul>
             </div>
           )}
           {v.errores.length > 0 && (
@@ -204,7 +219,7 @@ export default async function VisitaAgenteDetalle({ params, searchParams }: { pa
       {capturas.length > 0 && (
         <section className="mt-8">
           <h2 className="text-sm font-semibold text-foreground">Capturas ({capturas.length})</h2>
-          <VisorCapturas capturas={capturas} />
+          <VisorCapturas capturas={capturas.map(conTitulo)} />
         </section>
       )}
 
@@ -269,10 +284,11 @@ function FilasEje({ eje, filas, capturasPorUrl }: { eje: string; filas: FilaComp
                   <VisorCapturas
                     comoEnlace
                     capturas={[
-                      capturasPorUrl.get(f.agente.evidencia.captura) ?? {
+                      {
                         criterio: f.id,
+                        titulo: ITEMS_POR_ID.get(f.id)?.titulo ?? f.id,
                         url: f.agente.evidencia.captura,
-                        nombre: f.agente.evidencia.captura.split("/").pop() ?? "captura",
+                        nombre: capturasPorUrl.get(f.agente.evidencia.captura)?.nombre ?? f.agente.evidencia.captura.split("/").pop() ?? "captura",
                       },
                     ]}
                   />
