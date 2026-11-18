@@ -23,28 +23,28 @@ datasource db {
 }
 
 model Lead {
-  id                    String    @id @default(cuid())
-  created_at            DateTime  @default(now())
-  ultima_actividad_at   DateTime  @default(now()) @updatedAt
+  id                  String   @id @default(cuid())
+  created_at          DateTime @default(now())
+  ultima_actividad_at DateTime @default(now()) @updatedAt
 
-  contacto_comercial    ContactoComercial?
+  contacto_comercial           ContactoComercial?
   diagnostico_email_claimed_at DateTime?
-  llamada_solicitada_at DateTime?
+  llamada_solicitada_at        DateTime?
   // Confirmación explícita; llamada_agendada_at histórica no prueba una reserva.
-  llamada_confirmada_at DateTime?
+  llamada_confirmada_at        DateTime?
 
   // Contacto
-  nombre                String
-  email                 String
-  telefono              String?   // DATA-012: opcional, capturado tras ver el resultado (DEC-004)
+  nombre   String
+  email    String
+  telefono String? // DATA-012: opcional, capturado tras ver el resultado (DEC-004)
 
   // Negocio
   industria             String
   tamano_empresa        String
   dolores_principales   String[]
   herramientas_actuales String[]
-  descripcion_problema  String    @default("")
-  url_sitio             String    @default("")
+  descripcion_problema  String   @default("")
+  url_sitio             String   @default("")
   website_analisis      Json?
   // Lo que el dueño declara de su negocio en el paso 1. Nombre y ciudad son
   // obligatorios desde el 16 nov 2026 y cruzan al lead con la visita por fuera.
@@ -59,62 +59,62 @@ model Lead {
   contexto_externo_json Json?
 
   // Origen / atribución (leído de la URL con la que llegó al wizard)
-  origen                String?   // "expo_pyme_2026" | "organico" | valor de ?ref=
-  cupon                 String?   // código canjeado, normalizado en mayúsculas (?cupon=)
-  visita_codigo         String?   // código de la tarjeta "Brújula te visitó" (?v=), para cruzar con la investigación previa
+  origen        String? // "expo_pyme_2026" | "organico" | valor de ?ref=
+  cupon         String? // código canjeado, normalizado en mayúsculas (?cupon=)
+  visita_codigo String? // código de la tarjeta "Brújula te visitó" (?v=), para cruzar con la investigación previa
 
   // Privacidad (FORM-010). NULL en leads anteriores: no hay constancia de qué vieron.
-  aviso_version                 String?   // versión de lib/privacidad.ts que vio al dar sus datos; la fecha es created_at
+  aviso_version                 String? // versión de lib/privacidad.ts que vio al dar sus datos; la fecha es created_at
   consentimiento_seguimiento_at DateTime? // marcó «quiero que me ayuden después»; NULL = no lo pidió
 
   // Calificación
-  presupuesto           String
-  urgencia              String
-  respuestas_branch     Json      @default("{}")
-  respuestas_ia         String[]  @default([])
+  presupuesto       String
+  urgencia          String
+  respuestas_branch Json     @default("{}")
+  respuestas_ia     String[] @default([])
 
   // Generados por el sistema
-  score                 Json?     // ScoreBreakdown completo
-  diagnostico           Json?     // DiagnosisResult completo (estático)
-  diagnostico_ia        Json?     // AIDiagnosisResult completo (generado por GPT-4o)
-  briefing_profesional  Json?     // ProfessionalBriefing para el meet
-  plan_desarrollo       Json?     // DevPlan para el admin/agencia
+  score                Json? // ScoreBreakdown completo
+  diagnostico          Json? // DiagnosisResult completo (estático)
+  diagnostico_ia       Json? // AIDiagnosisResult completo (generado por GPT-4o)
+  briefing_profesional Json? // ProfessionalBriefing para el meet
+  plan_desarrollo      Json? // DevPlan para el admin/agencia
 
   // Pipeline
   segmento              String    @default("COLD")
   estado_pipeline       String    @default("wizard_completado")
   llamada_agendada_at   DateTime?
-  enlace_reunion        String?   // Link de Meet/Zoom que el admin ingresa manualmente
+  enlace_reunion        String? // Link de Meet/Zoom que el admin ingresa manualmente
   reunion_notificado_at DateTime? // Cuándo se notificó el link al lead
   notas_freelancer      String    @default("")
-  notas_llamada         String?   // Feature: preferencia horaria del lead
+  notas_llamada         String? // Feature: preferencia horaria del lead
   propuesta_enviada_at  DateTime? // Feature: cuándo se envió propuesta por email
 
   // Pipeline v2
-  segmento_diagnostico  String?   // ej: "micro_retail", "pequena_servicios"
-  madurez_digital       Int?      // 1–5
-  perfil_riesgo         String?   // "alto" | "medio" | "bajo"
-  sintomas_json         Json?     // output del paso 2 (lista de síntomas con scores)
-  acciones_json         Json?     // output del paso 3 (acciones seleccionadas del catálogo)
-  diagnostico_v2        Json?     // output del paso 5 (texto narrativo final)
-  pipeline_version      String?   // "v2" — para distinguir diagnósticos nuevos de viejos
-  pipeline_duration_ms  Int?      // ms totales del pipeline (para monitoreo)
-  feedback_diagnostico    String?   // "positivo" | "negativo" — señal del prospecto
+  segmento_diagnostico    String? // ej: "micro_retail", "pequena_servicios"
+  madurez_digital         Int? // 1–5
+  perfil_riesgo           String? // "alto" | "medio" | "bajo"
+  sintomas_json           Json? // output del paso 2 (lista de síntomas con scores)
+  acciones_json           Json? // output del paso 3 (acciones seleccionadas del catálogo)
+  diagnostico_v2          Json? // output del paso 5 (texto narrativo final)
+  pipeline_version        String? // "v2" — para distinguir diagnósticos nuevos de viejos
+  pipeline_duration_ms    Int? // ms totales del pipeline (para monitoreo)
+  feedback_diagnostico    String? // "positivo" | "negativo" — señal del prospecto
   feedback_diagnostico_at DateTime?
 
   // Tracking de comportamiento
-  score_dinamico        Int       @default(0)
-  emails_abiertos       Int       @default(0)
-  visitas_propuesta     Int       @default(0)
-  ultima_visita_at      DateTime?
+  score_dinamico    Int       @default(0)
+  emails_abiertos   Int       @default(0)
+  visitas_propuesta Int       @default(0)
+  ultima_visita_at  DateTime?
 
   // Servicios (recomendaciones)
-  servicios             LeadService[]
-  public_result_access  PublicResultAccess[]
-  diagnosis_extension   DiagnosisExtensionSession?
+  servicios                  LeadService[]
+  public_result_access       PublicResultAccess[]
+  diagnosis_extension        DiagnosisExtensionSession?
   diagnosis_extension_events DiagnosisExtensionEvent[]
-  visita                VisitaExterna?
-  visitas_agente        VisitaAgente[]
+  visita                     VisitaExterna?
+  visitas_agente             VisitaAgente[]
 
   @@index([origen])
 }
@@ -125,44 +125,56 @@ model Lead {
 /// al aprobarse (campana agente_v0). Se cruza con el Lead para que el
 /// diagnóstico retome esa lectura en vez de empezar de cero.
 model VisitaExterna {
-  id               String    @id @default(cuid())
-  codigo           String    @unique // id de visita.html (ej. "mtuczkl1")
-  codigo_corto     String    // últimos 5 en mayúsculas: lo que imprime la tarjeta (?v=)
-  campana          String    @default("expo_pyme_2026")
-  fecha            DateTime
-  importado_at     DateTime  @default(now())
+  id           String   @id @default(cuid())
+  codigo       String   @unique // id de visita.html (ej. "mtuczkl1")
+  codigo_corto String // últimos 5 en mayúsculas: lo que imprime la tarjeta (?v=)
+  campana      String   @default("expo_pyme_2026")
+  fecha        DateTime
+  importado_at DateTime @default(now())
 
-  negocio          String
-  stand            String?
-  vende            String?
-  ciudad           String?
-  giro             String?
-  url              String?
-  host             String?   // dominio normalizado de `url`, para cruzar con el lead
-  red              String?
-  competidor       String?
+  negocio    String
+  stand      String?
+  vende      String?
+  ciudad     String?
+  giro       String?
+  url        String?
+  host       String? // dominio normalizado de `url`, para cruzar con el lead
+  red        String?
+  competidor String?
 
-  veredicto        String    // invisible | dificil | pero | bien
+  veredicto        String // invisible | dificil | pero | bien
   veredicto_titulo String
-  enc              Int       // % por eje, 0–100
+  enc              Int // % por eje, 0–100
   web              Int
   red_pct          Int
-  mensaje          String?   // resultado de la prueba de WhatsApp (MSG_OPTS)
-  criterios        Json      // { itemId: índice de opción } tal como lo guardó visita.html
-  evidencia        String    @default("") // notas en concreto escritas durante la visita
-  hallazgos        String[]  // líneas de la tarjeta, malas primero
-  sintomas         String[]  // ids del catálogo sugeridos desde fuera
-  raw_json         Json      // fila original del CSV, por si cambia el formato
+  mensaje          String? // resultado de la prueba de WhatsApp (MSG_OPTS)
+  criterios        Json // { itemId: índice de opción } tal como lo guardó visita.html
+  evidencia        String   @default("") // notas en concreto escritas durante la visita
+  hallazgos        String[] // líneas de la tarjeta, malas primero
+  sintomas         String[] // ids del catálogo sugeridos desde fuera
+  raw_json         Json // fila original del CSV, por si cambia el formato
 
-  lead_id          String?   @unique
-  lead             Lead?     @relation(fields: [lead_id], references: [id], onDelete: SetNull)
-  vinculo          String?   // "codigo" | "dominio" | "email" | "manual" | "agente"
-  vinculado_at     DateTime?
-  visita_agente    VisitaAgente?
+  lead_id       String?       @unique
+  lead          Lead?         @relation(fields: [lead_id], references: [id], onDelete: SetNull)
+  vinculo       String? // "codigo" | "dominio" | "email" | "manual" | "agente"
+  vinculado_at  DateTime?
+  visita_agente VisitaAgente?
+
+  // Publicación: el diagnóstico ya calculado y congelado que se comparte por
+  // enlace, con las capturas dentro. La página pública lee esto, nunca
+  // recalcula, para que un cambio en VISITA_ITEMS o en la fórmula no altere lo
+  // que ya vio el negocio. `publicado_version` elige renderizador, igual que
+  // `Lead.pipeline_version` en el resultado del wizard: así un rediseño futuro
+  // no rompe los enlaces ya mandados.
+  publicado_at      DateTime?
+  publicado_version Int?
+  publicado_json    Json?
+  accesos           PublicResultAccess[]
 
   @@index([campana])
   @@index([codigo_corto])
   @@index([host])
+  @@index([publicado_at])
 }
 
 // Visita por fuera hecha por el agente remoto (docs/AGENTE_VISITA_EXTERNA.md).
@@ -170,44 +182,44 @@ model VisitaExterna {
 // materializa como VisitaExterna (campana "agente_v0") y el resultado público
 // la lee por el mismo camino que una visita a mano.
 model VisitaAgente {
-  id               String    @id @default(cuid())
-  created_at       DateTime  @default(now())
-  updated_at       DateTime  @updatedAt
+  id         String   @id @default(cuid())
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   // pendiente → en_curso → lista → aprobada | rechazada ; en_curso → fallida
-  estado           String    @default("pendiente")
+  estado String @default("pendiente")
 
-  sesion_id        String?   // WizardSession.id que la creó (paso 1)
-  lead_id          String?   // se llena cuando la sesión se promueve a Lead
-  lead             Lead?     @relation(fields: [lead_id], references: [id], onDelete: SetNull)
+  sesion_id String? // WizardSession.id que la creó (paso 1)
+  lead_id   String? // se llena cuando la sesión se promueve a Lead
+  lead      Lead?   @relation(fields: [lead_id], references: [id], onDelete: SetNull)
 
   // Encargo (lo que se le mandó al agente por webhook)
-  entrada          Json
-  limite_minutos   Int       @default(10)
-  intentos         Int       @default(0)
-  enviado_at       DateTime? // último webhook aceptado (2xx)
+  entrada        Json
+  limite_minutos Int       @default(10)
+  intentos       Int       @default(0)
+  enviado_at     DateTime? // último webhook aceptado (2xx)
 
   // Resultado tal como llegó, y lo que quedó tras aplicar las reglas
-  resultado_raw    Json?
-  recibido_at      DateTime?
-  duracion_s       Int?
-  negocio_encontrado Json?   // { nombre, maps_url, direccion, confianza, municipio?, colonia?, telefonos?, tienda_terceros? }
-  confianza        String?   // alta | media | baja (copiada para filtrar)
-  criterios        Json?     // { itemId: índice de opción } ya validados
-  evidencia        Json?     // { itemId: { url, captura, nota } }
-  capturas         Json?     // [{ criterio, url, nombre, bytes, subida_at }] subidas por el agente
-  descartados      Json?     // [{ id, motivo }] criterios que no pasaron las reglas
-  errores          String[]  @default([])
-  competidor       String?
-  mensaje          String?
-  notas            String    @default("")
+  resultado_raw      Json?
+  recibido_at        DateTime?
+  duracion_s         Int?
+  negocio_encontrado Json? // { nombre, maps_url, direccion, confianza, municipio?, colonia?, telefonos?, tienda_terceros? }
+  confianza          String? // alta | media | baja (copiada para filtrar)
+  criterios          Json? // { itemId: índice de opción } ya validados
+  evidencia          Json? // { itemId: { url, captura, nota } }
+  capturas           Json? // [{ criterio, url, nombre, bytes, subida_at }] subidas por el agente
+  descartados        Json? // [{ id, motivo }] criterios que no pasaron las reglas
+  errores            String[]  @default([])
+  competidor         String?
+  mensaje            String?
+  notas              String    @default("")
 
   // Revisión del dueño (fase sombra)
-  revisado_at      DateTime?
+  revisado_at         DateTime?
   revision_comentario String?
 
-  visita_externa_id String?  @unique // VisitaExterna creada al aprobar
-  visita_externa   VisitaExterna? @relation(fields: [visita_externa_id], references: [id], onDelete: SetNull)
+  visita_externa_id String?        @unique // VisitaExterna creada al aprobar
+  visita_externa    VisitaExterna? @relation(fields: [visita_externa_id], references: [id], onDelete: SetNull)
 
   @@index([estado])
   @@index([sesion_id])
@@ -215,46 +227,46 @@ model VisitaAgente {
 }
 
 model Service {
-  id                String    @id @default(cuid())
-  created_at        DateTime  @default(now())
-  updated_at        DateTime  @updatedAt
+  id         String   @id @default(cuid())
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   // Core
   name              String
-  slug              String    @unique
+  slug              String @unique
   short_description String
-  long_description  String    @default("")
+  long_description  String @default("")
 
   // Clasificación
-  industries        String[]  // industrias a las que aplica
-  category          String    // e.g., "ventas", "automatizacion", "atencion", "presencia_digital"
-  pain_points       String[]  // dolores que resuelve
-  tags              String[]  // @default([])
+  industries  String[] // industrias a las que aplica
+  category    String // e.g., "ventas", "automatizacion", "atencion", "presencia_digital"
+  pain_points String[] // dolores que resuelve
+  tags        String[] // @default([])
 
   // Detalles comerciales
-  price_monthly     String?   // e.g., "$9,000 - $18,000 MXN/mes"
-  price_setup       String?   // Pago único de implementación
-  timeline          String?   // e.g., "2-3 semanas"
-  deliverables      String[]  // Qué incluye
-  roi_estimate      String?   // e.g., "Incremento estimado de 25% en ventas"
+  price_monthly String? // e.g., "$9,000 - $18,000 MXN/mes"
+  price_setup   String? // Pago único de implementación
+  timeline      String? // e.g., "2-3 semanas"
+  deliverables  String[] // Qué incluye
+  roi_estimate  String? // e.g., "Incremento estimado de 25% en ventas"
 
   // Ventas
-  case_study_title  String?
-  case_study_text   String?
+  case_study_title String?
+  case_study_text  String?
 
   // Control
-  active            Boolean   @default(true)
-  featured          Boolean   @default(false)
-  sort_order        Int       @default(0)
+  active     Boolean @default(true)
+  featured   Boolean @default(false)
+  sort_order Int     @default(0)
 
   // Relations
-  leads             LeadService[]
+  leads LeadService[]
 }
 
 model User {
-  id            String    @id @default(cuid())
-  created_at    DateTime  @default(now())
-  updated_at    DateTime  @updatedAt
+  id         String   @id @default(cuid())
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
 
   name          String
   email         String    @unique
@@ -267,9 +279,9 @@ model User {
 model LeadService {
   lead_id     String
   service_id  String
-  assigned_at DateTime  @default(now())
-  assigned_by String    @default("pipeline") // "pipeline" | "admin"
-  status      String    @default("suggested") // "suggested" | "approved" | "rejected" | "in_progress" | "completed"
+  assigned_at DateTime @default(now())
+  assigned_by String   @default("pipeline") // "pipeline" | "admin"
+  status      String   @default("suggested") // "suggested" | "approved" | "rejected" | "in_progress" | "completed"
   notes       String?
 
   lead    Lead    @relation(fields: [lead_id], references: [id], onDelete: Cascade)
@@ -284,15 +296,15 @@ model LeadService {
 // completar el diagnóstico; las sesiones sin lead_id se purgan a los
 // 30 días (ver purge_at) mediante el cron de app/api/cron/purge-wizard-sessions.
 model WizardSession {
-  id          String    @id
-  created_at  DateTime  @default(now())
-  updated_at  DateTime  @updatedAt
-  paso_actual Int       @default(0)
-  payload     Json      @default("{}") // WizardData parcial, payload completo por escritura (sin merge)
-  nombre      String?
-  email       String?
-  lead_id     String?   @unique // se llena al promoverse a Lead; congela escrituras futuras
-  purge_at    DateTime  // fijado una sola vez en la creación (created_at + 30 días)
+  id            String   @id
+  created_at    DateTime @default(now())
+  updated_at    DateTime @updatedAt
+  paso_actual   Int      @default(0)
+  payload       Json     @default("{}") // WizardData parcial, payload completo por escritura (sin merge)
+  nombre        String?
+  email         String?
+  lead_id       String?  @unique // se llena al promoverse a Lead; congela escrituras futuras
+  purge_at      DateTime // fijado una sola vez en la creación (created_at + 30 días)
   aviso_version String? // FORM-010: textos de privacidad a la vista al crearse (lib/privacidad.ts); NULL = sin constancia
 
   contacto_comercial ContactoComercial?
@@ -302,17 +314,17 @@ model WizardSession {
 }
 
 model KnowledgeChunk {
-  id         String    @id @default(cuid())
+  id         String                      @id @default(cuid())
   contenido  String
   embedding  Unsupported("vector(1536)")
   industria  String
   segmento   String?
-  tipo       String    // "sintoma" | "accion" | "benchmark" | "historia" | "pregunta_guia"
-  fuente     String    // "fallback" | "knowledge_pack" | "generico" | "inegi" | "camara" | "auto_generado"
-  activo     Boolean   @default(true)
-  leadId     String?   // lead que generó este chunk (para filtrar por feedback)
+  tipo       String // "sintoma" | "accion" | "benchmark" | "historia" | "pregunta_guia"
+  fuente     String // "fallback" | "knowledge_pack" | "generico" | "inegi" | "camara" | "auto_generado"
+  activo     Boolean                     @default(true)
+  leadId     String? // lead que generó este chunk (para filtrar por feedback)
   revisadoEn DateTime? // null = pendiente de revisión humana
-  creadoEn   DateTime  @default(now())
+  creadoEn   DateTime                    @default(now())
 
   @@index([industria, segmento, tipo])
   @@index([activo])
@@ -320,20 +332,40 @@ model KnowledgeChunk {
   @@index([leadId])
 }
 
-// Enlaces públicos de resultado con capacidad opaca. Sólo se almacena el hash
-// SHA-256 del token; el valor que aparece en un URL o correo no puede extraerse
-// desde la base de datos. Se mantienen múltiples grants para no invalidar un
-// enlace anterior cuando se reenvía un correo.
+// Enlaces públicos con capacidad opaca. Sólo se almacena el hash SHA-256 del
+// token; el valor que aparece en un URL o correo no puede extraerse desde la
+// base de datos. Se mantienen múltiples grants para no invalidar un enlace
+// anterior cuando se reenvía: ninguno caduca y la revocación es siempre
+// manual, para no romper en silencio algo que el negocio ya recibió.
+//
+// Apunta a un Lead (resultado del wizard) o a una VisitaExterna (diagnóstico
+// de una visita por fuera). La invariante «exactamente uno de los dos» se
+// cumple en `lib/public-result-access.ts`, no con un CHECK, para no pelear con
+// la detección de deriva de Prisma.
+//
+// Cada envío acuña su propio token, así que el canal y el destinatario viven
+// en la fila: con eso se mide cuántos se mandaron y cuántos se abrieron, por
+// canal, sin ensuciar la URL con parámetros que se pierden al reenviarla.
 model PublicResultAccess {
-  id          String    @id @default(cuid())
-  token_hash  String    @unique
-  lead_id     String
-  created_at  DateTime  @default(now())
-  last_used_at DateTime?
-  revoked_at  DateTime?
-  lead        Lead      @relation(fields: [lead_id], references: [id], onDelete: Cascade)
+  id                String    @id @default(cuid())
+  token_hash        String    @unique
+  lead_id           String?
+  visita_externa_id String?
+  created_at        DateTime  @default(now())
+  last_used_at      DateTime? // última apertura
+  revoked_at        DateTime?
+
+  canal               String    @default("manual") // "manual" | "correo" | "whatsapp"
+  destinatario        String? // a dónde se mandó (correo o teléfono)
+  enviado_at          DateTime?
+  primera_apertura_at DateTime?
+  aperturas           Int       @default(0)
+
+  lead           Lead?          @relation(fields: [lead_id], references: [id], onDelete: Cascade)
+  visita_externa VisitaExterna? @relation(fields: [visita_externa_id], references: [id], onDelete: Cascade)
 
   @@index([lead_id])
+  @@index([visita_externa_id])
   @@index([revoked_at])
 }
 
@@ -341,25 +373,25 @@ model PublicResultAccess {
 // La sesión se identifica exclusivamente por una capacidad pública opaca
 // transferida a una cookie httpOnly; nunca por `lead_id` enviado por el cliente.
 model DiagnosisExtensionSession {
-  id                  String    @id @default(cuid())
-  lead_id             String    @unique
-  created_at          DateTime  @default(now())
-  updated_at          DateTime  @updatedAt
-  started_at          DateTime  @default(now())
-  last_activity_at    DateTime  @default(now())
+  id                  String                    @id @default(cuid())
+  lead_id             String                    @unique
+  created_at          DateTime                  @default(now())
+  updated_at          DateTime                  @updatedAt
+  started_at          DateTime                  @default(now())
+  last_activity_at    DateTime                  @default(now())
   completed_at        DateTime?
   expires_at          DateTime
   purge_at            DateTime
-  estado              String    @default("iniciada")
-  version             Int       @default(0)
-  pregunta_actual     Int       @default(0)
-  preguntas_totales   Int       @default(0)
+  estado              String                    @default("iniciada")
+  version             Int                       @default(0)
+  pregunta_actual     Int                       @default(0)
+  preguntas_totales   Int                       @default(0)
   question_plan_json  Json
-  respuestas_json     Json      @default("[]")
-  evidencia_json      Json      @default("[]")
+  respuestas_json     Json                      @default("[]")
+  evidencia_json      Json                      @default("[]")
   resultado_extendido Json?
   result_version      String?
-  lead                Lead      @relation(fields: [lead_id], references: [id], onDelete: Cascade)
+  lead                Lead                      @relation(fields: [lead_id], references: [id], onDelete: Cascade)
   events              DiagnosisExtensionEvent[]
 
   @@index([estado, expires_at])
@@ -387,26 +419,26 @@ model DiagnosisExtensionEvent {
 
 // Seguimiento manual desde el primer encuentro, independiente del diagnóstico.
 model ContactoComercial {
-  id String @id @default(uuid())
-  created_at DateTime @default(now())
-  updated_at DateTime @updatedAt
-  version Int @default(0)
-  nombre String
-  negocio String
-  origen String
-  email String?
-  telefono String?
-  canal String @default("sin_canal")
-  etapa String @default("contacto_inicial")
-  siguiente_accion String?
-  siguiente_tipo String?
-  siguiente_fecha DateTime?
+  id                    String            @id @default(uuid())
+  created_at            DateTime          @default(now())
+  updated_at            DateTime          @updatedAt
+  version               Int               @default(0)
+  nombre                String
+  negocio               String
+  origen                String
+  email                 String?
+  telefono              String?
+  canal                 String            @default("sin_canal")
+  etapa                 String            @default("contacto_inicial")
+  siguiente_accion      String?
+  siguiente_tipo        String?
+  siguiente_fecha       DateTime?
   llamada_confirmada_at DateTime?
-  lead_id String? @unique
-  lead Lead? @relation(fields: [lead_id], references: [id], onDelete: SetNull)
-  wizard_session_id String? @unique
-  wizard_session WizardSession? @relation(fields: [wizard_session_id], references: [id], onDelete: SetNull)
-  eventos EventoComercial[]
+  lead_id               String?           @unique
+  lead                  Lead?             @relation(fields: [lead_id], references: [id], onDelete: SetNull)
+  wizard_session_id     String?           @unique
+  wizard_session        WizardSession?    @relation(fields: [wizard_session_id], references: [id], onDelete: SetNull)
+  eventos               EventoComercial[]
 
   @@index([siguiente_fecha])
   @@index([email])
@@ -415,14 +447,14 @@ model ContactoComercial {
 
 // Apéndice inmutable: cada cambio guarda nota y estado, con clave de reintento.
 model EventoComercial {
-  id String @id @default(cuid())
-  request_id String @unique
+  id          String            @id @default(cuid())
+  request_id  String            @unique
   contacto_id String
-  contacto ContactoComercial @relation(fields: [contacto_id], references: [id], onDelete: Restrict)
-  created_at DateTime @default(now())
-  tipo String
-  nota String
-  estado Json
+  contacto    ContactoComercial @relation(fields: [contacto_id], references: [id], onDelete: Restrict)
+  created_at  DateTime          @default(now())
+  tipo        String
+  nota        String
+  estado      Json
 
   @@index([contacto_id, created_at])
 }

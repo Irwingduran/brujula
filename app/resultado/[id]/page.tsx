@@ -54,7 +54,10 @@ export default async function ResultadoPage({
     redirect(`/resultado/${token}`)
   }
 
+  // Un token puede apuntar a un lead o a una visita por fuera; esta página
+  // sólo sirve el resultado del wizard.
   const lead = publicAccess.lead
+  if (!lead) notFound()
   if ((!lead.diagnostico && !lead.diagnostico_v2) || !lead.score) notFound()
 
   const score = lead.score as unknown as ScoreBreakdown
