@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server"
+import * as Sentry from "@sentry/nextjs"
 import { put } from "@vercel/blob"
 import type { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
@@ -55,17 +56,27 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   const nombre = archivo.name?.trim() || `${criterio ?? "captura"}-${previas.length + 1}.${ext}`
-  const blob = await put(`visitas/${id}/${previas.length + 1}-${criterio ?? "captura"}.${ext}`, archivo, {
-    access: "public",
-    contentType: archivo.type,
-    addRandomSuffix: true,
-  })
 
-  const nueva: CapturaSubida = { criterio, url: blob.url, nombre, bytes: archivo.size, subida_at: new Date().toISOString() }
-  await prisma.visitaAgente.update({
-    where: { id },
-    data: { capturas: [...previas, nueva] as unknown as Prisma.InputJsonArray },
-  })
+  // El almacenamiento y la base son las piezas que fallan desde fuera (token
+  // vencido, store que no es del proyecto). Sin esto el agente recibía un 500
+  // sin cuerpo y no había manera de saber qué revisar.
+  try {
+    const blob = await put(`visitas/${id}/${previas.length + 1}-${criterio ?? "captura"}.${ext}`, archivo, {
+      access: "public",
+      contentType: archivo.type,
+      addRandomSuffix: true,
+    })
 
-  return NextResponse.json({ url: blob.url, criterio, nombre })
+    const nueva: CapturaSubida = { criterio, url: blob.url, nombre, bytes: archivo.size, subida_at: new Date().toISOString() }
+    await prisma.visitaAgente.update({
+      where: { id },
+      data: { capturas: [...previas, nueva] as unknown as Prisma.InputJsonArray },
+    })
+
+    return NextResponse.json({ url: blob.url, criterio, nombre })
+  } catch (error) {
+    const evento = Sentry.captureException(error, { tags: { ruta: "agente-capturas" }, extra: { visita: id, criterio } })
+    const motivo = error instanceof Error ? error.message : "desconocido"
+    return NextResponse.json({ error: `No se pudo guardar la captura: ${motivo}`, evento }, { status: 502 })
+  }
 }
