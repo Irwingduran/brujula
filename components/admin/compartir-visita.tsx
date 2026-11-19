@@ -72,13 +72,16 @@ export function CompartirVisita({
             >
               {copiado ? <><Check className="h-3.5 w-3.5 text-emerald-600" weight="bold" /> Copiado</> : <><Copy className="h-3.5 w-3.5" /> Copiar</>}
             </button>
+            {/* La vista previa va por el admin y no por el enlace real: abrir
+                el enlace para revisarlo contaría como la primera apertura del
+                negocio y echaría a perder la medición. */}
             <a
-              href={estado.url}
+              href={`/admin/visitas/${id}/preview`}
               target="_blank"
               rel="noreferrer"
               className="text-xs text-primary hover:underline"
             >
-              abrirlo como lo verá el negocio
+              verlo como lo verá el negocio
             </a>
           </div>
         </div>

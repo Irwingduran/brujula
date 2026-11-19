@@ -141,7 +141,10 @@ function Criterio({ criterio }: { criterio: CriterioPublicado }) {
       <p className={cn("mt-0.5 text-sm", TONO_TEXTO[criterio.tono as keyof typeof TONO_TEXTO] ?? "text-foreground")}>
         {criterio.linea}
       </p>
-      {criterio.evidencia?.nota && <p className="mt-1 text-xs text-muted-foreground">{criterio.evidencia.nota}</p>}
+      {/* `evidencia.nota` existe en el documento pero no se muestra: la
+          escribe el agente como apunte interno de revisión y nadie la redactó
+          para que la lea el negocio. Queda en el snapshot para el admin y para
+          auditar; mostrarla sería una decisión aparte, con el texto revisado. */}
       {criterio.evidencia?.url && (
         <a
           href={criterio.evidencia.url}
