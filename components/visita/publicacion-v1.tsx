@@ -2,6 +2,8 @@ import { ArrowSquareOut } from "@phosphor-icons/react/dist/ssr"
 import { cn } from "@/lib/utils"
 import { EJE_VISITA_LABEL, TONO_TEXTO, VEREDICTO_PILL } from "@/lib/visitas/admin"
 import { fechaVisitaLarga } from "@/lib/presencia/visita"
+import { COMO_FUNCIONA } from "@/lib/landing-content"
+import { GaleriaCapturas } from "@/components/visita/galeria-capturas"
 import type { CriterioPublicado, VisitaPublicada } from "@/lib/visitas/publicar"
 
 /**
@@ -15,7 +17,7 @@ import type { CriterioPublicado, VisitaPublicada } from "@/lib/visitas/publicar"
 
 const EJES_ORDEN = ["enc", "web", "red", "msg", "coh"]
 
-export function PublicacionV1({ doc }: { doc: VisitaPublicada }) {
+export function PublicacionV1({ doc, codigoCorto }: { doc: VisitaPublicada; codigoCorto?: string | null }) {
   const porEje = EJES_ORDEN.map((eje) => ({ eje, criterios: doc.criterios.filter((c) => c.eje === eje) })).filter(
     (g) => g.criterios.length > 0,
   )
@@ -85,32 +87,29 @@ export function PublicacionV1({ doc }: { doc: VisitaPublicada }) {
         <section className="mt-8">
           <h2 className="font-sans text-lg font-semibold text-foreground">Capturas ({doc.capturas.length})</h2>
           <p className="mt-1 text-sm text-muted-foreground">Lo que salió en pantalla el día de la revisión.</p>
-          <div className="mt-4 grid grid-cols-2 gap-3 sm:grid-cols-3">
-            {doc.capturas.map((c) => (
-              <a
-                key={c.url}
-                href={c.url}
-                target="_blank"
-                rel="noreferrer"
-                className="block overflow-hidden rounded-lg border border-border bg-muted/30"
-              >
-                {/* Las capturas pesan; se cargan sólo al llegar a ellas. El
-                    proyecto tiene images.unoptimized, así que next/image no
-                    aportaría nada aquí. */}
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src={c.url}
-                  alt={c.titulo ?? c.nombre}
-                  loading="lazy"
-                  decoding="async"
-                  className="aspect-[4/3] w-full object-cover"
-                />
-                {c.titulo && <div className="truncate px-2 py-1 text-[11px] text-muted-foreground">{c.titulo}</div>}
-              </a>
-            ))}
-          </div>
+          <GaleriaCapturas capturas={doc.capturas} />
         </section>
       )}
+
+      {/* El paso siguiente. `?v=` es el parámetro de atribución que ya existe:
+          cuando el negocio llena el wizard, su lead se cruza solo con esta
+          visita y el diagnóstico retoma lo que vimos en vez de empezar de
+          cero. Las promesas salen de COMO_FUNCIONA.gratis para que no se
+          desincronicen de la landing. */}
+      <section className="mt-10 rounded-xl border border-border bg-card p-6">
+        <h2 className="font-sans text-lg font-semibold text-foreground">Esto es sólo lo que se ve desde fuera</h2>
+        <p className="mt-2 text-sm text-muted-foreground">
+          Lo revisamos sin entrar a tu negocio: no sabemos nada de tus ventas, tus procesos ni tus herramientas. El
+          diagnóstico completo mira hacia dentro y te dice qué conviene arreglar primero, en tus palabras.
+        </p>
+        <a
+          href={codigoCorto ? `/diagnostico?v=${encodeURIComponent(codigoCorto)}` : "/diagnostico"}
+          className="mt-4 inline-flex items-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
+        >
+          {COMO_FUNCIONA.cta}
+        </a>
+        <p className="mt-2.5 text-xs text-muted-foreground">{COMO_FUNCIONA.gratis.join(" · ")}</p>
+      </section>
 
       <footer className="mt-10 border-t border-border pt-5 text-xs text-muted-foreground">
         Revisión hecha por Brújula el {fechaVisitaLarga(doc.publicado_at)}. Es una lectura desde fuera: lo que
