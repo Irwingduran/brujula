@@ -17,7 +17,27 @@ import type { CriterioPublicado, VisitaPublicada } from "@/lib/visitas/publicar"
 
 const EJES_ORDEN = ["enc", "web", "red", "msg", "coh"]
 
-export function PublicacionV1({ doc, codigoCorto }: { doc: VisitaPublicada; codigoCorto?: string | null }) {
+/**
+ * Con token va a la entrada que precarga el paso 1 con lo que ya sabemos del
+ * negocio, para que no reescriba lo que acabamos de revisar. `?v=` se queda en
+ * los dos casos: es la atribución de siempre, la que cruza el lead con esta
+ * visita.
+ */
+function enlaceWizard(token?: string | null, codigoCorto?: string | null) {
+  const base = token ? `/diagnostico/visita/${encodeURIComponent(token)}` : "/diagnostico"
+  return codigoCorto ? `${base}?v=${encodeURIComponent(codigoCorto)}` : base
+}
+
+export function PublicacionV1({
+  doc,
+  codigoCorto,
+  token,
+}: {
+  doc: VisitaPublicada
+  codigoCorto?: string | null
+  /** El token con el que se abrió esta página; se reusa para precargar el wizard. */
+  token?: string | null
+}) {
   const porEje = EJES_ORDEN.map((eje) => ({ eje, criterios: doc.criterios.filter((c) => c.eje === eje) })).filter(
     (g) => g.criterios.length > 0,
   )
@@ -103,7 +123,7 @@ export function PublicacionV1({ doc, codigoCorto }: { doc: VisitaPublicada; codi
           diagnóstico completo mira hacia dentro y te dice qué conviene arreglar primero, en tus palabras.
         </p>
         <a
-          href={codigoCorto ? `/diagnostico?v=${encodeURIComponent(codigoCorto)}` : "/diagnostico"}
+          href={enlaceWizard(token, codigoCorto)}
           className="mt-4 inline-flex items-center rounded-xl bg-primary px-5 py-2.5 text-sm font-semibold text-primary-foreground transition hover:opacity-90"
         >
           {COMO_FUNCIONA.cta}

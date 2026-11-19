@@ -41,7 +41,7 @@ export default async function VisitaPublica({ params }: { params: Promise<{ toke
   // armar el enlace al wizard (`?v=`), no contenido congelado del diagnóstico.
   switch (doc.version) {
     case 1:
-      return <PublicacionV1 doc={doc} codigoCorto={visita.codigo_corto} />
+      return <PublicacionV1 doc={doc} codigoCorto={visita.codigo_corto} token={token} />
     default:
       notFound()
   }
