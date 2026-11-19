@@ -64,6 +64,15 @@ export async function encargarVisitaDesdeSesion(sessionId: string, data: WizardD
     const existente = await prisma.visitaAgente.findFirst({ where: { sesion_id: sessionId }, select: { id: true } })
     if (existente) return
 
+    // El dueño que llega desde el enlace de su propia visita va a escribir el
+    // mismo negocio y la misma ciudad que ya revisamos. Sin esto se le
+    // encargaría a Ivy una visita nueva para redescubrir lo mismo.
+    const yaRevisado = await visitaDelMismoNegocio(entrada)
+    if (yaRevisado) {
+      console.info(`[visita-agente] no se encarga: ${entrada.negocio} (${entrada.ciudad}) ya tiene la visita ${yaRevisado}`)
+      return
+    }
+
     const visita = await prisma.visitaAgente.create({
       data: {
         sesion_id: sessionId,
@@ -103,6 +112,31 @@ export type ResultadoEncargoManual =
 const normalizar = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ")
 
 /**
+ * Id de una visita viva o ya revisada del mismo negocio en la misma ciudad, si
+ * la hay. Encargar dos veces el mismo negocio cuesta diez minutos de agente y
+ * capturas nuevas para redescubrir lo mismo, así que se evita en los dos
+ * caminos: el encargo a mano del admin y el disparo del wizard.
+ *
+ * Se incluyen las ya decididas (`aprobada`) porque justo ése es el caso del
+ * dueño que llega desde el enlace de su propia visita: ya existe y no hay nada
+ * que volver a mirar. Las `rechazada` y `fallida` no cuentan: ahí sí conviene
+ * volver a intentarlo.
+ */
+async function visitaDelMismoNegocio(entrada: EntradaVisitaAgente): Promise<string | null> {
+  const candidatas = await prisma.visitaAgente.findMany({
+    where: { estado: { in: ["pendiente", "en_curso", "lista", "aprobada"] } },
+    select: { id: true, entrada: true },
+    orderBy: { created_at: "desc" },
+    take: 200,
+  })
+  const repetida = candidatas.find((v) => {
+    const e = v.entrada as unknown as EntradaVisitaAgente
+    return normalizar(e.negocio) === normalizar(entrada.negocio) && normalizar(e.ciudad) === normalizar(entrada.ciudad)
+  })
+  return repetida?.id ?? null
+}
+
+/**
  * Visita encargada a mano desde el admin: misma entrada que arma el wizard,
  * pero sin sesión (`sesion_id` nulo es lo que la distingue) y, si se indica,
  * ya colgada de un lead para que al aprobarse se le pegue sola. Si ya hay
@@ -122,17 +156,8 @@ export async function encargarVisitaManual(datos: EntradaManual): Promise<Result
   }
 
   if (!datos.forzar) {
-    const vivas = await prisma.visitaAgente.findMany({
-      where: { estado: { in: ["pendiente", "en_curso", "lista"] } },
-      select: { id: true, entrada: true },
-      orderBy: { created_at: "desc" },
-      take: 100,
-    })
-    const repetida = vivas.find((v) => {
-      const e = v.entrada as unknown as EntradaVisitaAgente
-      return normalizar(e.negocio) === normalizar(entrada.negocio) && normalizar(e.ciudad) === normalizar(entrada.ciudad)
-    })
-    if (repetida) return { ok: false, error: "duplicada", existenteId: repetida.id }
+    const repetida = await visitaDelMismoNegocio(entrada)
+    if (repetida) return { ok: false, error: "duplicada", existenteId: repetida }
   }
 
   const visita = await prisma.visitaAgente.create({
