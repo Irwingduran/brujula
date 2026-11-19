@@ -242,5 +242,5 @@ export const CIERRE = {
   subtitle:
     "El diagnóstico cruza lo que nos cuentas con lo que vemos por fuera y te dice por dónde empezar. Y qué dejar para después.",
   cta: "Empezar mi diagnóstico gratis",
-  nota: "Gratis, sin tarjeta y sin llamadas de venta.",
+  nota: "Gratis, sin tarjeta y sin crear cuenta.",
 } as const

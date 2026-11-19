@@ -97,6 +97,20 @@ export async function resolvePublicResultAccess(token: string) {
   return access
 }
 
+/**
+ * Resuelve el token sin registrar nada. Para cuando el token sólo identifica
+ * al negocio y no significa que haya leído su diagnóstico: precargar el
+ * wizard, por ejemplo. Contarlo ahí inflaría las aperturas con algo que no
+ * es una lectura.
+ */
+export async function resolverAccesoSinContar(token: string) {
+  if (!TOKEN_PATTERN.test(token)) return null
+  return prisma.publicResultAccess.findFirst({
+    where: { token_hash: hashToken(token), revoked_at: null },
+    include: { visita_externa: true },
+  })
+}
+
 /** Revocación manual: el enlace deja de abrir, los demás del mismo destino siguen. */
 export async function revocarAcceso(id: string) {
   await prisma.publicResultAccess.update({ where: { id }, data: { revoked_at: new Date() } })

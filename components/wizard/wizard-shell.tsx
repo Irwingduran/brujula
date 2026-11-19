@@ -21,6 +21,7 @@ import type {
   ScoreBreakdown,
 } from "@/lib/types"
 import { cn } from "@/lib/utils"
+import type { PrecargaVisita } from "@/lib/visitas/precarga"
 import Link from "next/link"
 import { ArrowLeft, Check, Sparkle, Buildings, ChatCircle, ChartBar } from "@phosphor-icons/react"
 
@@ -45,7 +46,13 @@ const pageTransition = {
   duration: 0.3,
 } as const
 
-export function WizardShell() {
+/**
+ * `precarga` viene del servidor cuando el dueño llega desde el enlace de su
+ * propia visita por fuera. Es sólo un valor inicial para el paso 1: el
+ * borrador guardado siempre gana (ver `Step1Business`), y nada de esto se
+ * persiste hasta que el dueño envía el paso.
+ */
+export function WizardShell({ precarga = null }: { precarga?: PrecargaVisita | null }) {
   // DATA-011 — Reanudar: el estado inicial es SIEMPRE el mismo con el que
   // SSR renderiza (paso 0, sin datos). Antes se leía localStorage como
   // estado inicial perezoso para evitar un efecto extra, pero eso rompe la
@@ -466,6 +473,7 @@ export function WizardShell() {
                 {currentStep === 0 && (
                   <Step1Business
                     data={wizardData.step1}
+                    precarga={precarga}
                     onComplete={handleStep1Complete}
                     onNombreCapturado={handleNombreCapturado}
                   />

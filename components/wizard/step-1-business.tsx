@@ -2,6 +2,7 @@
 
 import { INDUSTRIES, COMPANY_SIZES, PAIN_POINTS, CURRENT_TOOLS, INDUSTRY_PAIN_SUGGESTIONS, INDUSTRY_PAIN_HINTS, INDUSTRY_PAIN_OVERRIDES } from "@/lib/constants"
 import type { WizardStep1Data, PainPoint, CompanySize, CurrentTool, WebsiteAnalysis, PresenciaAnalysis } from "@/lib/types"
+import type { PrecargaVisita } from "@/lib/visitas/precarga"
 import { useState, useEffect, useRef, useCallback } from "react"
 import { motion } from "framer-motion"
 import { Check, CaretDown, Buildings, UsersThree, Warning, Wrench, ArrowRight, SpinnerGap, Sparkle, CheckCircle, Globe, User, Storefront } from "@phosphor-icons/react"
@@ -13,6 +14,8 @@ import { TEXTOS_PRIVACIDAD } from "@/lib/privacidad"
 
 interface Step1Props {
   data: WizardStep1Data | null
+  /** Lo que ya sabíamos del negocio por su visita por fuera; `data` manda sobre esto. */
+  precarga?: PrecargaVisita | null
   onComplete: (data: WizardStep1Data) => void
   // DEC-004/FORM-005: se llama una sola vez, cuando el nombre queda
   // disponible por primera vez (al perder foco), para crear la
@@ -70,10 +73,14 @@ function painPointsCacheKey(industria: string, industriaOtra?: string): string {
 const presenciaKey = (negocio?: string, ciudad?: string, vende?: string) =>
   [negocio ?? "", ciudad ?? "", vende ?? ""].map((v) => v.trim().toLowerCase()).join("|")
 
-export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Props) {
+export function Step1Business({ data, precarga, onComplete, onNombreCapturado }: Step1Props) {
+  // `data` es el borrador guardado y manda siempre; `precarga` son los datos
+  // que ya conocíamos del negocio cuando llega desde el enlace de su visita.
+  // Esa precedencia es la que garantiza que nunca se pise lo que el dueño
+  // escribió: si hay borrador, trae el paso 1 completo y gana.
   const [nombre, setNombre] = useState(data?.nombre ?? "")
   const nombreSessionCreated = useRef(Boolean(data?.nombre))
-  const [industria, setIndustria] = useState(data?.industria ?? "")
+  const [industria, setIndustria] = useState(data?.industria ?? precarga?.industria ?? "")
   const [industriaOtra, setIndustriaOtra] = useState(data?.industria_otra ?? "")
   const [tamano, setTamano] = useState<CompanySize | "">(data?.tamano_empresa ?? "")
   const [dolores, setDolores] = useState<PainPoint[]>(data?.dolores_principales ?? [])
@@ -82,7 +89,7 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
   const [herramientaOtra, setHerramientaOtra] = useState(data?.herramienta_otra ?? "")
   
   // Website analysis states
-  const [urlSitio, setUrlSitio] = useState(data?.url_sitio ?? "")
+  const [urlSitio, setUrlSitio] = useState(data?.url_sitio ?? precarga?.url_sitio ?? "")
   const [websiteAnalyzed, setWebsiteAnalyzed] = useState(!!data?.website_analysis)
   const [websiteError, setWebsiteError] = useState("")
   const [submitting, setSubmitting] = useState(false)
@@ -90,9 +97,9 @@ export function Step1Business({ data, onComplete, onNombreCapturado }: Step1Prop
   const lastAnalyzedUrl = useRef(data?.url_sitio ?? "")
 
   // Tu negocio: nombre y ciudad (obligatorios) y qué vende; alimentan la presencia exterior
-  const [nombreNegocio, setNombreNegocio] = useState(data?.nombre_negocio ?? "")
-  const [ciudad, setCiudad] = useState(data?.ciudad ?? "")
-  const [queVende, setQueVende] = useState(data?.que_vende ?? "")
+  const [nombreNegocio, setNombreNegocio] = useState(data?.nombre_negocio ?? precarga?.nombre_negocio ?? "")
+  const [ciudad, setCiudad] = useState(data?.ciudad ?? precarga?.ciudad ?? "")
+  const [queVende, setQueVende] = useState(data?.que_vende ?? precarga?.que_vende ?? "")
   const presenciaRef = useRef<PresenciaAnalysis | null>(data?.presencia ?? null)
   const lastPresenciaKey = useRef(data?.presencia ? presenciaKey(data.nombre_negocio, data.ciudad, data.que_vende) : "")
 

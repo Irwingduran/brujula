@@ -23,6 +23,8 @@ beforeEach(() => {
   process.env.AGENTE_WEBHOOK_KEY = "clave"
   mocks.visitaAgente.create.mockResolvedValue({ id: "vx1", limite_minutos: 10 })
   mocks.visitaAgente.update.mockResolvedValue({ intentos: 1 })
+  // Por omisión no hay ninguna visita previa del mismo negocio.
+  mocks.visitaAgente.findMany.mockResolvedValue([])
 })
 afterEach(() => {
   vi.unstubAllGlobals()
@@ -69,6 +71,26 @@ describe("encargo al salir del paso 1", () => {
     await encargarVisitaDesdeSesion("ses1", step1(), false)
     expect(mocks.visitaAgente.create).not.toHaveBeenCalled()
     expect(fetchMock).not.toHaveBeenCalled()
+  })
+  it("si el negocio ya tiene visita, no se encarga otra", async () => {
+    // El caso del dueño que llega desde el enlace de su propia visita y llena
+    // el wizard: escribe el mismo negocio y no hay nada que volver a mirar.
+    mocks.visitaAgente.findFirst.mockResolvedValue(null)
+    mocks.visitaAgente.findMany.mockResolvedValue([
+      { id: "previa", entrada: { negocio: "tacos el güero", ciudad: "  MONTERREY " } },
+    ])
+    await encargarVisitaDesdeSesion("ses2", step1(), false)
+    expect(mocks.visitaAgente.create).not.toHaveBeenCalled()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+  it("otro negocio en la misma ciudad sí se encarga", async () => {
+    mocks.visitaAgente.findFirst.mockResolvedValue(null)
+    mocks.visitaAgente.findMany.mockResolvedValue([
+      { id: "previa", entrada: { negocio: "Otra Taquería", ciudad: "Monterrey" } },
+    ])
+    fetchMock.mockResolvedValue({ ok: true, status: 200 })
+    await encargarVisitaDesdeSesion("ses3", step1(), false)
+    expect(mocks.visitaAgente.create).toHaveBeenCalledTimes(1)
   })
   it("sesión QA o agente sin configurar: no toca la base ni la red", async () => {
     await encargarVisitaDesdeSesion("ses1", step1(), true)
