@@ -21,7 +21,7 @@ export default async function PreviewPublicacion({ params }: { params: Promise<{
   const { id } = await params
   const v = await prisma.visitaAgente.findUnique({
     where: { id },
-    select: { visita_externa: { select: { publicado_json: true } } },
+    select: { visita_externa: { select: { publicado_json: true, codigo_corto: true } } },
   })
   const doc = (v?.visita_externa?.publicado_json as unknown as VisitaPublicada | null) ?? null
   if (!doc) notFound()
@@ -36,7 +36,11 @@ export default async function PreviewPublicacion({ params }: { params: Promise<{
           Vista previa (versión {doc.version}). No consume enlace ni cuenta como apertura.
         </span>
       </div>
-      {doc.version === 1 ? <PublicacionV1 doc={doc} /> : <p className="p-6 text-sm">Versión {doc.version} sin renderizador.</p>}
+      {doc.version === 1 ? (
+        <PublicacionV1 doc={doc} codigoCorto={v?.visita_externa?.codigo_corto} />
+      ) : (
+        <p className="p-6 text-sm">Versión {doc.version} sin renderizador.</p>
+      )}
     </div>
   )
 }

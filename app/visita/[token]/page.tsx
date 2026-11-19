@@ -37,9 +37,11 @@ export default async function VisitaPublica({ params }: { params: Promise<{ toke
   // El documento elige su renderizador por el número de versión que lleva
   // dentro. Cuando el diseño cambie de forma incompatible se escribe un
   // renderizador nuevo y éste se queda sirviendo los enlaces viejos.
+  // `codigo_corto` va aparte del documento a propósito: es contexto vivo para
+  // armar el enlace al wizard (`?v=`), no contenido congelado del diagnóstico.
   switch (doc.version) {
     case 1:
-      return <PublicacionV1 doc={doc} />
+      return <PublicacionV1 doc={doc} codigoCorto={visita.codigo_corto} />
     default:
       notFound()
   }
