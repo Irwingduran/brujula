@@ -289,7 +289,11 @@ export const COMO_FUNCIONA = {
   ],
   despues:
     "Después tú decides: hazlo tú, platícalo con un experto o pide tu propuesta. Cotizamos sólo lo que tu plan marca, sin costos operativos de agencia.",
-  gratis: ["Gratis", "Sin tarjeta", "Sin llamadas de venta"],
+  // "Sin llamadas de venta" se retiró el 19 nov 2026: una llamada sí puede
+  // ocurrir al cerrar, y no conviene prometer lo que podríamos romper. "Sin
+  // crear cuenta" es verificable: el prospecto nunca tiene contraseña ni
+  // sesión, sólo deja nombre y correo.
+  gratis: ["Gratis", "Sin tarjeta", "Sin crear cuenta"],
   cta: "Empezar mi diagnóstico gratis",
 } as const
 
@@ -358,7 +362,7 @@ export const FINAL_CTA = {
   subtitle: "Cinco minutos de preguntas y te decimos qué arreglar primero, y qué no comprar todavía.",
   cta: "Empezar mi diagnóstico gratis",
   // Bajo el botón: lo que quita el miedo a dar el clic, sin repetir el título.
-  nota: "Gratis, sin tarjeta y sin llamadas de venta.",
+  nota: "Gratis, sin tarjeta y sin crear cuenta.",
 } as const
 
 // ── RUTAS ──
