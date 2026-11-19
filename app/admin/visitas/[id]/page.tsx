@@ -4,8 +4,9 @@ import { ArrowLeft, ArrowSquareOut, CheckCircle, XCircle, ArrowsClockwise } from
 import { prisma } from "@/lib/prisma"
 import { cn } from "@/lib/utils"
 import { SubmitButton } from "@/components/admin/submit-button"
+import { CompartirVisita } from "@/components/admin/compartir-visita"
 import { VisorCapturas } from "@/components/admin/visor-capturas"
-import { aprobarVisitaAction, rechazarVisitaAction, reenviarVisitaAction } from "@/app/admin/visitas/actions"
+import { aprobarVisitaAction, compartirVisitaAction, rechazarVisitaAction, reenviarVisitaAction } from "@/app/admin/visitas/actions"
 import { VISITA_ITEMS } from "@/lib/visitas/items"
 import { criteriosDesdePlaces, filasComparacion, tasaCoincidencia, type FilaComparacion } from "@/lib/visitas/comparar"
 import { construirVisitaExterna, type Criterios } from "@/lib/visitas/puntaje"
@@ -253,6 +254,7 @@ export default async function VisitaAgenteDetalle({ params, searchParams }: { pa
             <SubmitButton variant="ghost" pendingLabel="Reenviando…"><ArrowsClockwise className="h-4 w-4" /> Reenviar webhook al agente</SubmitButton>
           </form>
         )}
+        {v.visita_externa && <CompartirVisita id={v.id} accion={compartirVisitaAction} />}
         {!puedeDecidir && !puedeReenviar && !v.revisado_at && <p className="mt-1 text-sm text-muted-foreground">Nada que decidir en este estado.</p>}
       </section>
     </div>

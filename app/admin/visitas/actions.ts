@@ -6,6 +6,8 @@ import { redirect } from "next/navigation"
 import { aprobarVisitaAgente, rechazarVisitaAgente } from "@/lib/visitas/aprobar"
 import { prisma } from "@/lib/prisma"
 import { enviarWebhook, encargarVisitaManual, EntradaManualSchema, type EntradaVisitaAgente } from "@/lib/visitas/agente"
+import { compartirVisita } from "@/lib/visitas/compartir"
+import type { EstadoCompartir } from "@/components/admin/compartir-visita"
 import { regenerarDiagnostico } from "@/lib/diagnostico/regenerar"
 
 const RUTA = "/admin/visitas"
@@ -37,6 +39,31 @@ export async function aprobarVisitaAction(formData: FormData) {
       ? "Visita aprobada y vinculada al lead. Si ya tenía diagnóstico, regenéralo desde Expo PyME para que la retome."
       : "Visita aprobada. No se vinculó al lead: aún no existe o ya tiene una visita a mano.",
   })
+}
+
+/**
+ * Publica el diagnóstico de la visita (si no lo estaba) y devuelve un enlace
+ * para compartirlo. Es una acción aparte de aprobar a propósito: aprobar
+ * materializa la visita hacia dentro, compartir la expone hacia fuera.
+ *
+ * Devuelve el enlace en vez de redirigir con él: el token sólo se conoce al
+ * acuñarlo, y metido en un query param acabaría en el historial del navegador
+ * y en los logs del servidor.
+ */
+export async function compartirVisitaAction(
+  _estado: EstadoCompartir,
+  formData: FormData,
+): Promise<EstadoCompartir> {
+  await exigirSesion()
+  const id = String(formData.get("id") ?? "")
+  if (!id) return { error: "Falta la visita." }
+  const v = await prisma.visitaAgente.findUnique({ where: { id }, select: { visita_externa_id: true } })
+  if (!v?.visita_externa_id) {
+    return { error: "Primero apruébala: el enlace se arma sobre la visita ya materializada." }
+  }
+  const { url, publicada } = await compartirVisita(v.visita_externa_id)
+  revalidatePath(`${RUTA}/${id}`)
+  return { url, publicada }
 }
 
 export async function rechazarVisitaAction(formData: FormData) {
