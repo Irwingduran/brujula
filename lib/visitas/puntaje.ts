@@ -1,8 +1,15 @@
 import { VISITA_ITEMS, VISITA_MENSAJE } from "@/lib/visitas/items"
 import { SYMPTOMS_CATALOG } from "@/lib/diagnostico/symptoms-catalog"
 import type { VisitaExternaInput } from "@/lib/diagnostico/schemas"
-import { VERDICTS } from "@/lib/presencia/veredicto"
+import { VERDICTS, type PresenciaTono } from "@/lib/presencia/veredicto"
 import { hallazgosDesdeVisita } from "@/lib/presencia/visita"
+import {
+  COMPONENTES_EXTERNOS,
+  DEPENDE_DE,
+  peorTono,
+  type ComponenteObservado,
+  type EstadoComponente,
+} from "@/lib/visitas/componentes"
 
 /**
  * Port de scores(), verdict() y sintomasDesde() de brujula-expo/visita.html,
@@ -92,12 +99,30 @@ export function veredictoVisita(a: Criterios, msg: number) {
   return { key, pct, verificados, alerta, adsLeak }
 }
 
-/** Criterios → síntomas del catálogo. Sólo los que se pueden sostener desde fuera; máximo 5. */
-export function sintomasDesdeCriterios(a: Criterios, msg: number): string[] {
+/**
+ * Descarta los criterios cuya afirmación presupone lo que no existe: vigencia
+ * de un sitio que no hay, actividad de redes que no hay. Ver DEPENDE_DE.
+ */
+export function depurarDependencias(a: Criterios): Criterios {
+  const out: Criterios = { ...a }
+  for (const [hijo, padre] of Object.entries(DEPENDE_DE)) {
+    if (out[padre] === 0 && out[hijo] !== undefined) delete out[hijo]
+  }
+  return out
+}
+
+/**
+ * Criterios → síntomas del catálogo, sin truncar. Sólo los que se pueden
+ * sostener desde fuera. Las reglas de presencia coinciden con la definición
+ * del catálogo interno: `sin_presencia_digital` es no tener sitio ni ficha de
+ * Google, y el caso de redes vive en `sin_redes_sociales`.
+ */
+function sintomasCrudos(a: Criterios, msg: number): string[] {
   const ids: string[] = []
   const no = (id: string) => a[id] === 0
-  if (no("w_tiene") && no("r_tiene")) ids.push("sin_presencia_digital")
-  if (no("m_ficha") || no("g_vende")) ids.push("sin_google_business")
+  if (no("w_tiene") && no("m_ficha")) ids.push("sin_presencia_digital")
+  if (no("r_tiene")) ids.push("sin_redes_sociales")
+  if (no("m_ficha") || no("g_vende") || no("g_nombre")) ids.push("sin_google_business")
   if (no("m_resenas")) ids.push("sin_resenas")
   else if (a.m_rating === 1 || no("m_recientes")) ids.push("reputacion_no_gestionada")
   if (no("w_vigente") || no("r_reciente")) ids.push("presencia_desactualizada")
@@ -106,7 +131,55 @@ export function sintomasDesdeCriterios(a: Criterios, msg: number): string[] {
   if (no("c_datos") || a.wa_business === 0) ids.push("comunicacion_fragmentada")
   if (msg === 0 || msg === 1 || no("w_contacto")) ids.push("sin_embudo_ventas")
   const conocidos = new Set(SYMPTOMS_CATALOG.map((s) => s.id))
-  return ids.filter((id) => conocidos.has(id)).slice(0, 5)
+  return ids.filter((id) => conocidos.has(id))
+}
+
+/** Criterios → síntomas del catálogo, como los guarda la visita: máximo 5. */
+export function sintomasDesdeCriterios(a: Criterios, msg: number): string[] {
+  return sintomasCrudos(depurarDependencias(a), msg).slice(0, 5)
+}
+
+/**
+ * El cuadro completo para el agente validador: por cada componente observable,
+ * `falla`, `sano` o `no_observado`, con el peor tono de sus criterios. A
+ * diferencia de `sintomasDesdeCriterios`, esto NO se trunca: el silencio del
+ * lado externo deja de ser ambiguo, porque `sano` significa que se miró y
+ * estaba bien, no que no cupo en el tope de 5.
+ */
+export function estadoComponentes(a: Criterios, msg: number): ComponenteObservado[] {
+  const depurado = depurarDependencias(a)
+  const fallas = new Set(sintomasCrudos(depurado, msg))
+  const porItem = new Map(VISITA_ITEMS.map((i) => [i.id, i]))
+
+  return Object.entries(COMPONENTES_EXTERNOS).map(([componente, def]) => {
+    const observados: string[] = []
+    const descartados: string[] = []
+    const tonos: PresenciaTono[] = []
+    for (const criterio of def.criterios) {
+      if (a[criterio] !== undefined && depurado[criterio] === undefined) {
+        descartados.push(criterio)
+        continue
+      }
+      const i = depurado[criterio]
+      const tono = i === undefined ? undefined : porItem.get(criterio)?.opciones[i]?.[1]
+      if (!tono) continue
+      observados.push(criterio)
+      tonos.push(tono)
+    }
+    const estado: EstadoComponente = fallas.has(componente)
+      ? "falla"
+      : observados.length
+        ? "sano"
+        : "no_observado"
+    return {
+      componente,
+      estado,
+      tono: peorTono(tonos),
+      fuerza: def.fuerza,
+      criterios_observados: observados,
+      criterios_descartados: descartados,
+    }
+  })
 }
 
 export interface DatosVisitaAgente {

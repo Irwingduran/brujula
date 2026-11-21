@@ -83,7 +83,7 @@ export const CAPABILITIES_CATALOG: CapabilityDefinition[] = [
     id: "captacion_visibilidad",
     name: "Que te encuentren clientes que no te conocen",
     description: "Estar donde te buscan, con lo que vendes y cómo contactarte claro, y saber de dónde llega cada cliente nuevo.",
-    symptomIds: ["sin_presencia_digital", "presencia_desactualizada", "sin_google_business", "dependencia_boca_a_boca"],
+    symptomIds: ["sin_presencia_digital", "sin_redes_sociales", "presencia_desactualizada", "sin_google_business", "dependencia_boca_a_boca"],
     keywords: ["referidos", "visibilidad", "presencia", "google", "captación", "canales"],
     objective: "Que lleguen clientes que nadie te recomendó.",
     actions: ["Elige un solo canal para empezar, el que use tu tipo de cliente.", "Pon al día lo básico: qué vendes, dónde estás, cómo escribirte.", "Apunta de dónde llegó cada prospecto nuevo."],
