@@ -51,6 +51,11 @@ export function envDelServidor(puerto) {
     AGENTE_WEBHOOK_URL: "",
     AGENTE_WEBHOOK_KEY: "",
     AGENTE_VISITAS_TOKEN: "",
+    // El validador sí lleva token en pruebas: su camino de regreso se prueba
+    // completo (401, 404, 422, 200 y 409). Sin webhook no sale nada hacia él.
+    VALIDADOR_TOKEN: "validador-de-pruebas",
+    VALIDADOR_WEBHOOK_URL: "",
+    VALIDADOR_WEBHOOK_KEY: "",
   }
   // Cualquier otra variable del .env (Brevo, Upstash, WhatsApp, llaves de
   // terceros…) se vacía, incluidas las que se agreguen en el futuro.
