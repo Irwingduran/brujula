@@ -129,6 +129,25 @@ erDiagram
     }
   
 
+  "Validacion" {
+    String id "🗝️"
+    DateTime created_at 
+    DateTime updated_at 
+    String estado 
+    Int version_catalogo 
+    Json enviado 
+    Int intentos 
+    DateTime enviado_at "❓"
+    String errores 
+    Json resultado_raw "❓"
+    Json resultado "❓"
+    DateTime recibido_at "❓"
+    Int duracion_s "❓"
+    DateTime revisado_at "❓"
+    String revision_comentario "❓"
+    }
+  
+
   "Service" {
     String id "🗝️"
     DateTime created_at 
@@ -279,6 +298,7 @@ erDiagram
     "VisitaExterna" |o--|o "Lead" : "lead"
     "VisitaAgente" }o--|o "Lead" : "lead"
     "VisitaAgente" |o--|o "VisitaExterna" : "visita_externa"
+    "Validacion" }o--|| "Lead" : "lead"
     "LeadService" }o--|| "Lead" : "lead"
     "LeadService" }o--|| "Service" : "service"
     "PublicResultAccess" }o--|o "Lead" : "lead"

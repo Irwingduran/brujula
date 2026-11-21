@@ -17,6 +17,13 @@ export const SYMPTOMS_CATALOG: CatalogoSintoma[] = [
     segmentosAplica: ["micro_retail", "micro_servicios", "micro_food", "micro_salud", "micro_educacion", "micro_otro", "pequena_retail", "pequena_servicios", "pequena_food", "pequena_salud", "pequena_educacion", "pequena_otro"],
   },
   {
+    id: "sin_redes_sociales",
+    nombre: "Sin redes sociales activas",
+    descripcion: "El negocio no tiene Instagram, Facebook ni LinkedIn activos donde un desconocido pueda verlo.",
+    categoria: "presencia_digital",
+    segmentosAplica: ["micro_retail", "micro_servicios", "micro_food", "micro_salud", "micro_educacion", "micro_otro", "pequena_retail", "pequena_servicios", "pequena_food", "pequena_salud", "pequena_educacion", "pequena_otro"],
+  },
+  {
     id: "presencia_desactualizada",
     nombre: "Presencia digital desactualizada",
     descripcion: "Tiene sitio web o redes pero sin contenido reciente ni actualizaciones.",

@@ -1,0 +1,95 @@
+import { afterAll, describe, expect, it } from "vitest"
+import { base } from "../support/base"
+import { PUERTO_API } from "../support/vitest-servidor"
+
+const API = `http://127.0.0.1:${PUERTO_API}`
+const TOKEN = "validador-de-pruebas"
+
+afterAll(() => base.$disconnect())
+
+async function nuevaValidacion() {
+  const lead = await base.lead.create({
+    data: {
+      nombre: "Prueba Validador",
+      email: `validador-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.com`,
+      industria: "servicios",
+      tamano_empresa: "2_5",
+      dolores_principales: ["ventas"],
+      herramientas_actuales: ["whatsapp"],
+      presupuesto: "no_se",
+      urgencia: "explorando",
+    },
+  })
+  const validacion = await base.validacion.create({
+    data: { lead_id: lead.id, version_catalogo: 4, enviado: { id: "x" } },
+  })
+  return validacion.id
+}
+
+const postResultado = (id: string, body: unknown, token: string | null = TOKEN) =>
+  fetch(`${API}/api/validador/${id}/resultado`, {
+    method: "POST",
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+    },
+    body: typeof body === "string" ? body : JSON.stringify(body),
+  })
+
+describe("camino de regreso del validador", () => {
+  it("sin token responde 401", async () => {
+    const id = await nuevaValidacion()
+    expect((await postResultado(id, { version: 1 }, null)).status).toBe(401)
+  })
+
+  it("con token inválido responde 401 y no guarda nada", async () => {
+    const id = await nuevaValidacion()
+    expect((await postResultado(id, { version: 1 }, "otro-token")).status).toBe(401)
+    const v = await base.validacion.findUniqueOrThrow({ where: { id } })
+    expect(v.recibido_at).toBeNull()
+    expect(v.estado).toBe("pendiente")
+  })
+
+  it("una validación desconocida responde 404", async () => {
+    expect((await postResultado("no-existe", { version: 1 })).status).toBe(404)
+  })
+
+  it("un cuerpo sin versión responde 422", async () => {
+    const id = await nuevaValidacion()
+    expect((await postResultado(id, { conciliacion: [] })).status).toBe(422)
+  })
+
+  it("un cuerpo que no es JSON responde 422", async () => {
+    const id = await nuevaValidacion()
+    expect((await postResultado(id, "esto no es json")).status).toBe(422)
+  })
+
+  it("guarda el resultado crudo y lo deja como lectura paralela", async () => {
+    const id = await nuevaValidacion()
+    const cuerpo = {
+      version: 4,
+      duracion_s: 12,
+      conciliacion: [{ componente: "sin_google_business", estado: "confirmado" }],
+    }
+    const r = await postResultado(id, cuerpo)
+    expect(r.status).toBe(200)
+    expect(await r.json()).toMatchObject({ ok: true, estado: "recibida", revision_pendiente: true })
+
+    const v = await base.validacion.findUniqueOrThrow({ where: { id } })
+    expect(v.estado).toBe("recibida")
+    expect(v.recibido_at).not.toBeNull()
+    expect(v.duracion_s).toBe(12)
+    expect(v.resultado_raw).toEqual(cuerpo)
+    // Lectura paralela: nadie lo aprobó todavía.
+    expect(v.revisado_at).toBeNull()
+  })
+
+  it("un segundo envío responde 409 y conserva el primero", async () => {
+    const id = await nuevaValidacion()
+    expect((await postResultado(id, { version: 4, nota: "primero" })).status).toBe(200)
+    const segundo = await postResultado(id, { version: 4, nota: "segundo" })
+    expect(segundo.status).toBe(409)
+    const v = await base.validacion.findUniqueOrThrow({ where: { id } })
+    expect((v.resultado_raw as { nota: string }).nota).toBe("primero")
+  })
+})

@@ -371,8 +371,10 @@ function sintomasDesde(c: Criterio[], tieneSitio: boolean): string[] {
   const no = (id: string) => pts(id) === 0
   const tiene = (id: string) => c.some((k) => k.id === id)
 
-  if (no("g_nombre") && !tieneSitio) ids.push("sin_presencia_digital")
-  if (no("m_ficha") || no("g_vende")) ids.push("sin_google_business")
+  // Mismo significado que el catálogo interno y que lib/visitas/puntaje.ts:
+  // sin sitio y sin ficha de Google. g_nombre pertenece a sin_google_business.
+  if (!tieneSitio && no("m_ficha")) ids.push("sin_presencia_digital")
+  if (no("m_ficha") || no("g_vende") || no("g_nombre")) ids.push("sin_google_business")
   if (no("m_resenas")) ids.push("sin_resenas")
   else if (tiene("m_rating") || no("v_resena")) ids.push("reputacion_no_gestionada")
   if (no("v_sitio")) ids.push("presencia_desactualizada")
