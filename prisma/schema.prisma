@@ -115,6 +115,7 @@ model Lead {
   diagnosis_extension_events DiagnosisExtensionEvent[]
   visita                     VisitaExterna?
   visitas_agente             VisitaAgente[]
+  validaciones               Validacion[]
 
   @@index([origen])
 }
@@ -223,6 +224,42 @@ model VisitaAgente {
 
   @@index([estado])
   @@index([sesion_id])
+  @@index([lead_id])
+}
+
+// Conciliación cruzada del diagnóstico interno contra lo observado desde
+// fuera, hecha por el agente validador (Valente). Se encarga cuando el negocio
+// ya tiene los dos lados; el resultado es lectura paralela y no toca el
+// resultado público hasta que alguien lo apruebe.
+model Validacion {
+  id         String   @id @default(cuid())
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  // pendiente → enviada → recibida → aprobada | rechazada ; enviada → fallida
+  estado String @default("pendiente")
+
+  lead_id String
+  lead    Lead   @relation(fields: [lead_id], references: [id], onDelete: Cascade)
+
+  // Lo que se le mandó: el payload del contrato, tal cual salió
+  version_catalogo Int
+  enviado          Json
+  intentos         Int       @default(0)
+  enviado_at       DateTime?
+  errores          String[]  @default([])
+
+  // Lo que contestó: el cuerpo crudo y lo que quedó tras validarlo
+  resultado_raw Json?
+  resultado     Json?
+  recibido_at   DateTime?
+  duracion_s    Int?
+
+  // Revisión humana: hasta que no pase por aquí, no sale a ningún lado
+  revisado_at         DateTime?
+  revision_comentario String?
+
+  @@index([estado])
   @@index([lead_id])
 }
 
