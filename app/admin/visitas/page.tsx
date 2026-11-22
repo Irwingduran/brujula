@@ -9,6 +9,8 @@ import type { EntradaVisitaAgente } from "@/lib/visitas/agente"
 import { CAMPANA_AGENTE } from "@/lib/visitas/aprobar"
 import { VisitasMano, type VisitaFila } from "@/components/admin/visitas-mano"
 import { EncargarVisita } from "@/components/admin/encargar-visita"
+import { validacionAutomatica } from "@/lib/ajustes"
+import { alternarValidacionAutomaticaAction } from "./actions"
 
 export const dynamic = "force-dynamic"
 
@@ -38,6 +40,7 @@ export default async function VisitasAgentePage({ searchParams }: { searchParams
   ])
   const porEstado = Object.fromEntries(conteos.map((c) => [c.estado, c._count._all])) as Record<string, number>
   const total = conteos.reduce((n, c) => n + c._count._all, 0)
+  const validacionAuto = await validacionAutomatica()
 
   // Visitas hechas a mano (las de Monterrey), con el lead al que ya se
   // reconocieron. Las del agente no van aquí: se materializan al aprobarse.
@@ -80,6 +83,14 @@ export default async function VisitasAgentePage({ searchParams }: { searchParams
         <div className="text-right text-xs text-muted-foreground">
           <div>Agente: <b className={agenteConfigurado() ? "text-emerald-700" : "text-rose-700"}>{agenteConfigurado() ? "configurado" : "sin AGENTE_WEBHOOK_URL"}</b></div>
           <div>Aprobación: <b>{visitasAutomaticas() ? "automática" : "a mano"}</b> <span className="text-muted-foreground/70">(AGENTE_VISITAS_AUTOMATICAS)</span></div>
+          <div>
+            Valente: <b className={validacionAuto ? "text-emerald-700" : ""}>{validacionAuto ? "automático" : "a mano"}</b>{" "}
+            <form action={alternarValidacionAutomaticaAction} className="inline">
+              <button type="submit" className="underline decoration-dotted text-muted-foreground/70 hover:text-foreground">
+                {validacionAuto ? "pasar a mano" : "volver a automático"}
+              </button>
+            </form>
+          </div>
         </div>
       </div>
 

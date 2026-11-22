@@ -8,6 +8,7 @@ import { extraerChunksDeDiagnostico } from "@/lib/rag/auto-improve"
 import { sendDiagnosticoEmailOnce } from "@/lib/diagnostico/send-email"
 import { limitDiagnosticoStream } from "@/lib/rate-limit"
 import { getClientIp } from "@/lib/http/client-ip"
+import { encargarSiProcede } from "@/lib/validador/encargar"
 
 function eventStream(data: unknown): string {
   return `data: ${JSON.stringify(data)}\n\n`
@@ -80,6 +81,17 @@ export async function POST(request: Request) {
                 }
               } catch (emailError) {
                 console.error("Error enviando el diagnóstico por correo:", emailError)
+              }
+
+              // Si la visita del agente ya había llegado (enlace precargado),
+              // el negocio acaba de completar los dos lados: encargo
+              // automático a Valente (interruptor y guardas en
+              // encargarSiProcede; nunca tira el diagnóstico).
+              try {
+                const auto = await encargarSiProcede(leadId)
+                console.info(`[diagnostico] validación automática ${leadId}: ${auto.encargado ? auto.motivo : `no (${auto.motivo})`}`)
+              } catch (e) {
+                console.error(`[diagnostico] validación automática ${leadId} falló:`, e)
               }
 
               extraerChunksDeDiagnostico(resultado, null, leadId)

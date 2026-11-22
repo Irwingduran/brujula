@@ -148,6 +148,13 @@ erDiagram
     }
   
 
+  "Ajuste" {
+    String clave "🗝️"
+    String valor 
+    DateTime updated_at 
+    }
+  
+
   "Service" {
     String id "🗝️"
     DateTime created_at 

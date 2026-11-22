@@ -7,6 +7,7 @@ import { prepararEntradaPipeline } from "@/lib/diagnostico/entrada"
 import { sendDiagnosticoEmailOnce } from "@/lib/diagnostico/send-email"
 import { assignSuggestedServices } from "@/lib/servicios/suggester"
 import { requireAdmin } from "@/lib/auth/require-admin"
+import { encargarSiProcede } from "@/lib/validador/encargar"
 
 // SEC-010: corre el pipeline completo (varias llamadas a OpenAI) y con un
 // leadId reescribe su diagnóstico. La app pública usa /api/diagnostico/stream;
@@ -73,6 +74,16 @@ export async function POST(request: Request) {
           }
         } catch (emailError) {
           console.error("Error enviando el diagnóstico por correo:", emailError)
+        }
+
+        // Si la visita del agente ya había llegado, el negocio acaba de
+        // completar los dos lados: encargo automático a Valente (interruptor
+        // y guardas en encargarSiProcede; nunca tira el diagnóstico).
+        try {
+          const auto = await encargarSiProcede(leadId)
+          console.info(`[diagnostico] validación automática ${leadId}: ${auto.encargado ? auto.motivo : `no (${auto.motivo})`}`)
+        } catch (e) {
+          console.error(`[diagnostico] validación automática ${leadId} falló:`, e)
         }
       }
     }

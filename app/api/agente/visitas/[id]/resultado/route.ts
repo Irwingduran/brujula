@@ -4,6 +4,7 @@ import { prisma } from "@/lib/prisma"
 import { autorizarAgente } from "@/lib/visitas/agente-auth"
 import { ResultadoAgenteSchema, depurarResultado, type CapturaSubida } from "@/lib/visitas/agente-resultado"
 import { aprobarVisitaAgente, visitasAutomaticas } from "@/lib/visitas/aprobar"
+import { encargarSiProcede } from "@/lib/validador/encargar"
 
 export const runtime = "nodejs"
 
@@ -30,7 +31,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
 
   const visita = await prisma.visitaAgente.findUnique({
     where: { id },
-    select: { id: true, estado: true, recibido_at: true, capturas: true },
+    select: { id: true, estado: true, recibido_at: true, capturas: true, lead_id: true },
   })
   if (!visita) {
     return NextResponse.json({ error: "Visita desconocida" }, { status: 404 })
@@ -72,6 +73,19 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     const aprobada = await aprobarVisitaAgente(id, "aprobación automática")
     if (aprobada.ok) estado = "aprobada"
     else console.error(`[visita-agente] no se pudo aprobar sola ${id}: ${aprobada.error}`)
+  }
+
+  // Con la visita recibida, el negocio puede tener ya los dos lados: encargo
+  // automático de la conciliación a Valente (el interruptor y las guardas
+  // viven en encargarSiProcede). Nunca tira el webhook: el resultado de la
+  // visita ya quedó guardado arriba.
+  if (visita.lead_id && r.estado === "lista" && revisados > 0) {
+    try {
+      const auto = await encargarSiProcede(visita.lead_id)
+      console.info(`[visita-agente] validación automática ${id}: ${auto.encargado ? auto.motivo : `no (${auto.motivo})`}`)
+    } catch (e) {
+      console.error(`[visita-agente] validación automática ${id} falló:`, e)
+    }
   }
 
   return NextResponse.json({

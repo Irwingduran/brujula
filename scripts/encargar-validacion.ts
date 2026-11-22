@@ -6,11 +6,12 @@
  *   npx tsx scripts/encargar-validacion.ts <leadId> [--enviar]
  *
  * Con --enviar manda el payload al webhook si VALIDADOR_WEBHOOK_URL y
- * VALIDADOR_WEBHOOK_KEY están configuradas.
+ * VALIDADOR_WEBHOOK_KEY están configuradas. A diferencia del encargo
+ * automático (encargarSiProcede), este script NO respeta el interruptor ni la
+ * guarda de duplicados: es la válvula para forzar un reintento a mano.
  */
 import { prisma } from "../lib/prisma"
-import { encargarValidacion } from "../lib/validador/encargar"
-import { enviarAValidador, validadorConfigurado } from "../lib/validador/enviar"
+import { encargarValidacion, encargarYEnviar } from "../lib/validador/encargar"
 
 async function main() {
   const leadId = process.argv[2]
@@ -18,28 +19,17 @@ async function main() {
     console.error("Falta el leadId: npx tsx scripts/encargar-validacion.ts <leadId> [--enviar]")
     process.exit(1)
   }
-  const encargo = await encargarValidacion(leadId)
+  const enviar = process.argv.includes("--enviar")
+  const encargo = enviar ? await encargarYEnviar(leadId) : await encargarValidacion(leadId)
   if (!encargo.ok || !encargo.payload) {
     console.error(`No se pudo encargar: ${encargo.error}`)
     process.exit(1)
   }
   console.log(JSON.stringify(encargo.payload, null, 2))
-  console.error(`\nValidacion ${encargo.id} creada en estado «pendiente».`)
+  console.error(`\nValidacion ${encargo.id} creada.`)
   console.error(`Camino de regreso: POST /api/validador/${encargo.id}/resultado`)
-
-  if (process.argv.includes("--enviar")) {
-    if (!validadorConfigurado()) {
-      console.error("No hay webhook configurado; nada enviado.")
-      return
-    }
-    const envio = await enviarAValidador(encargo.payload)
-    await prisma.validacion.update({
-      where: { id: encargo.id },
-      data: envio.ok
-        ? { estado: "enviada", enviado_at: new Date(), intentos: { increment: 1 } }
-        : { estado: "fallida", intentos: { increment: 1 }, errores: [envio.error ?? "error desconocido"] },
-    })
-    console.error(envio.ok ? `Enviado (HTTP ${envio.status}).` : `Falló el envío: ${envio.error}`)
+  if (enviar) {
+    console.error("enviado" in encargo && encargo.enviado ? "Enviado." : `No enviado: ${"motivo" in encargo ? encargo.motivo : "?"}`)
   }
 }
 
