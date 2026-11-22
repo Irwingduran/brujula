@@ -84,6 +84,32 @@ describe("camino de regreso del validador", () => {
     expect(v.revisado_at).toBeNull()
   })
 
+  it("un en_espera no cierra la validación y el resultado real entra después", async () => {
+    const id = await nuevaValidacion()
+    const espera = await postResultado(id, { version: 1, veredicto: "en_espera", motivoEspera: "payload truncado" })
+    expect(espera.status).toBe(200)
+    expect(await espera.json()).toMatchObject({ ok: true, estado: "en_espera", revision_pendiente: false })
+
+    let v = await base.validacion.findUniqueOrThrow({ where: { id } })
+    expect(v.estado).toBe("en_espera")
+    expect(v.recibido_at).toBeNull()
+    expect((v.resultado_raw as { motivoEspera: string }).motivoEspera).toBe("payload truncado")
+
+    // El resultado real no choca con el 409 y cierra como siempre.
+    const final = await postResultado(id, { version: 1, veredicto: "diagnostico_confiable" })
+    expect(final.status).toBe(200)
+    v = await base.validacion.findUniqueOrThrow({ where: { id } })
+    expect(v.estado).toBe("recibida")
+    expect(v.recibido_at).not.toBeNull()
+    expect((v.resultado_raw as { veredicto: string }).veredicto).toBe("diagnostico_confiable")
+  })
+
+  it("tras un resultado final, hasta un en_espera responde 409", async () => {
+    const id = await nuevaValidacion()
+    expect((await postResultado(id, { version: 1 })).status).toBe(200)
+    expect((await postResultado(id, { version: 1, veredicto: "en_espera" })).status).toBe(409)
+  })
+
   it("un segundo envío responde 409 y conserva el primero", async () => {
     const id = await nuevaValidacion()
     expect((await postResultado(id, { version: 4, nota: "primero" })).status).toBe(200)
