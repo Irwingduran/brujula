@@ -36,3 +36,5 @@ next-env.d.ts
 
 # Skills instaladas con `npx skills add`: viven en ~/.claude/skills, no en el repo.
 .agents/
+.vercel
+.env*

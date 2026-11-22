@@ -2,6 +2,8 @@ import type { Prisma } from "@prisma/client"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import type { WizardData } from "@/lib/types"
+import { hostDe } from "@/lib/visitas/externa"
+import { normalizar, normalizarCiudad } from "@/lib/visitas/vincular"
 
 /**
  * Encargo de la visita por fuera al agente remoto (docs/AGENTE_VISITA_EXTERNA.md).
@@ -109,13 +111,21 @@ export type ResultadoEncargoManual =
   | { ok: false; error: "sin_agente" }
   | { ok: false; error: "duplicada"; existenteId: string }
 
-const normalizar = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ")
-
 /**
- * Id de una visita viva o ya revisada del mismo negocio en la misma ciudad, si
- * la hay. Encargar dos veces el mismo negocio cuesta diez minutos de agente y
- * capturas nuevas para redescubrir lo mismo, así que se evita en los dos
- * caminos: el encargo a mano del admin y el disparo del wizard.
+ * Id de una visita viva o ya revisada del mismo negocio, si la hay. Encargar
+ * dos veces el mismo negocio cuesta diez minutos de agente y capturas nuevas
+ * para redescubrir lo mismo, así que se evita en los dos caminos: el encargo a
+ * mano del admin y el disparo del wizard.
+ *
+ * Se reconoce igual que en `vincular.ts` —mismo normalizador, y el dominio
+ * manda sobre el nombre— porque es la misma pregunta: «¿es este el negocio que
+ * ya visitamos?». Cuando cada camino la contestaba a su modo, un acento de
+ * diferencia («Cemitas La Atomica» a mano, «Cemitas La Atómica» como lo
+ * devolvió Maps) bastaba para encargar la visita dos veces.
+ *
+ * El nombre se compara contra los dos que puede traer la visita previa: el que
+ * se escribió al encargarla y el que encontró el agente, que es el que acaba
+ * en la `VisitaExterna` y el que precarga el paso 1 del dueño.
  *
  * Se incluyen las ya decididas (`aprobada`) porque justo ése es el caso del
  * dueño que llega desde el enlace de su propia visita: ya existe y no hay nada
@@ -125,13 +135,23 @@ const normalizar = (s: string) => s.trim().toLowerCase().replace(/\s+/g, " ")
 async function visitaDelMismoNegocio(entrada: EntradaVisitaAgente): Promise<string | null> {
   const candidatas = await prisma.visitaAgente.findMany({
     where: { estado: { in: ["pendiente", "en_curso", "lista", "aprobada"] } },
-    select: { id: true, entrada: true },
+    select: { id: true, entrada: true, negocio_encontrado: true },
     orderBy: { created_at: "desc" },
     take: 200,
   })
+  const host = hostDe(entrada.url)
+  const nombre = normalizar(entrada.negocio)
+  const ciudad = normalizarCiudad(entrada.ciudad)
+
   const repetida = candidatas.find((v) => {
     const e = v.entrada as unknown as EntradaVisitaAgente
-    return normalizar(e.negocio) === normalizar(entrada.negocio) && normalizar(e.ciudad) === normalizar(entrada.ciudad)
+    // Mismo sitio, mismo negocio: no hace falta que coincida el nombre ni la
+    // ciudad (el dueño puede escribir una y Maps devolver el municipio).
+    if (host && hostDe(e.url) === host) return true
+    // El nombre solo no basta: hay homónimos entre ciudades.
+    if (!nombre || normalizarCiudad(e.ciudad) !== ciudad) return false
+    const encontrado = (v.negocio_encontrado as { nombre?: string } | null)?.nombre
+    return nombre === normalizar(e.negocio) || nombre === normalizar(encontrado)
   })
   return repetida?.id ?? null
 }
@@ -139,9 +159,9 @@ async function visitaDelMismoNegocio(entrada: EntradaVisitaAgente): Promise<stri
 /**
  * Visita encargada a mano desde el admin: misma entrada que arma el wizard,
  * pero sin sesión (`sesion_id` nulo es lo que la distingue) y, si se indica,
- * ya colgada de un lead para que al aprobarse se le pegue sola. Si ya hay
- * una visita viva (pendiente, en curso o lista) del mismo negocio en la misma
- * ciudad, no se duplica salvo que se fuerce.
+ * ya colgada de un lead para que al aprobarse se le pegue sola. Si ya hay una
+ * visita del mismo negocio —mismo dominio, o mismo nombre y ciudad—, no se
+ * duplica salvo que se fuerce.
  */
 export async function encargarVisitaManual(datos: EntradaManual): Promise<ResultadoEncargoManual> {
   if (!agenteConfigurado()) return { ok: false, error: "sin_agente" }
