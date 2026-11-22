@@ -237,6 +237,8 @@ model Validacion {
   updated_at DateTime @updatedAt
 
   // pendiente → enviada → recibida → aprobada | rechazada ; enviada → fallida
+  // enviada → en_espera (el validador contestó «todavía no puedo»; no cierra:
+  // sigue esperando el resultado real) → recibida
   estado String @default("pendiente")
 
   lead_id String

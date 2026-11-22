@@ -17,7 +17,17 @@ export const ResultadoValidadorSchema = z
     version: z.union([z.number().int(), z.string().min(1)]),
     duracion_s: z.number().int().min(0).max(86_400).optional(),
     errores: z.array(z.string().max(500)).max(50).optional(),
+    veredicto: z.string().max(100).optional(),
   })
   .passthrough()
 
 export type ResultadoValidador = z.infer<typeof ResultadoValidadorSchema>
+
+/**
+ * Un `veredicto: "en_espera"` es «todavía no puedo» (payload ilegible, falta
+ * un lado), no un resultado: se guarda como traza pero NO cierra la
+ * validación, para que el resultado real de después no choque con el 409.
+ */
+export function esResultadoFinal(r: ResultadoValidador): boolean {
+  return r.veredicto !== "en_espera"
+}

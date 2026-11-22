@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import type { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { autorizarValidador } from "@/lib/validador/auth"
-import { LIMITE_BYTES, ResultadoValidadorSchema } from "@/lib/validador/resultado"
+import { LIMITE_BYTES, ResultadoValidadorSchema, esResultadoFinal } from "@/lib/validador/resultado"
 
 export const runtime = "nodejs"
 
@@ -47,6 +47,23 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   const r = parsed.data
+
+  // «En espera» no es un resultado: queda como traza (crudo y errores) sin
+  // recibido_at, así el resultado real de después entra sin chocar con el 409.
+  // Varios en_espera seguidos se van pisando entre sí: sólo importa el último.
+  if (!esResultadoFinal(r)) {
+    await prisma.validacion.update({
+      where: { id },
+      data: {
+        estado: "en_espera",
+        resultado_raw: body as Prisma.InputJsonValue,
+        errores: r.errores ?? [],
+      },
+    })
+    console.info(`[validador] en_espera ${id}: versión ${r.version}`)
+    return NextResponse.json({ ok: true, estado: "en_espera", revision_pendiente: false })
+  }
+
   await prisma.validacion.update({
     where: { id },
     data: {
