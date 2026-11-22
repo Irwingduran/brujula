@@ -265,6 +265,15 @@ model Validacion {
   @@index([lead_id])
 }
 
+// Interruptores y ajustes de operación que se cambian desde el admin sin
+// redeploy (a diferencia de los flags por variable de entorno, tipo
+// AGENTE_VISITAS_AUTOMATICAS). Clave-valor a propósito: una fila por ajuste.
+model Ajuste {
+  clave      String   @id
+  valor      String
+  updated_at DateTime @updatedAt
+}
+
 model Service {
   id         String   @id @default(cuid())
   created_at DateTime @default(now())
