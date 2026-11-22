@@ -15,25 +15,24 @@
 // ── HERO ──
 
 export const HERO = {
-  // Lo de "gratis y sin tarjeta" vive aquí y no en viñetas bajo los botones:
-  // el hero se queda en cuatro piezas (etiqueta, título, subtítulo, botones).
-  badge: "Gratis y sin tarjeta · Para pymes en México",
+  badge: "Diagnóstico digital para pymes en México",
   headline: {
-    prefix: "Te decimos",
-    highlight: "qué arreglar primero",
-    suffix: "y qué no comprar todavía.",
+    prefix: "Tu negocio",
+    verb: "deja",
+    highlight: "pistas.",
+    connection: "Vamos a",
+    suffix: "conectarlas.",
   },
-  // Máximo ~20 palabras: el detalle de qué preguntamos lo cuenta la ilustración.
   subtitle:
-    "Nos cuentas cómo vendes, te buscamos como un cliente nuevo y cruzamos las dos cosas para decirte por dónde empezar.",
-  primaryCta: "Empezar mi diagnóstico gratis",
+    "Nos cuentas cómo vendes. Te buscamos como un cliente nuevo. Cruzamos las dos cosas para descubrir",
+  subtitleHighlight: "qué resolver primero.",
+  primaryCta: "Empezar mi diagnóstico",
   secondaryCta: "Ver qué recibes",
-  // Rótulo del instrumento: sin él, el panel parece la captura de otro
-  // producto. Con él, es la muestra de lo que te vas a llevar.
-  instrumentoLabel: "Así se ve tu resultado",
-  // La mecánica, en el hero y no sólo a media página: es lo que contesta
-  // "¿qué es esto?" antes de que la persona decida bajar.
-  pasosLabel: "Cómo funciona",
+  expedienteLabel: "Un negocio. Dos miradas.",
+  conexionLabel: "Al juntar las piezas",
+  prioridadLabel: "Tu primera prioridad",
+  todaviaNoLabel: "Todavía no necesitas",
+  cierre: ["Tu experiencia", "Nuestra mirada", "Un siguiente paso claro."],
 } as const
 
 // ── INSTRUMENTO DEL HERO ──

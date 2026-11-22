@@ -1,0 +1,77 @@
+.hero {
+  --hero-ink: var(--primary);
+  --hero-accent: #b72f68;
+  --hero-muted: #706377;
+  position: relative;
+  isolation: isolate;
+  background: white;
+  color: var(--hero-ink);
+  padding: 2.5rem 1.25rem 2rem;
+}
+.container { max-width: 72rem; margin-inline: auto; }
+.eyebrow { display: flex; align-items: center; gap: .75rem; margin-bottom: 2.25rem; font-size: .875rem; font-weight: 600; letter-spacing: .12em; text-transform: uppercase; }
+.eyebrow::before { content: ""; width: 2rem; height: 2px; flex-shrink: 0; background: var(--hero-accent); }
+.composition { display: grid; gap: 3rem; align-items: center; }
+.intro, .desk { min-width: 0; }
+.title { font-size: clamp(2.65rem, 10.8vw, 4.8rem); line-height: 1.03; letter-spacing: -.065em; font-weight: 650; }
+.title > span { display: block; }
+.title em { color: var(--hero-accent); font-family: Georgia, "Times New Roman", serif; font-weight: 400; }
+.subtitle { max-width: 27rem; margin-top: 1.75rem; font-size: 1.125rem; line-height: 1.7; color: var(--hero-muted); text-wrap: pretty; }
+.subtitle strong { color: var(--hero-ink); font-weight: 600; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1.5rem; margin-top: 1.75rem; }
+.primaryCta { border-radius: .5rem; font-size: 1rem; }
+.secondaryCta { display: inline-flex; align-items: center; min-height: 44px; font-size: .875rem; text-decoration: underline; text-underline-offset: 6px; text-decoration-color: #bca9c8; }
+.secondaryCta:hover { text-decoration-color: currentColor; }
+.secondaryCta:focus-visible, .caseSelector button:focus-visible { outline: 2px solid var(--hero-ink); outline-offset: 4px; }
+.assurances { display: flex; flex-wrap: wrap; gap: .5rem 1rem; margin-top: 1.25rem; color: var(--hero-muted); font-size: .875rem; }
+.assurances li { display: inline-flex; align-items: center; gap: .35rem; }
+.assurances svg { flex-shrink: 0; color: var(--hero-ink); }
+.desk { position: relative; width: 100%; max-width: 31rem; margin-inline: auto; }
+.desk::before { content: ""; position: absolute; z-index: -1; inset: 2rem -1rem 0; background: radial-gradient(ellipse at 55% 40%, #eee5f5, transparent 70%); pointer-events: none; }
+.caseSelector { display: flex; flex-wrap: wrap; gap: .5rem; margin-bottom: 1rem; }
+.caseSelector button { min-height: 44px; padding: .5rem 1rem; border: 1px solid #e3dbe9; border-radius: 2rem; background: white; color: var(--hero-muted); font-size: .875rem; cursor: pointer; transition: background-color .18s, border-color .18s; }
+.caseSelector button:hover { border-color: #baa1ca; }
+.caseSelector button[aria-pressed="true"] { background: #f5eef9; border-color: #baa1ca; color: var(--hero-ink); }
+.caseCaption { display: flex; align-items: center; gap: .5rem; margin: 0 0 1.75rem .5rem; font-size: .875rem; color: var(--hero-muted); }
+.caseBody { animation: case-arrives .35s ease-out; }
+.document { position: relative; padding: 1.25rem; border: 1px solid #e3dbe9; background: white; box-shadow: 0 6px 18px #49186909; }
+.source { display: flex; align-items: center; gap: .5rem; margin-bottom: .75rem; color: var(--hero-muted); font-size: .75rem; font-weight: 600; letter-spacing: .09em; text-transform: uppercase; }
+.source svg { flex-shrink: 0; }
+.owner { z-index: 1; margin: 0 1rem 0 .5rem; transform: rotate(-3deg); min-height: 9rem; }
+.owner::before { content: ""; position: absolute; top: -.55rem; left: 43%; width: 4.5rem; height: 1.1rem; background: #d7c2e3b3; transform: rotate(4deg); }
+.owner blockquote { font: 400 1.5rem/1.35 Georgia, "Times New Roman", serif; letter-spacing: -.025em; text-wrap: pretty; }
+.observation { z-index: 2; margin: -.1rem .5rem 0 1.5rem; transform: rotate(2deg); min-height: 8.5rem; }
+.observedText { font-size: 1rem; line-height: 1.6; text-wrap: pretty; }
+.observedText mark { color: inherit; background: #f9e5ee; padding: .1rem .15rem; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.connector { position: relative; height: 2.75rem; margin-left: 43%; border-left: 1px dashed #b39bc4; }
+.connector span { position: absolute; top: .8rem; left: .6rem; font-size: .75rem; color: var(--hero-muted); }
+.verdict { position: relative; z-index: 3; min-height: 17rem; padding: 1.5rem; border-radius: .2rem .2rem 1.5rem .2rem; background: var(--hero-ink); color: white; box-shadow: 0 14px 32px #4918691a; }
+.verdictLabel { display: flex; align-items: center; gap: .5rem; margin-bottom: .85rem; font-size: .75rem; letter-spacing: .12em; text-transform: uppercase; color: #e2cdeb; }
+.verdict h2 { max-width: 23rem; font-size: clamp(1.6rem, 3vw, 2rem); font-weight: 500; line-height: 1.15; letter-spacing: -.035em; text-wrap: balance; }
+.recommendation { margin-top: .85rem; font-size: 1rem; line-height: 1.6; color: #f1e8f6; }
+.notYet { margin-top: 1.2rem; padding-top: .9rem; border-top: 1px solid #ffffff38; }
+.notYet > p:first-child { font-size: .75rem; color: #e2cdeb; }
+.deferred { margin-top: .2rem; font-size: 1rem; line-height: 1.5; }
+.reason { margin-top: .3rem; font-size: .875rem; line-height: 1.5; color: #e2cdeb; }
+.exampleNote { margin: 1rem .25rem 0; color: var(--hero-muted); font-size: .75rem; line-height: 1.65; }
+.signature { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid #e9e1ee; font-size: .875rem; font-weight: 500; }
+.signature span { display: inline-flex; align-items: center; gap: 1rem; }
+.signature span + span::before { content: ""; width: 1.5rem; height: 1px; background: #cbb9d5; }
+@keyframes case-arrives { from { opacity: .6; translate: 0 .4rem; } to { opacity: 1; translate: 0 0; } }
+@media (min-width: 640px) {
+  .hero { padding: 3rem 1.5rem 2rem; }
+  .document { padding: 1.35rem 1.5rem; }
+  .owner blockquote { font-size: 1.7rem; }
+  .verdict { padding: 1.5rem 1.75rem; }
+}
+@media (min-width: 1024px) {
+  .composition { grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: 4rem; }
+  .title { font-size: clamp(3.75rem, 5.8vw, 5.2rem); }
+  .eyebrow { margin-bottom: 1.75rem; }
+  .desk { margin-top: -.25rem; }
+  .signature { margin-top: 2rem; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .caseBody { animation: none; }
+  .caseSelector button { transition: none; }
+}
