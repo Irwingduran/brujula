@@ -83,6 +83,40 @@ describe("encargo al salir del paso 1", () => {
     expect(mocks.visitaAgente.create).not.toHaveBeenCalled()
     expect(fetchMock).not.toHaveBeenCalled()
   })
+  it("el mismo negocio con un acento de diferencia tampoco se encarga", async () => {
+    // Lo que pasó en producción: la visita se encargó a mano como «Cemitas La
+    // Atomica» y la precarga del enlace trae el nombre que encontró Maps, con
+    // acento. Comparar sin normalizar acentos costó una segunda visita.
+    mocks.visitaAgente.findFirst.mockResolvedValue(null)
+    mocks.visitaAgente.findMany.mockResolvedValue([
+      { id: "previa", entrada: { negocio: "Cemitas La Atomica", ciudad: "Puebla", url: null } },
+    ])
+    await encargarVisitaDesdeSesion("ses2b", step1({ nombre_negocio: "Cemitas La Atómica", ciudad: "Puebla", url_sitio: "" }), false)
+    expect(mocks.visitaAgente.create).not.toHaveBeenCalled()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+  it("cuenta también el nombre que encontró el agente, no sólo el que se escribió", async () => {
+    // `VisitaExterna.negocio` —y por tanto la precarga— sale de
+    // `negocio_encontrado`, que puede no parecerse al que se encargó.
+    mocks.visitaAgente.findFirst.mockResolvedValue(null)
+    mocks.visitaAgente.findMany.mockResolvedValue([
+      {
+        id: "previa",
+        entrada: { negocio: "cemitas de la 25 poniente", ciudad: "Puebla", url: null },
+        negocio_encontrado: { nombre: "Cemitas La Atómica" },
+      },
+    ])
+    await encargarVisitaDesdeSesion("ses2c", step1({ nombre_negocio: "Cemitas La Atomica", ciudad: "Puebla", url_sitio: "" }), false)
+    expect(mocks.visitaAgente.create).not.toHaveBeenCalled()
+  })
+  it("mismo sitio es mismo negocio, aunque el nombre y la ciudad no coincidan", async () => {
+    mocks.visitaAgente.findFirst.mockResolvedValue(null)
+    mocks.visitaAgente.findMany.mockResolvedValue([
+      { id: "previa", entrada: { negocio: "Taquería del Güero", ciudad: "Guadalupe", url: "http://www.tacoselguero.mx/contacto" } },
+    ])
+    await encargarVisitaDesdeSesion("ses2d", step1(), false)
+    expect(mocks.visitaAgente.create).not.toHaveBeenCalled()
+  })
   it("otro negocio en la misma ciudad sí se encarga", async () => {
     mocks.visitaAgente.findFirst.mockResolvedValue(null)
     mocks.visitaAgente.findMany.mockResolvedValue([
