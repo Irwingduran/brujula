@@ -9,8 +9,8 @@ import type { EntradaVisitaAgente } from "@/lib/visitas/agente"
 import { CAMPANA_AGENTE } from "@/lib/visitas/aprobar"
 import { VisitasMano, type VisitaFila } from "@/components/admin/visitas-mano"
 import { EncargarVisita } from "@/components/admin/encargar-visita"
-import { validacionAutomatica } from "@/lib/ajustes"
-import { alternarValidacionAutomaticaAction } from "./actions"
+import { publicacionAutomatica, validacionAutomatica } from "@/lib/ajustes"
+import { alternarPublicacionAutomaticaAction, alternarValidacionAutomaticaAction } from "./actions"
 
 export const dynamic = "force-dynamic"
 
@@ -40,7 +40,7 @@ export default async function VisitasAgentePage({ searchParams }: { searchParams
   ])
   const porEstado = Object.fromEntries(conteos.map((c) => [c.estado, c._count._all])) as Record<string, number>
   const total = conteos.reduce((n, c) => n + c._count._all, 0)
-  const validacionAuto = await validacionAutomatica()
+  const [validacionAuto, publicacionAuto] = await Promise.all([validacionAutomatica(), publicacionAutomatica()])
 
   // Visitas hechas a mano (las de Monterrey), con el lead al que ya se
   // reconocieron. Las del agente no van aquí: se materializan al aprobarse.
@@ -88,6 +88,14 @@ export default async function VisitasAgentePage({ searchParams }: { searchParams
             <form action={alternarValidacionAutomaticaAction} className="inline">
               <button type="submit" className="underline decoration-dotted text-muted-foreground/70 hover:text-foreground">
                 {validacionAuto ? "pasar a mano" : "volver a automático"}
+              </button>
+            </form>
+          </div>
+          <div>
+            Publicación: <b className={publicacionAuto ? "text-emerald-700" : ""}>{publicacionAuto ? "automática" : "con tu aprobación"}</b>{" "}
+            <form action={alternarPublicacionAutomaticaAction} className="inline">
+              <button type="submit" className="underline decoration-dotted text-muted-foreground/70 hover:text-foreground">
+                {publicacionAuto ? "pedir aprobación" : "volver a automática"}
               </button>
             </form>
           </div>

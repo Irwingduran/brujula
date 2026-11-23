@@ -2,15 +2,17 @@ import { NextResponse } from "next/server"
 import type { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { autorizarValidador } from "@/lib/validador/auth"
-import { LIMITE_BYTES, ResultadoValidadorSchema, esResultadoFinal } from "@/lib/validador/resultado"
+import { LIMITE_BYTES, ResultadoValidadorSchema, esPublicable, esResultadoFinal } from "@/lib/validador/resultado"
+import { publicacionAutomatica } from "@/lib/ajustes"
 
 export const runtime = "nodejs"
 
 // POST /api/validador/{id}/resultado — camino de regreso del agente validador.
-// Guarda el cuerpo tal cual en resultado_raw y aparte lo validado. El
-// resultado queda como LECTURA PARALELA: la validación pasa a `recibida` y no
-// toca el resultado público ni el diagnóstico del lead hasta que alguien la
-// apruebe a mano (revisado_at).
+// Guarda el cuerpo tal cual en resultado_raw y aparte lo validado. Desde el
+// 22 nov 2026 el resultado de Valente ES el diagnóstico que ve el negocio:
+// con publicación automática (el default) se publica al llegar; en modo
+// manual queda `recibida` hasta que el admin lo apruebe con el botón. Un
+// resultado final SIN componentes nunca se publica solo: queda a revisión.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   if (!autorizarValidador(request)) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 })
@@ -64,19 +66,26 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
     return NextResponse.json({ ok: true, estado: "en_espera", revision_pendiente: false })
   }
 
+  // Publica solo si el resultado trae con qué (componentes) y el interruptor
+  // de publicación está en automático. `resultado` guarda lo validado por el
+  // esquema (sin campos ilegibles); el crudo queda intacto en resultado_raw.
+  const publicar = esPublicable(r) && (await publicacionAutomatica())
   await prisma.validacion.update({
     where: { id },
     data: {
-      estado: "recibida",
+      estado: publicar ? "publicada" : "recibida",
       recibido_at: new Date(),
+      publicado_at: publicar ? new Date() : null,
       duracion_s: r.duracion_s ?? null,
       resultado_raw: body as Prisma.InputJsonValue,
-      resultado: body as Prisma.InputJsonValue,
+      resultado: r as unknown as Prisma.InputJsonValue,
       errores: r.errores ?? [],
     },
   })
 
-  console.info(`[validador] resultado ${id}: versión ${r.version}, ${r.errores?.length ?? 0} errores`)
+  console.info(
+    `[validador] resultado ${id}: versión ${r.version}, veredicto ${r.veredicto ?? "-"}, ${r.componentes?.length ?? 0} componentes, ${publicar ? "publicado" : "a revisión"}`,
+  )
 
-  return NextResponse.json({ ok: true, estado: "recibida", revision_pendiente: true })
+  return NextResponse.json({ ok: true, estado: publicar ? "publicada" : "recibida", revision_pendiente: !publicar })
 }

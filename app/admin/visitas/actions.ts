@@ -9,7 +9,7 @@ import { enviarWebhook, encargarVisitaManual, EntradaManualSchema, type EntradaV
 import { compartirVisita } from "@/lib/visitas/compartir"
 import type { EstadoCompartir } from "@/components/admin/compartir-visita"
 import { regenerarDiagnostico } from "@/lib/diagnostico/regenerar"
-import { VALIDACION_AUTOMATICA, fijarAjuste, validacionAutomatica } from "@/lib/ajustes"
+import { PUBLICACION_AUTOMATICA, VALIDACION_AUTOMATICA, fijarAjuste, publicacionAutomatica, validacionAutomatica } from "@/lib/ajustes"
 
 const RUTA = "/admin/visitas"
 
@@ -35,6 +35,19 @@ export async function alternarValidacionAutomaticaAction() {
   await exigirSesion()
   const prendida = await validacionAutomatica()
   await fijarAjuste(VALIDACION_AUTOMATICA, prendida ? "0" : "1")
+  revalidatePath(RUTA)
+  redirect(RUTA)
+}
+
+/**
+ * Interruptor de PUBLICACIÓN del resultado de Valente: en automático se
+ * vuelve el diagnóstico visible al llegar; en manual espera el botón de
+ * aprobar del admin. Sólo el admin lo toca.
+ */
+export async function alternarPublicacionAutomaticaAction() {
+  await exigirSesion()
+  const prendida = await publicacionAutomatica()
+  await fijarAjuste(PUBLICACION_AUTOMATICA, prendida ? "0" : "1")
   revalidatePath(RUTA)
   redirect(RUTA)
 }

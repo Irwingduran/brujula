@@ -143,6 +143,8 @@ erDiagram
     Json resultado "❓"
     DateTime recibido_at "❓"
     Int duracion_s "❓"
+    DateTime publicado_at "❓"
+    DateTime aviso_admin_at "❓"
     DateTime revisado_at "❓"
     String revision_comentario "❓"
     }
