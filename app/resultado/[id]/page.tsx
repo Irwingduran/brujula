@@ -14,6 +14,9 @@ import { CheckCircle } from "@phosphor-icons/react/dist/ssr"
 import type { Metadata } from "next"
 import { notFound, redirect } from "next/navigation"
 import type { DiagnosisResult, ScoreBreakdown } from "@/lib/types"
+import { faseDiagnostico } from "@/lib/validador/estado-publico"
+import { EsperaValidacion } from "@/components/diagnosis/espera-validacion"
+import { DiagnosticoFinal } from "@/components/diagnosis/diagnostico-final"
 
 export const metadata: Metadata = {
   title: "Tu diagnóstico",
@@ -34,6 +37,9 @@ export const metadata: Metadata = {
     googleBot: { index: false, follow: false },
   },
 }
+
+// La fase de validación cambia minuto a minuto; esta página nunca se cachea.
+export const dynamic = "force-dynamic"
 
 export default async function ResultadoPage({
   params,
@@ -71,6 +77,12 @@ export default async function ResultadoPage({
   const canRenderLegacy = Boolean(lead.diagnostico)
   const cupon = getCuponActivo(lead.cupon)
 
+  // Desde el 22 nov 2026 el resultado del validador (Valente) ES el
+  // diagnóstico cuando hubo validación: `validado` lo sirve, `validando`
+  // muestra la espera con sondeo, y `provisional` cae al diagnóstico interno
+  // con su aviso. `directo` es el flujo de siempre (la mayoría: sin visita).
+  const fase = await faseDiagnostico(lead.id)
+
   return (
     <div className="min-h-screen bg-background">
       <TrackingPixel leadId={lead.id} />
@@ -101,18 +113,35 @@ export default async function ResultadoPage({
           </div>
         )}
 
-        {diagnosticoV2 ? (
-          <DiagnosisV2Renderer
-            className="mt-10"
-            diagnostico={diagnosticoV2}
-            leadId={lead.id}
-            email={lead.email}
-            telefono={lead.telefono}
+        {fase.fase === "validando" ? (
+          <EsperaValidacion token={id} />
+        ) : fase.fase === "validado" ? (
+          <DiagnosticoFinal
+            resultado={fase.resultado}
+            publicadoAt={fase.publicadoAt}
+            lead={{ id: lead.id, email: lead.email, telefono: lead.telefono }}
             segmento={score.segmento}
             cupon={cupon}
-            showServices
-            showCtas
           />
+        ) : diagnosticoV2 ? (
+          <>
+            {fase.fase === "provisional" && (
+              <div className="mt-8 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-800 dark:border-amber-900/50 dark:bg-amber-950/30 dark:text-amber-200">
+                Este diagnóstico es provisional: lo estamos verificando desde fuera y puede ajustarse. Te avisaremos por correo si cambia algo.
+              </div>
+            )}
+            <DiagnosisV2Renderer
+              className="mt-10"
+              diagnostico={diagnosticoV2}
+              leadId={lead.id}
+              email={lead.email}
+              telefono={lead.telefono}
+              segmento={score.segmento}
+              cupon={cupon}
+              showServices
+              showCtas
+            />
+          </>
         ) : canRenderLegacy ? (
           <LegacyResultado lead={lead} score={score} />
         ) : (

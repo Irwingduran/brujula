@@ -50,6 +50,7 @@ export async function POST(request: Request) {
           const resultado = await ejecutarPipelineDiagnostico(campos, sendEvent, evidence)
 
           const durationMs = Date.now() - startTime
+          let validando = false
 
           if (leadId) {
             let persisted = false
@@ -86,9 +87,12 @@ export async function POST(request: Request) {
               // Si la visita del agente ya había llegado (enlace precargado),
               // el negocio acaba de completar los dos lados: encargo
               // automático a Valente (interruptor y guardas en
-              // encargarSiProcede; nunca tira el diagnóstico).
+              // encargarSiProcede; nunca tira el diagnóstico). Si salió,
+              // el evento `completado` avisa al wizard que espere la
+              // validación en vez de pintar el resultado de inmediato.
               try {
                 const auto = await encargarSiProcede(leadId)
+                validando = auto.encargado
                 console.info(`[diagnostico] validación automática ${leadId}: ${auto.encargado ? auto.motivo : `no (${auto.motivo})`}`)
               } catch (e) {
                 console.error(`[diagnostico] validación automática ${leadId} falló:`, e)
@@ -111,6 +115,7 @@ export async function POST(request: Request) {
                 ...resultado,
                 pipeline_version: "v2",
                 pipeline_duration_ms: durationMs,
+                validando,
               }),
             ),
           )
