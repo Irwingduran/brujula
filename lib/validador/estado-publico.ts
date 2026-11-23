@@ -20,7 +20,7 @@ export const ESPERA_MAXIMA_MS = 5 * 60 * 1000
 export type FaseDiagnostico =
   | { fase: "directo" }
   | { fase: "validando"; desde: string }
-  | { fase: "validado"; resultado: ResultadoValidador; publicadoAt: string }
+  | { fase: "validado"; resultado: ResultadoValidador; publicadoAt: string; validacionId: string }
   | { fase: "provisional"; motivo: "timeout" | "en_espera" | "fallida" | "revision_manual" | "rechazada" }
 
 export async function faseDiagnostico(leadId: string): Promise<FaseDiagnostico> {
@@ -42,7 +42,9 @@ export async function faseDiagnostico(leadId: string): Promise<FaseDiagnostico> 
 
   if (v.publicado_at) {
     const parsed = ResultadoValidadorSchema.safeParse(v.resultado)
-    if (parsed.success) return { fase: "validado", resultado: parsed.data, publicadoAt: v.publicado_at.toISOString() }
+    if (parsed.success) {
+      return { fase: "validado", resultado: parsed.data, publicadoAt: v.publicado_at.toISOString(), validacionId: v.id }
+    }
     // Publicada pero ilegible no debería pasar; mejor provisional que una página rota.
     return { fase: "provisional", motivo: "revision_manual" }
   }

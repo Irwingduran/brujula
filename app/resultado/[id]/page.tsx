@@ -67,13 +67,6 @@ export default async function ResultadoPage({
   if ((!lead.diagnostico && !lead.diagnostico_v2) || !lead.score) notFound()
 
   const score = lead.score as unknown as ScoreBreakdown
-
-  // El JSON viene tal cual de la BD y puede ser de una versión anterior del
-  // pipeline; se normaliza antes de renderizar para no romper enlaces viejos.
-  const diagnosticoV2 =
-    lead.pipeline_version === "v2" && lead.diagnostico_v2
-      ? parseDiagnosticoForDisplay(lead.diagnostico_v2, lead.id)
-      : null
   const canRenderLegacy = Boolean(lead.diagnostico)
   const cupon = getCuponActivo(lead.cupon)
 
@@ -82,6 +75,28 @@ export default async function ResultadoPage({
   // muestra la espera con sondeo, y `provisional` cae al diagnóstico interno
   // con su aviso. `directo` es el flujo de siempre (la mayoría: sin visita).
   const fase = await faseDiagnostico(lead.id)
+
+  // La voz del dueño por componente («Nos contaste que…»), tomada del payload
+  // que se le mandó a Valente: es el mismo texto que generó el pipeline para
+  // el dueño, así que se puede citar tal cual en la página final.
+  // El JSON viene tal cual de la BD y puede ser de una versión anterior del
+  // pipeline; se normaliza antes de renderizar para no romper enlaces viejos.
+  // Sólo se parsea cuando la fase lo va a usar: en `validado` manda Valente.
+  const diagnosticoV2 =
+    fase.fase !== "validado" && lead.pipeline_version === "v2" && lead.diagnostico_v2
+      ? parseDiagnosticoForDisplay(lead.diagnostico_v2, lead.id)
+      : null
+
+  let evidenciaInterna: Record<string, string> = {}
+  if (fase.fase === "validado") {
+    const enviado = await prisma.validacion.findUnique({
+      where: { id: fase.validacionId },
+      select: { enviado: true },
+    })
+    const sintomas = (enviado?.enviado as { interno?: { sintomas?: { componente: string; evidencia: string }[] } } | null)
+      ?.interno?.sintomas
+    evidenciaInterna = Object.fromEntries((sintomas ?? []).map((s) => [s.componente, s.evidencia]))
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -122,6 +137,7 @@ export default async function ResultadoPage({
             lead={{ id: lead.id, email: lead.email, telefono: lead.telefono }}
             segmento={score.segmento}
             cupon={cupon}
+            evidenciaInterna={evidenciaInterna}
           />
         ) : diagnosticoV2 ? (
           <>
