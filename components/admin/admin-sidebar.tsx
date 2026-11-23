@@ -12,7 +12,7 @@ const NAV_ITEMS = [
   { href: "/admin/contactos", label: "Contactos y seguimiento", icon: UserCircle },
   { href: "/admin/pipeline", label: "Pipeline", icon: Columns },
   { href: "/admin/visitas", label: "Visitas por fuera", icon: Binoculars },
-  { href: "/admin/validaciones", label: "Validaciones (Valente)", icon: Scales },
+  { href: "/admin/validaciones", label: "Validaciones", icon: Scales },
   { href: "/admin/servicios", label: "Servicios", icon: Wrench },
   { href: "/admin/knowledge", label: "Knowledge", icon: BookOpen },
   { href: "/admin/usuarios", label: "Usuarios", icon: UserCircle },
