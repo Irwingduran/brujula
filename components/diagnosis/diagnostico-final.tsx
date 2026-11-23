@@ -1,6 +1,7 @@
 import { sanoEnPositivo, sintomaLegible } from "@/lib/diagnostico/nombres-sintomas"
 import { VISITA_ITEMS } from "@/lib/visitas/items"
 import type { ComponenteValidado, ResultadoValidador } from "@/lib/validador/resultado"
+import { grupoDe, type GrupoConciliacion } from "@/lib/validador/taxonomia"
 import { ResultadoCTAs } from "@/components/diagnosis/resultado-ctas"
 import { ServiciosRecomendados } from "@/components/diagnosis/servicios-recomendados"
 import { DIAGNOSIS_CTA_MESSAGES } from "@/components/diagnosis/diagnosis-v2-renderer"
@@ -44,33 +45,6 @@ const VEREDICTOS: Record<string, { titulo: string; detalle: string }> = {
     titulo: "Encontramos diferencias que valen oro",
     detalle: "Lo que se ve desde fuera no coincide del todo con lo que nos contaste. Ahí suele estar lo más útil de todo el diagnóstico.",
   },
-}
-
-/** La taxonomía de Valente, en los grupos que el dueño puede leer. */
-type Grupo = "coinciden" | "punto_ciego" | "puertas_adentro" | "en_orden" | "sin_info"
-
-function grupoDe(c: ComponenteValidado): Grupo {
-  switch (c.estado) {
-    case "sano":
-      return "en_orden"
-    case "confirmado":
-    case "eco":
-    case "contradiccion":
-    case "discrepancia_de_grado":
-      return "coinciden"
-    case "solo_externo":
-      return "punto_ciego"
-    case "solo_interno_observable":
-    case "solo_interno_no_observable":
-      return "puertas_adentro"
-    case "no_observado":
-    case "hueco":
-    case "descartado":
-      return "sin_info"
-    default:
-      // Un estado nuevo de Valente aparece donde no se pierde, no donde estorba.
-      return "coinciden"
-  }
 }
 
 function nombreDe(componente: string) {
@@ -137,7 +111,7 @@ export function DiagnosticoFinal({
   evidenciaInterna?: Record<string, string>
 }) {
   const componentes = resultado.componentes ?? []
-  const por = (g: Grupo) => componentes.filter((c) => grupoDe(c) === g)
+  const por = (g: GrupoConciliacion) => componentes.filter((c) => grupoDe(c) === g)
   const coinciden = por("coinciden")
   const puntosCiegos = por("punto_ciego")
   const puertasAdentro = por("puertas_adentro")
