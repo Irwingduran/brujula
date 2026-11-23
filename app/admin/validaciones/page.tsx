@@ -78,7 +78,8 @@ export default async function ValidacionesPage({ searchParams }: { searchParams:
         </div>
         <div className="text-right text-xs text-muted-foreground">
           <div>Encargo: <b className={validacionAuto ? "text-emerald-700" : ""}>{validacionAuto ? "automático" : "a mano"}</b></div>
-          <div>Publicación: <b className={publicacionAuto ? "text-emerald-700" : ""}>{publicacionAuto ? "automática" : "con tu aprobación"}</b> <span className="text-muted-foreground/70">(se cambian en Visitas)</span></div>
+          <div>Publicación: <b className={publicacionAuto ? "text-emerald-700" : ""}>{publicacionAuto ? "automática" : "con tu aprobación"}</b></div>
+          <Link href="/admin/agentes" className="text-primary hover:underline">Interruptores en el Resumen →</Link>
         </div>
       </div>
 

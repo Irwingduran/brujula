@@ -9,7 +9,6 @@ import { enviarWebhook, encargarVisitaManual, EntradaManualSchema, type EntradaV
 import { compartirVisita } from "@/lib/visitas/compartir"
 import type { EstadoCompartir } from "@/components/admin/compartir-visita"
 import { regenerarDiagnostico } from "@/lib/diagnostico/regenerar"
-import { PUBLICACION_AUTOMATICA, VALIDACION_AUTOMATICA, fijarAjuste, publicacionAutomatica, validacionAutomatica } from "@/lib/ajustes"
 
 const RUTA = "/admin/visitas"
 
@@ -24,32 +23,6 @@ function volver(id: string, params: Record<string, string>) {
   revalidatePath(RUTA)
   revalidatePath(`${RUTA}/${id}`)
   redirect(`${RUTA}/${id}?${new URLSearchParams(params).toString()}`)
-}
-
-/**
- * Interruptor del encargo automático a Valente cuando llega una visita.
- * Vive en la base (tabla Ajuste) para aplicar al instante, sin redeploy:
- * es la válvula para recuperar el control manual sin perder el flujo.
- */
-export async function alternarValidacionAutomaticaAction() {
-  await exigirSesion()
-  const prendida = await validacionAutomatica()
-  await fijarAjuste(VALIDACION_AUTOMATICA, prendida ? "0" : "1")
-  revalidatePath(RUTA)
-  redirect(RUTA)
-}
-
-/**
- * Interruptor de PUBLICACIÓN del resultado de Valente: en automático se
- * vuelve el diagnóstico visible al llegar; en manual espera el botón de
- * aprobar del admin. Sólo el admin lo toca.
- */
-export async function alternarPublicacionAutomaticaAction() {
-  await exigirSesion()
-  const prendida = await publicacionAutomatica()
-  await fijarAjuste(PUBLICACION_AUTOMATICA, prendida ? "0" : "1")
-  revalidatePath(RUTA)
-  redirect(RUTA)
 }
 
 export async function aprobarVisitaAction(formData: FormData) {
