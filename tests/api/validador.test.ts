@@ -167,6 +167,31 @@ describe("camino de regreso del validador", () => {
     expect(await r.json()).toMatchObject({ estado: "recibida", revision_pendiente: true })
   })
 
+  it("el payload se recoge por GET con huella, sólo con el token", async () => {
+    const lead = await base.lead.findFirstOrThrow({ where: { nombre: "Prueba Validador" } })
+    const validacion = await base.validacion.create({
+      data: {
+        lead_id: lead.id,
+        version_catalogo: 4,
+        // Una fila varada de antes del 23 nov: id vacío dentro del payload.
+        enviado: { id: "", negocioId: lead.id, interno: { sintomas: [{ evidencia: "x".repeat(500) }] } },
+      },
+    })
+    const sinToken = await fetch(`${API}/api/validador/${validacion.id}/payload`)
+    expect(sinToken.status).toBe(401)
+    expect((await fetch(`${API}/api/validador/no-existe/payload`, { headers: { Authorization: `Bearer ${TOKEN}` } })).status).toBe(404)
+
+    const r = await fetch(`${API}/api/validador/${validacion.id}/payload`, { headers: { Authorization: `Bearer ${TOKEN}` } })
+    expect(r.status).toBe(200)
+    const cuerpo = await r.text()
+    // La huella firma exactamente el cuerpo servido, y el id viene corregido.
+    const { createHash } = await import("node:crypto")
+    expect(r.headers.get("x-payload-sha256")).toBe(createHash("sha256").update(cuerpo).digest("hex"))
+    const payload = JSON.parse(cuerpo)
+    expect(payload.id).toBe(validacion.id)
+    expect(payload.interno.sintomas[0].evidencia.length).toBe(500)
+  })
+
   it("un segundo envío responde 409 y conserva el primero", async () => {
     const id = await nuevaValidacion()
     expect((await postResultado(id, { version: 4, nota: "primero" })).status).toBe(200)

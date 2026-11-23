@@ -15,6 +15,7 @@ out
 # en CI se versionan, para no depender de la copia local de cada máquina.
 !/scripts/reindex-knowledge.ts
 !/scripts/encargar-validacion.ts
+!/scripts/reenviar-validacion.ts
 !/scripts/precios-mxn-db.ts
 !/scripts/check-copy.mjs
 !/scripts/ci/
