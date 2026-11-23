@@ -23,6 +23,7 @@ interface Step4Props {
   v2Loading?: boolean
   v2Progress?: { paso: number; total: number; descripcion: string } | null
   v2Failed?: boolean
+  v2Validando?: boolean
 }
 
 function getPlanArray(d: DiagnosisResult | AIDiagnosisResult): string[] {
@@ -116,7 +117,7 @@ function AnimatedNumber({ value, suffix }: { value: number; suffix?: string }) {
   return <span>{count}{suffix}</span>
 }
 
-export function Step4Results({ diagnosis, score, nombre, email, leadId, resultToken, wizardData, v2Diagnosis, v2Loading, v2Progress, v2Failed }: Step4Props) {
+export function Step4Results({ diagnosis, score, nombre, email, leadId, resultToken, wizardData, v2Diagnosis, v2Loading, v2Progress, v2Failed, v2Validando }: Step4Props) {
   // El cupón con el que entró (?cupon=) ya viajó a /api/leads; aquí sólo se muestra.
   // Se lee en efecto (localStorage) para no divergir del render del servidor.
   const [cupon, setCupon] = useState<Cupon | null>(null)
@@ -193,7 +194,21 @@ export function Step4Results({ diagnosis, score, nombre, email, leadId, resultTo
       </motion.div>
 
       {/* Diagnosis Summary — v2 or v1 */}
-      {hasV2 ? (
+      {hasV2 && v2Validando ? (
+        // El diagnóstico existe pero Valente lo está validando desde fuera:
+        // no se muestra nada todavía; /resultado/<token> trae la espera.
+        <section className="glass-card rounded-2xl overflow-hidden">
+          <div className="p-6 sm:p-8 space-y-3">
+            <div className="flex items-center gap-2">
+              <div className="h-2 w-2 rounded-full bg-primary animate-pulse" />
+              <span className="text-sm font-medium text-primary">Verificando tu negocio desde fuera...</span>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Estamos contrastando lo que nos contaste con lo que un cliente nuevo encuentra de tu negocio. Un momento...
+            </p>
+          </div>
+        </section>
+      ) : hasV2 ? (
         <DiagnosisV2Renderer
           diagnostico={v2Diagnosis!}
           leadId={leadId!}

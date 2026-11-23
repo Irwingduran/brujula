@@ -791,6 +791,13 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
             </div>
           )}
 
+          {/* Validación de Valente: la conciliación interno vs externo. Desde
+              el 22 nov 2026 su resultado publicado ES el diagnóstico visible;
+              en modo manual, aquí vive el botón de aprobar. */}
+          {lead.validaciones && lead.validaciones.length > 0 && (
+            <ValidacionValente leadId={leadId} validacion={lead.validaciones[0]} />
+          )}
+
           {/* Plan de Desarrollo (para el admin/agencia) */}
           {lead.plan_desarrollo && (
             <div className="rounded-xl border-2 border-emerald-200 bg-emerald-50/40 p-5">
@@ -1029,6 +1036,98 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
           </div>
         </div>
       </div>
+    </div>
+  )
+}
+
+const ESTADO_VALIDACION: Record<string, { label: string; cls: string }> = {
+  pendiente: { label: "Pendiente de envío", cls: "bg-muted text-muted-foreground" },
+  enviada: { label: "Esperando a Valente", cls: "bg-blue-100 text-blue-800" },
+  en_espera: { label: "Valente en espera", cls: "bg-amber-100 text-amber-800" },
+  recibida: { label: "Esperando tu aprobación", cls: "bg-amber-100 text-amber-800" },
+  publicada: { label: "Publicada — es lo que ve el negocio", cls: "bg-emerald-100 text-emerald-800" },
+  rechazada: { label: "Rechazada", cls: "bg-rose-100 text-rose-800" },
+  fallida: { label: "El envío falló", cls: "bg-rose-100 text-rose-800" },
+}
+
+/** La validación más reciente del lead, con el botón de aprobar en modo manual. */
+function ValidacionValente({ leadId, validacion }: { leadId: string; validacion: NonNullable<Lead["validaciones"]>[number] }) {
+  const [trabajando, setTrabajando] = useState(false)
+  const estado = ESTADO_VALIDACION[validacion.estado] ?? { label: validacion.estado, cls: "bg-muted text-muted-foreground" }
+  const componentes = validacion.resultado?.componentes ?? []
+  const porAtender = componentes.filter((c) => !["sano", "no_observado", "descartado"].includes(c.estado))
+
+  async function decidir(accion: "publicar" | "rechazar") {
+    setTrabajando(true)
+    try {
+      const r = await fetch(`/api/leads/${leadId}/validacion`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ validacionId: validacion.id, accion }),
+      })
+      const data = await r.json()
+      if (!r.ok) throw new Error(data.error ?? "No se pudo")
+      toast.success(accion === "publicar" ? "Publicada: ya es lo que ve el negocio." : "Rechazada; no se publica.")
+      mutate(`/api/leads/${leadId}`)
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "No se pudo aplicar la decisión.")
+    } finally {
+      setTrabajando(false)
+    }
+  }
+
+  return (
+    <div className="rounded-xl border-2 border-violet-200 bg-violet-50/40 p-5">
+      <div className="mb-3 flex items-center gap-2">
+        <ShieldCheck className="h-4 w-4 text-violet-600" />
+        <h2 className="text-sm font-semibold text-card-foreground">Validación de Valente</h2>
+        <span className={cn("ml-auto rounded-full px-2 py-0.5 text-[10px] font-medium", estado.cls)}>{estado.label}</span>
+      </div>
+
+      <div className="space-y-1 text-xs text-muted-foreground">
+        {validacion.enviado_at && <p>Enviada: {new Date(validacion.enviado_at).toLocaleString("es-MX")}</p>}
+        {validacion.recibido_at && <p>Resultado: {new Date(validacion.recibido_at).toLocaleString("es-MX")}{validacion.duracion_s ? ` (declaró ${validacion.duracion_s}s)` : ""}</p>}
+        {validacion.publicado_at && <p>Publicada: {new Date(validacion.publicado_at).toLocaleString("es-MX")}{validacion.revision_comentario ? ` — ${validacion.revision_comentario}` : ""}</p>}
+        {validacion.resultado?.veredicto && <p>Veredicto: <b className="text-foreground">{validacion.resultado.veredicto}</b></p>}
+        {validacion.resultado?.motivoEspera && <p className="text-amber-700">{validacion.resultado.motivoEspera}</p>}
+        {validacion.errores.length > 0 && <p className="text-rose-700">{validacion.errores.join("; ")}</p>}
+      </div>
+
+      {componentes.length > 0 && (
+        <div className="mt-3 text-xs text-muted-foreground">
+          <p>
+            {componentes.length} componentes · <b className="text-amber-700">{porAtender.length} por atender</b>
+          </p>
+          {porAtender.length > 0 && (
+            <ul className="mt-1 list-inside list-disc">
+              {porAtender.slice(0, 5).map((c) => (
+                <li key={c.componente}>
+                  <span className="text-foreground">{c.componente}</span> — {c.estado}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {validacion.estado === "recibida" && (
+        <div className="mt-4 flex gap-2">
+          <button
+            onClick={() => decidir("publicar")}
+            disabled={trabajando}
+            className="rounded-lg bg-violet-600 px-4 py-2 text-xs font-semibold text-white hover:bg-violet-700 disabled:opacity-50"
+          >
+            Aprobar y publicar
+          </button>
+          <button
+            onClick={() => decidir("rechazar")}
+            disabled={trabajando}
+            className="rounded-lg border border-border px-4 py-2 text-xs font-medium text-muted-foreground hover:bg-muted disabled:opacity-50"
+          >
+            Rechazar
+          </button>
+        </div>
+      )}
     </div>
   )
 }

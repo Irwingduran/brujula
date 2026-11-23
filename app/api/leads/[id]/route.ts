@@ -12,7 +12,20 @@ export async function GET(
 
   try {
     const { id } = await params
-    const lead = await prisma.lead.findUnique({ where: { id }, include: { contacto_comercial: { select: { id: true, etapa: true, siguiente_accion: true, siguiente_fecha: true } } } })
+    const lead = await prisma.lead.findUnique({
+      where: { id },
+      include: {
+        contacto_comercial: { select: { id: true, etapa: true, siguiente_accion: true, siguiente_fecha: true } },
+        validaciones: {
+          orderBy: { created_at: "desc" },
+          select: {
+            id: true, estado: true, created_at: true, enviado_at: true, recibido_at: true,
+            publicado_at: true, revisado_at: true, revision_comentario: true, errores: true,
+            version_catalogo: true, duracion_s: true, resultado: true,
+          },
+        },
+      },
+    })
     
     if (!lead) {
       return NextResponse.json({ error: "Lead no encontrado" }, { status: 404 })

@@ -236,9 +236,10 @@ model Validacion {
   created_at DateTime @default(now())
   updated_at DateTime @updatedAt
 
-  // pendiente → enviada → recibida → aprobada | rechazada ; enviada → fallida
+  // pendiente → enviada → recibida → publicada | rechazada ; enviada → fallida
   // enviada → en_espera (el validador contestó «todavía no puedo»; no cierra:
-  // sigue esperando el resultado real) → recibida
+  // sigue esperando el resultado real) → recibida. `recibida` → `publicada`
+  // es automática con el interruptor prendido, o con el botón del admin.
   estado String @default("pendiente")
 
   lead_id String
@@ -257,7 +258,16 @@ model Validacion {
   recibido_at   DateTime?
   duracion_s    Int?
 
-  // Revisión humana: hasta que no pase por aquí, no sale a ningún lado
+  // Publicación: desde el 22 nov 2026 el resultado de Valente ES el
+  // diagnóstico que ve el negocio. Con publicación automática (Ajuste
+  // publicacion_automatica, prendida por defecto) se publica al llegar; en
+  // modo manual espera el botón del admin. `publicado_at` es el momento en
+  // que se volvió visible; `revisado_at` queda como constancia de la
+  // aprobación humana cuando la hubo.
+  publicado_at        DateTime?
+  // Para avisar al admin UNA sola vez (timeout de espera, en_espera, resultado
+  // sin componentes): si ya hay fecha, no se repite el correo.
+  aviso_admin_at      DateTime?
   revisado_at         DateTime?
   revision_comentario String?
 

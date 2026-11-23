@@ -28,3 +28,14 @@ export const VALIDACION_AUTOMATICA = "validacion_automatica"
 export async function validacionAutomatica(): Promise<boolean> {
   return (await leerAjuste(VALIDACION_AUTOMATICA, "1")) === "1"
 }
+
+/**
+ * Publicación del resultado de Valente: en automático (el default) se vuelve
+ * el diagnóstico visible en cuanto llega; en manual queda `recibida` hasta que
+ * el admin lo apruebe con el botón. Sólo el admin toca este interruptor.
+ */
+export const PUBLICACION_AUTOMATICA = "publicacion_automatica"
+
+export async function publicacionAutomatica(): Promise<boolean> {
+  return (await leerAjuste(PUBLICACION_AUTOMATICA, "1")) === "1"
+}

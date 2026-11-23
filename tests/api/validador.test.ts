@@ -110,6 +110,63 @@ describe("camino de regreso del validador", () => {
     expect((await postResultado(id, { version: 1, veredicto: "en_espera" })).status).toBe(409)
   })
 
+  const RESULTADO_COMPLETO = {
+    version: 1,
+    veredicto: "confirmado",
+    validadoAt: "2026-11-22T17:11:16Z",
+    componentes: [
+      {
+        componente: "sin_presencia_digital",
+        estado: "sano",
+        fuerza: null,
+        accionSugerida: "Sin acción.",
+        evidenciaExterna: { tono: "good", estado: "sano", productores: [], criteriosDescartados: [] },
+        evidenciaInterna: { presente: false },
+        correlacionadoCon: ["sin_google_business"],
+        discrepanciaDeGrado: null,
+      },
+    ],
+    descartados: [],
+    versionCatalogo: 4,
+  }
+
+  it("un resultado con componentes se publica solo (publicación automática)", async () => {
+    const id = await nuevaValidacion()
+    const r = await postResultado(id, RESULTADO_COMPLETO)
+    expect(r.status).toBe(200)
+    expect(await r.json()).toMatchObject({ ok: true, estado: "publicada", revision_pendiente: false })
+
+    const v = await base.validacion.findUniqueOrThrow({ where: { id } })
+    expect(v.estado).toBe("publicada")
+    expect(v.publicado_at).not.toBeNull()
+    expect((v.resultado as { veredicto: string }).veredicto).toBe("confirmado")
+  })
+
+  it("en modo manual el resultado queda recibido hasta el botón del admin", async () => {
+    await base.ajuste.upsert({
+      where: { clave: "publicacion_automatica" },
+      update: { valor: "0" },
+      create: { clave: "publicacion_automatica", valor: "0" },
+    })
+    try {
+      const id = await nuevaValidacion()
+      const r = await postResultado(id, RESULTADO_COMPLETO)
+      expect(r.status).toBe(200)
+      expect(await r.json()).toMatchObject({ ok: true, estado: "recibida", revision_pendiente: true })
+      const v = await base.validacion.findUniqueOrThrow({ where: { id } })
+      expect(v.publicado_at).toBeNull()
+    } finally {
+      await base.ajuste.delete({ where: { clave: "publicacion_automatica" } })
+    }
+  })
+
+  it("un resultado final SIN componentes nunca se publica solo", async () => {
+    const id = await nuevaValidacion()
+    const r = await postResultado(id, { version: 1, veredicto: "confirmado", componentes: [] })
+    expect(r.status).toBe(200)
+    expect(await r.json()).toMatchObject({ estado: "recibida", revision_pendiente: true })
+  })
+
   it("un segundo envío responde 409 y conserva el primero", async () => {
     const id = await nuevaValidacion()
     expect((await postResultado(id, { version: 4, nota: "primero" })).status).toBe(200)

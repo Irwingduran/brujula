@@ -470,3 +470,45 @@ export async function sendHotLeadNotification(lead: HotLeadData) {
     htmlContent,
   })
 }
+
+/**
+ * Aviso al admin sobre la validación de Valente: timeout de espera, un
+ * «en_espera», un resultado sin componentes o uno esperando aprobación
+ * manual. El llamador decide el motivo; aquí sólo se arma y manda el correo.
+ */
+export async function sendValidacionNotification(datos: {
+  leadId: string
+  negocio: string
+  motivo: string
+  detalle?: string
+}) {
+  const client = getBrevoClient()
+  if (!client || !process.env.ADMIN_NOTIFICATION_EMAIL) {
+    console.warn("BREVO_API_KEY o ADMIN_NOTIFICATION_EMAIL no configurada, saltando notificación")
+    return
+  }
+
+  const baseUrl = process.env.NEXTAUTH_URL || "http://localhost:3000"
+  const fromEmail = process.env.FROM_EMAIL || "hola@brujula.digital"
+  const fromName = process.env.FROM_NAME || "Brújula"
+
+  const htmlContent = `
+    <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
+      <h2 style="color: #7C3AED;">🧭 Validación de Valente — ${escapeHtml(datos.motivo)}</h2>
+      <p style="color: #334155;"><b>${escapeHtml(datos.negocio)}</b></p>
+      ${datos.detalle ? `<p style="color: #64748B;">${escapeHtml(datos.detalle)}</p>` : ""}
+      <a href="${baseUrl}/admin/leads/${datos.leadId}"
+         style="display: inline-block; background: #7C3AED; color: white; padding: 14px 28px;
+                border-radius: 8px; text-decoration: none; font-weight: bold; margin-top: 16px;">
+        Ver el lead →
+      </a>
+    </div>
+  `
+
+  await client.transactionalEmails.sendTransacEmail({
+    subject: `🧭 Valente: ${datos.motivo} — ${datos.negocio}`,
+    sender: { email: fromEmail, name: fromName },
+    to: [{ email: process.env.ADMIN_NOTIFICATION_EMAIL }],
+    htmlContent,
+  })
+}

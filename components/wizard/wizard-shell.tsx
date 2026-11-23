@@ -77,6 +77,7 @@ export function WizardShell({ precarga = null }: { precarga?: PrecargaVisita | n
   const [v2Diagnosis, setV2Diagnosis] = useState<DiagnosticoResult | null>(null)
   const [v2Loading, setV2Loading] = useState(false)
   const [v2Failed, setV2Failed] = useState(false)
+  const [v2Validando, setV2Validando] = useState(false)
   const [v2Progress, setV2Progress] = useState<{ paso: number; total: number; descripcion: string } | null>(null)
 
   // Espejo local + sincronización a WizardSession en servidor. No cambia
@@ -199,6 +200,10 @@ export function WizardShell({ precarga = null }: { precarga?: PrecargaVisita | n
                 if (event.tipo === "progreso") {
                   setV2Progress({ paso: event.paso, total: event.total, descripcion: event.descripcion })
                 } else if (event.tipo === "completado") {
+                  // Con una validación en curso, el paso 4 no pinta el
+                  // resultado: muestra la espera y redirige a /resultado,
+                  // donde vive la pantalla de «validando».
+                  if (event.validando) setV2Validando(true)
                   setV2Diagnosis({
                     clasificacion: event.clasificacion,
                     websiteContext: event.websiteContext,
@@ -542,6 +547,7 @@ export function WizardShell({ precarga = null }: { precarga?: PrecargaVisita | n
                     v2Loading={v2Loading}
                     v2Progress={v2Progress}
                     v2Failed={v2Failed}
+                    v2Validando={v2Validando}
                   />
                 )}
               </motion.div>

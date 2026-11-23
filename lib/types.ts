@@ -244,6 +244,26 @@ export interface ProfessionalBriefing {
 // Lead (full model)
 // ============================
 
+/** Lo que el admin ve de una validación de Valente en el detalle del lead. */
+export interface ValidacionResumen {
+  id: string
+  estado: string
+  created_at: string
+  enviado_at: string | null
+  recibido_at: string | null
+  publicado_at: string | null
+  revisado_at: string | null
+  revision_comentario: string | null
+  errores: string[]
+  version_catalogo: number
+  duracion_s: number | null
+  resultado: {
+    veredicto?: string
+    motivoEspera?: string
+    componentes?: { componente: string; estado: string; accionSugerida?: string | null }[]
+  } | null
+}
+
 export interface Lead {
   id: string
   created_at: string
@@ -285,6 +305,8 @@ export interface Lead {
   segmento: LeadSegment
   estado_pipeline: PipelineStage
   contacto_comercial?: { id: string; etapa: string; siguiente_accion: string | null; siguiente_fecha: string | null } | null
+  // Validaciones de Valente (conciliación interno vs externo), la más nueva primero.
+  validaciones?: ValidacionResumen[]
   llamada_solicitada_at?: string | null
   llamada_confirmada_at?: string | null
   llamada_agendada_at: string | null
