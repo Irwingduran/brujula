@@ -14,6 +14,7 @@ import { cn } from "@/lib/utils"
 import { ArrowLeft, Envelope, Phone, Buildings, Calendar, FloppyDisk, Target, WarningCircle, ChatCircleText, TrendUp, Clock, Lightbulb, Globe, VideoCamera, PaperPlaneTilt, MagnifyingGlass, Compass, CalendarBlank, ListChecks, Ticket, ShieldCheck } from "@phosphor-icons/react"
 import Link from "next/link"
 import useSWR, { mutate } from "swr"
+import { estadoValidacion } from "@/lib/validador/taxonomia"
 import { fetcher } from "@/lib/swr-fetcher"
 
 interface LeadDetailProps {
@@ -1040,20 +1041,10 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
   )
 }
 
-const ESTADO_VALIDACION: Record<string, { label: string; cls: string }> = {
-  pendiente: { label: "Pendiente de envío", cls: "bg-muted text-muted-foreground" },
-  enviada: { label: "Esperando a Valente", cls: "bg-blue-100 text-blue-800" },
-  en_espera: { label: "Valente en espera", cls: "bg-amber-100 text-amber-800" },
-  recibida: { label: "Esperando tu aprobación", cls: "bg-amber-100 text-amber-800" },
-  publicada: { label: "Publicada — es lo que ve el negocio", cls: "bg-emerald-100 text-emerald-800" },
-  rechazada: { label: "Rechazada", cls: "bg-rose-100 text-rose-800" },
-  fallida: { label: "El envío falló", cls: "bg-rose-100 text-rose-800" },
-}
-
 /** La validación más reciente del lead, con el botón de aprobar en modo manual. */
 function ValidacionValente({ leadId, validacion }: { leadId: string; validacion: NonNullable<Lead["validaciones"]>[number] }) {
   const [trabajando, setTrabajando] = useState(false)
-  const estado = ESTADO_VALIDACION[validacion.estado] ?? { label: validacion.estado, cls: "bg-muted text-muted-foreground" }
+  const estado = estadoValidacion(validacion.estado)
   const componentes = validacion.resultado?.componentes ?? []
   const porAtender = componentes.filter((c) => !["sano", "no_observado", "descartado"].includes(c.estado))
 
@@ -1080,7 +1071,9 @@ function ValidacionValente({ leadId, validacion }: { leadId: string; validacion:
     <div className="rounded-xl border-2 border-violet-200 bg-violet-50/40 p-5">
       <div className="mb-3 flex items-center gap-2">
         <ShieldCheck className="h-4 w-4 text-violet-600" />
-        <h2 className="text-sm font-semibold text-card-foreground">Validación de Valente</h2>
+        <h2 className="text-sm font-semibold text-card-foreground">
+          <Link href={`/admin/validaciones/${validacion.id}`} className="hover:underline">Validación de Valente</Link>
+        </h2>
         <span className={cn("ml-auto rounded-full px-2 py-0.5 text-[10px] font-medium", estado.cls)}>{estado.label}</span>
       </div>
 
