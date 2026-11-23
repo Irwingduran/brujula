@@ -1,6 +1,7 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { reintentarVisitasAgente } from "@/lib/visitas/agente"
+import { reintentarValidacionesVaradas } from "@/lib/validador/reintentar"
 
 // DATA-011 / DATA-013 / OPS-004 / OPS-005 — Purga diaria de sesiones vencidas.
 // Invocada por Vercel Cron (ver vercel.json). Autenticada con CRON_SECRET:
@@ -33,7 +34,14 @@ export async function GET(request: Request) {
     const visitas = await reintentarVisitasAgente()
     if (visitas.reenviadas || visitas.fallidas) console.info(`[visita-agente] reenviadas=${visitas.reenviadas} fallidas=${visitas.fallidas}`)
 
-    return NextResponse.json({ ok: true, purged: { wizard: wizardResult.count }, visitas })
+    // Validaciones varadas que nadie está mirando (las miradas se reintentan
+    // solas desde el sondeo de la pantalla de espera).
+    const validaciones = await reintentarValidacionesVaradas()
+    if (validaciones.reenviadas || validaciones.fallidas) {
+      console.info(`[validador] reintentos del cron: reenviadas=${validaciones.reenviadas} fallidas=${validaciones.fallidas}`)
+    }
+
+    return NextResponse.json({ ok: true, purged: { wizard: wizardResult.count }, visitas, validaciones })
   } catch (error) {
     console.error("Error purgando wizard sessions:", error)
     return NextResponse.json({ error: "Error al purgar sesiones" }, { status: 500 })

@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma"
 import { sendValidacionNotification } from "@/lib/email"
 import { ResultadoValidadorSchema, type ResultadoValidador } from "@/lib/validador/resultado"
+import { MAX_INTENTOS, esReintentable, reintentarValidacion } from "@/lib/validador/reintentar"
 
 /**
  * La fase del diagnóstico que ve el negocio, derivada de la última Validacion
@@ -34,6 +35,7 @@ export async function faseDiagnostico(leadId: string): Promise<FaseDiagnostico> 
       publicado_at: true,
       resultado: true,
       aviso_admin_at: true,
+      intentos: true,
     },
   })
   if (!v) return { fase: "directo" }
@@ -43,6 +45,22 @@ export async function faseDiagnostico(leadId: string): Promise<FaseDiagnostico> 
     if (parsed.success) return { fase: "validado", resultado: parsed.data, publicadoAt: v.publicado_at.toISOString() }
     // Publicada pero ilegible no debería pasar; mejor provisional que una página rota.
     return { fase: "provisional", motivo: "revision_manual" }
+  }
+
+  // Varada (pendiente sin enviar, o fallida con intentos de sobra): el sondeo
+  // de la pantalla de espera es el mejor momento para reintentar — hay
+  // alguien mirando. El candado de intentos en reintentarValidacion evita
+  // dobles envíos entre sondeos concurrentes, y el tope MAX_INTENTOS corta.
+  if (esReintentable(v)) {
+    const completa = await prisma.validacion.findUnique({ where: { id: v.id }, select: { enviado: true } })
+    const r = await reintentarValidacion({ id: v.id, intentos: v.intentos, estado: v.estado, enviado: completa?.enviado })
+    if (r === "enviada") return { fase: "validando", desde: new Date().toISOString() }
+    if (r === "fallida" && v.intentos + 1 < MAX_INTENTOS) {
+      // Aún quedan intentos: el siguiente sondeo lo vuelve a intentar.
+      return { fase: "validando", desde: (v.enviado_at ?? v.created_at).toISOString() }
+    }
+    // Omitida (sin webhook, o la ganó otro sondeo) o agotada: sigue la
+    // lógica normal del estado en que haya quedado.
   }
 
   if (v.estado === "rechazada") return { fase: "provisional", motivo: "rechazada" }
