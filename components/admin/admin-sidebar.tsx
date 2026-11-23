@@ -4,15 +4,18 @@ import Link from "next/link"
 import Image from "next/image"
 import { usePathname } from "next/navigation"
 import { signOut } from "next-auth/react"
-import { SquaresFour, Columns, Flame, Wrench, UserCircle, BookOpen, Binoculars, Scales, ArrowSquareOut, SignOut } from "@phosphor-icons/react"
+import { SquaresFour, Columns, Flame, Wrench, UserCircle, BookOpen, Robot, ArrowSquareOut, SignOut } from "@phosphor-icons/react"
 import { cn } from "@/lib/utils"
 
-const NAV_ITEMS = [
+type NavItem = { href: string; label: string; icon: typeof SquaresFour; tambien?: string[] }
+
+const NAV_ITEMS: NavItem[] = [
   { href: "/admin", label: "Dashboard", icon: SquaresFour },
   { href: "/admin/contactos", label: "Contactos y seguimiento", icon: UserCircle },
   { href: "/admin/pipeline", label: "Pipeline", icon: Columns },
-  { href: "/admin/visitas", label: "Visitas por fuera", icon: Binoculars },
-  { href: "/admin/validaciones", label: "Validaciones", icon: Scales },
+  // Agrupa la operación de los agentes (Ivy, Valente y los que vengan):
+  // una sola entrada que no crece con cada agente nuevo.
+  { href: "/admin/agentes", label: "Agentes", icon: Robot, tambien: ["/admin/visitas", "/admin/validaciones"] },
   { href: "/admin/servicios", label: "Servicios", icon: Wrench },
   { href: "/admin/knowledge", label: "Knowledge", icon: BookOpen },
   { href: "/admin/usuarios", label: "Usuarios", icon: UserCircle },
@@ -21,6 +24,11 @@ const NAV_ITEMS = [
 /** Las sub-páginas de Knowledge no tenían navegación: sólo se llegaba a ellas
  *  por las tarjetas del dashboard. Se despliegan al entrar a la sección. */
 const SUB_NAV: Record<string, { href: string; label: string }[]> = {
+  "/admin/agentes": [
+    { href: "/admin/agentes", label: "Resumen" },
+    { href: "/admin/visitas", label: "Visitas · Ivy" },
+    { href: "/admin/validaciones", label: "Validaciones · Valente" },
+  ],
   "/admin/knowledge": [
     { href: "/admin/knowledge", label: "Cobertura" },
     { href: "/admin/knowledge/chunks", label: "Chunks" },
@@ -54,7 +62,7 @@ export function AdminSidebar() {
         {NAV_ITEMS.map((item) => {
           const isActive = item.href === "/admin"
             ? pathname === "/admin"
-            : pathname.startsWith(item.href)
+            : pathname.startsWith(item.href) || (item.tambien?.some((p) => pathname.startsWith(p)) ?? false)
 
           const subItems = isActive ? SUB_NAV[item.href] : undefined
 
@@ -79,10 +87,10 @@ export function AdminSidebar() {
                     <Link
                       key={sub.href}
                       href={sub.href}
-                      aria-current={pathname === sub.href ? "page" : undefined}
+                      aria-current={(sub.href === item.href ? pathname === sub.href : pathname.startsWith(sub.href)) ? "page" : undefined}
                       className={cn(
                         "rounded-md px-2 py-1.5 text-xs font-medium transition-colors",
-                        pathname === sub.href
+                        (sub.href === item.href ? pathname === sub.href : pathname.startsWith(sub.href))
                           ? "text-sidebar-accent-foreground"
                           : "text-sidebar-foreground/60 hover:bg-sidebar-accent/50 hover:text-sidebar-foreground"
                       )}
