@@ -7,7 +7,8 @@ test("primer contacto sin diagnóstico: acción, respuesta, historial y cierre",
   await page.locator("#password").fill(ADMIN_PRUEBA.password)
   await page.getByRole("button", { name: /iniciar|entrar/i }).click()
   await expect(page).toHaveURL(/\/admin\/?$/)
-  await page.getByRole("link", { name: "Contactos y seguimiento" }).click()
+  await page.getByRole("link", { name: "Comercial" }).click()
+  await page.getByRole("link", { name: "Seguimiento" }).click()
   await page.getByRole("button", { name: "Registrar contacto" }).click()
   const nombre = `Ana prueba ${Date.now()}`
   await page.getByLabel("Persona", { exact: true }).fill(nombre)
