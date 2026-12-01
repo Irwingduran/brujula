@@ -88,6 +88,29 @@ describe("usuarios: un admin no se asciende solo", () => {
     expect(r.status, await r.clone().text()).toBe(200)
     expect(await r.json()).not.toHaveProperty("password_hash")
   })
+
+  it("con el cuerpo completo del formulario pasa, porque nada cambia de verdad", async () => {
+    // components/admin/user-form-modal.tsx manda siempre { name, email, role,
+    // active }. Reenviar los valores actuales no es un cambio de rol.
+    const r = await pedir(
+      `/api/users/${idAdmin}`,
+      "PUT",
+      { name: "Admin sin poderes", email: ADMIN_BASICO.email, role: "admin", active: true },
+      admin,
+    )
+    expect(r.status, await r.clone().text()).toBe(200)
+  })
+
+  it("pero cambiar el valor sí se rechaza, aunque venga en el mismo cuerpo completo", async () => {
+    const r = await pedir(
+      `/api/users/${idAdmin}`,
+      "PUT",
+      { name: "Admin sin poderes", email: ADMIN_BASICO.email, role: "superadmin", active: true },
+      admin,
+    )
+    expect(r.status).toBe(403)
+    expect((await base.user.findUniqueOrThrow({ where: { id: idAdmin } })).role).toBe("admin")
+  })
 })
 
 describe("usuarios: validación del cuerpo", () => {
