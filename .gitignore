@@ -19,6 +19,7 @@ out
 !/scripts/precios-mxn-db.ts
 !/scripts/check-copy.mjs
 !/scripts/ci/
+!/scripts/agentes/
 /docs
 
 # macOS system files

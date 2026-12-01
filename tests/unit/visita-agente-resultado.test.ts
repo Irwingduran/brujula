@@ -1,6 +1,11 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 const mocks = vi.hoisted(() => ({
   visitaAgente: { findUnique: vi.fn(), update: vi.fn() },
+  // Desde PR2 la autorización pasa por lib/agentes/core: busca la credencial
+  // en la base (sin fila cae al token por variable, como antes) y deja
+  // constancia en la bitácora.
+  agenteCredencial: { findUnique: vi.fn(), update: vi.fn() },
+  auditoriaAgente: { create: vi.fn() },
 }))
 vi.mock("@/lib/prisma", () => ({ prisma: mocks }))
 vi.mock("@vercel/blob", () => ({ put: vi.fn(async (ruta: string) => ({ url: `https://blob.test/${ruta}` })) }))

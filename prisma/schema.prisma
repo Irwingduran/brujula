@@ -516,3 +516,75 @@ model EventoComercial {
 
   @@index([contacto_id, created_at])
 }
+
+// ============================================================
+// Núcleo de agentes (PR2) — una sola capa de credenciales, bitácora e
+// idempotencia para Lisboa (seguimiento), Kioto (visitas) y Estocolmo
+// (validador), en lugar de una copia de `agente-auth.ts` por agente.
+// ============================================================
+
+/// Credencial de un agente. El token en claro NUNCA se guarda: solo su hash.
+/// Se muestra una sola vez al emitirlo, con `pnpm agentes:emitir-token`.
+model AgenteCredencial {
+  id         String   @id @default(cuid())
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  agente String // "lisboa" | "kioto" | "estocolmo"
+  nombre String // etiqueta legible, p. ej. "Lisboa · prod"
+
+  token_hash String @unique // SHA-256 hex del token (aleatorio de 32+ bytes)
+  prefijo    String // 8 caracteres de la parte aleatoria, para reconocerlo en el admin
+
+  // Scopes, p. ej. ["pendientes:read","fichas:read","borradores:write",
+  // "tareas:write","senales:write"]. Ver lib/agentes/core/permisos.ts.
+  permisos String[] @default([])
+
+  activo       Boolean   @default(true)
+  expira_at    DateTime?
+  last_used_at DateTime?
+  creada_por   String? // User.id que la emitió
+  revocada_at  DateTime?
+
+  auditoria AuditoriaAgente[]
+
+  @@index([agente, activo])
+}
+
+/// Bitácora de cada llamada de un agente, aceptada o rechazada. Es apéndice:
+/// no se edita ni se borra. `detalle` nunca lleva el token ni datos personales.
+model AuditoriaAgente {
+  id         String   @id @default(cuid())
+  created_at DateTime @default(now())
+
+  agente        String
+  credencial_id String?
+  credencial    AgenteCredencial? @relation(fields: [credencial_id], references: [id], onDelete: SetNull)
+
+  accion  String // p. ej. "pendientes.listar", "borrador.crear", "auth.rechazo"
+  recurso String? // p. ej. "contacto:<id>", "tarea:<id>"
+
+  request_id  String?
+  resultado   String // "ok" | "rechazado" | "error" | "duplicado"
+  status_http Int?
+  detalle     Json? // motivo del rechazo; NUNCA el token ni datos personales
+  ip          String?
+
+  @@index([agente, created_at])
+  @@index([request_id])
+}
+
+/// Idempotencia genérica para las escrituras de los agentes. Mismo
+/// `request_id` con el mismo cuerpo devuelve la respuesta guardada; con un
+/// cuerpo distinto es conflicto. Misma idea que el `input_hash` de
+/// lib/comercial/store.ts, pero para cualquier acción de agente.
+model IdempotenciaAgente {
+  request_id String   @id // header Idempotency-Key o campo del cuerpo
+  created_at DateTime @default(now())
+
+  agente      String
+  accion      String
+  input_hash  String // SHA-256 del cuerpo normalizado
+  status_http Int
+  respuesta   Json
+}

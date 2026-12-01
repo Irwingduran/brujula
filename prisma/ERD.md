@@ -304,6 +304,48 @@ erDiagram
     Json estado 
     }
   
+
+  "AgenteCredencial" {
+    String id "🗝️"
+    DateTime created_at 
+    DateTime updated_at 
+    String agente 
+    String nombre 
+    String token_hash 
+    String prefijo 
+    String permisos 
+    Boolean activo 
+    DateTime expira_at "❓"
+    DateTime last_used_at "❓"
+    String creada_por "❓"
+    DateTime revocada_at "❓"
+    }
+  
+
+  "AuditoriaAgente" {
+    String id "🗝️"
+    DateTime created_at 
+    String agente 
+    String accion 
+    String recurso "❓"
+    String request_id "❓"
+    String resultado 
+    Int status_http "❓"
+    Json detalle "❓"
+    String ip "❓"
+    }
+  
+
+  "IdempotenciaAgente" {
+    String request_id "🗝️"
+    DateTime created_at 
+    String agente 
+    String accion 
+    String input_hash 
+    Int status_http 
+    Json respuesta 
+    }
+  
     "VisitaExterna" |o--|o "Lead" : "lead"
     "VisitaAgente" }o--|o "Lead" : "lead"
     "VisitaAgente" |o--|o "VisitaExterna" : "visita_externa"
@@ -318,4 +360,5 @@ erDiagram
     "ContactoComercial" |o--|o "Lead" : "lead"
     "ContactoComercial" |o--|o "WizardSession" : "wizard_session"
     "EventoComercial" }o--|| "ContactoComercial" : "contacto"
+    "AuditoriaAgente" }o--|o "AgenteCredencial" : "credencial"
 ```

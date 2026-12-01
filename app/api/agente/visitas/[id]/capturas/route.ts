@@ -3,7 +3,7 @@ import * as Sentry from "@sentry/nextjs"
 import { put } from "@vercel/blob"
 import type { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
-import { autorizarAgente } from "@/lib/visitas/agente-auth"
+import { autorizarAgenteAsync } from "@/lib/visitas/agente-auth"
 import { VISITA_ITEMS } from "@/lib/visitas/items"
 import type { CapturaSubida } from "@/lib/visitas/agente-resultado"
 
@@ -18,13 +18,13 @@ const CRITERIOS = new Set(VISITA_ITEMS.map((i) => i.id))
 // (campo `archivo`, opcional `criterio`). Se guarda en Vercel Blob y la URL
 // queda en `capturas` para casarla con el resultado cuando llegue.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!autorizarAgente(request)) {
+  const { id } = await params
+  if (!(await autorizarAgenteAsync(request, { accion: "visita.captura", recurso: `visita:${id}` }))) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   }
   if (!process.env.BLOB_READ_WRITE_TOKEN) {
     return NextResponse.json({ error: "Capturas no configuradas; manda captura: null" }, { status: 503 })
   }
-  const { id } = await params
 
   let form: FormData
   try {

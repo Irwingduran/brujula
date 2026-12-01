@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto"
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { autorizarValidador } from "@/lib/validador/auth"
+import { autorizarValidadorAsync } from "@/lib/validador/auth"
 
 export const runtime = "nodejs"
 
@@ -18,10 +18,10 @@ export const runtime = "nodejs"
 // releer. Lo que firma este header es lo que este GET entrega, que es lo que
 // él va a procesar.
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!autorizarValidador(request)) {
+  const { id } = await params
+  if (!(await autorizarValidadorAsync(request, { accion: "validacion.payload", recurso: `validacion:${id}`, escribe: false }))) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   }
-  const { id } = await params
 
   const v = await prisma.validacion.findUnique({ where: { id }, select: { enviado: true } })
   if (!v) {
