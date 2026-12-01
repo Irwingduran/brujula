@@ -534,7 +534,7 @@ model AgenteCredencial {
   nombre String // etiqueta legible, p. ej. "Lisboa · prod"
 
   token_hash String @unique // SHA-256 hex del token (aleatorio de 32+ bytes)
-  prefijo    String // primeros 8 caracteres del token, para reconocerlo en el admin
+  prefijo    String // 8 caracteres de la parte aleatoria, para reconocerlo en el admin
 
   // Scopes, p. ej. ["pendientes:read","fichas:read","borradores:write",
   // "tareas:write","senales:write"]. Ver lib/agentes/core/permisos.ts.

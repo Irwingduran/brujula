@@ -10,6 +10,8 @@
     "check-copy": "node scripts/check-copy.mjs",
     "postinstall": "prisma generate",
     "create-admin": "npx tsx prisma/create-admin.ts",
+    "agentes:emitir-token": "npx tsx scripts/agentes/emitir-token.ts",
+    "agentes:revocar-token": "npx tsx scripts/agentes/revocar-token.ts",
     "test": "pnpm test:api && pnpm test:e2e",
     "test:api": "vitest run",
     "test:unit": "vitest run --config vitest.unit.config.mts",

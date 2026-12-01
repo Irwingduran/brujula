@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server"
 import type { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
-import { autorizarValidador } from "@/lib/validador/auth"
+import { autorizarValidadorAsync } from "@/lib/validador/auth"
 import { LIMITE_BYTES, ResultadoValidadorSchema, esPublicable, esResultadoFinal } from "@/lib/validador/resultado"
 import { publicacionAutomatica } from "@/lib/ajustes"
 
@@ -14,10 +14,10 @@ export const runtime = "nodejs"
 // manual queda `recibida` hasta que el admin lo apruebe con el botón. Un
 // resultado final SIN componentes nunca se publica solo: queda a revisión.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
-  if (!autorizarValidador(request)) {
+  const { id } = await params
+  if (!(await autorizarValidadorAsync(request, { accion: "validacion.resultado", recurso: `validacion:${id}` }))) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   }
-  const { id } = await params
 
   const crudo = await request.text()
   if (crudo.length > LIMITE_BYTES) {
