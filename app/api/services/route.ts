@@ -1,7 +1,17 @@
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
+import { requireAdmin } from "@/lib/auth/require-admin"
+
+// SEG-001 — El catálogo de servicios es la base de las recomendaciones y
+// estaba abierto de par en par, GET incluido. Hoy solo lo consumen pantallas
+// del admin (app/admin/servicios/services-table.tsx,
+// components/admin/service-form-modal.tsx y components/admin/lead-services.tsx),
+// así que todos los métodos piden sesión. Si algún día hace falta un listado
+// público, va en una ruta aparte con `active: true` y sin campos internos.
 
 export async function POST(request: Request) {
+  const noAutorizado = await requireAdmin()
+  if (noAutorizado) return noAutorizado
   try {
     const body = await request.json()
 
@@ -36,6 +46,8 @@ export async function POST(request: Request) {
 }
 
 export async function GET(request: Request) {
+  const noAutorizado = await requireAdmin()
+  if (noAutorizado) return noAutorizado
   try {
     const { searchParams } = new URL(request.url)
     const industry = searchParams.get("industry")
