@@ -17,6 +17,7 @@ import { vincularVisitasAgenteALead } from "@/lib/visitas/agente"
 import { limitLeadCreate } from "@/lib/rate-limit"
 import { getClientIp } from "@/lib/http/client-ip"
 import { versionPrivacidadConocida } from "@/lib/privacidad"
+import { canalesDeLaCasilla, otorgarConsentimiento } from "@/lib/agentes/consentimiento"
  
 // GET /api/leads — Solo admin: expone datos completos de todos los leads.
 export async function GET() {
@@ -110,6 +111,34 @@ export async function POST(request: Request) {
         consentimiento_seguimiento_at: avisoVersion && step2.pide_seguimiento === true ? new Date() : null,
       },
     })
+
+    // PR3 — la casilla también se guarda en Consentimiento, que es donde
+    // consulta el seguimiento (lib/agentes/consentimiento.ts). La columna
+    // `consentimiento_seguimiento_at` del lead se sigue llenando arriba: nada
+    // de lo que ya existía se reemplaza.
+    //
+    // OJO: como el teléfono se captura después (DEC-004), aquí SIEMPRE nace
+    // solo la fila de correo. La de WhatsApp no la crea nadie todavía, y no
+    // se agrega a `solicitar-llamada` por decisión propia: que dar el teléfono
+    // para recibir una llamada cuente como permiso para escribir por WhatsApp
+    // es una decisión del dueño (#6 y #8 del plan), no del código.
+    if (lead.consentimiento_seguimiento_at) {
+      try {
+        for (const canal of canalesDeLaCasilla(lead)) {
+          await otorgarConsentimiento({
+            lead_id: lead.id,
+            canal,
+            otorgado_at: lead.consentimiento_seguimiento_at,
+            version_aviso: lead.aviso_version,
+            fuente: "wizard",
+            evidencia: "Casilla marcada al terminar el diagnóstico",
+          })
+        }
+      } catch (consentimientoError) {
+        // FORM-010: la constancia nunca impide crear el lead.
+        console.error("Error registrando el consentimiento por canal:", consentimientoError)
+      }
+    }
 
     // Si Brújula ya visitó este negocio (expo), se reconoce aquí para que el
     // diagnóstico que arranca enseguida retome esa tarjeta. Antes de responder
