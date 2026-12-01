@@ -216,7 +216,11 @@ describe("idempotencia de escrituras", () => {
     expect(exito).toHaveBeenCalledTimes(1)
   })
 
-  it("dos llamadas a la vez con la misma clave dejan un solo registro", async () => {
+  // Deja constancia del límite de esta capa: deduplica la RESPUESTA, no el
+  // efecto. Quien la use en PR4 tiene que poner su propia guarda en la
+  // transacción que escribe; si no, dos peticiones simultáneas con la misma
+  // clave crearían dos borradores con una sola fila de idempotencia.
+  it("dos llamadas a la vez dejan un solo registro, pero la acción sí corre dos veces", async () => {
     const id = `req-${randomUUID()}`
     const input = { texto: "carrera" }
     const accion = vi.fn(async () => ({ status: 201, cuerpo: { borrador_id: "b3" } }))
@@ -227,6 +231,7 @@ describe("idempotencia de escrituras", () => {
     expect(a.cuerpo).toEqual({ borrador_id: "b3" })
     expect(b.cuerpo).toEqual({ borrador_id: "b3" })
     expect(await base.idempotenciaAgente.count({ where: { request_id: id } })).toBe(1)
+    expect(accion).toHaveBeenCalledTimes(2)
   })
 })
 

@@ -50,6 +50,15 @@ function normalizar(valor: unknown): unknown {
  * Solo se recuerdan las respuestas que salieron bien (2xx). Un 422 por falta de
  * consentimiento no se congela: si el dueño registra el permiso y el agente
  * reintenta con la misma clave, tiene que poder pasar.
+ *
+ * OJO para PR4 — esto protege contra el reintento SECUENCIAL, que es el caso
+ * real (al agente se le cayó la red y vuelve a pedir). No protege contra dos
+ * peticiones SIMULTÁNEAS con la misma clave: las dos pasan el primer `find` y
+ * las dos corren `accion`; lo único que se deduplica es la respuesta guardada.
+ * Así que `accion` tiene que ser ella misma una transacción con su propia
+ * guarda (como hace lib/comercial/store.ts, que busca el `request_id` DENTRO
+ * del `$transaction` donde escribe), o un borrador podría crearse dos veces
+ * con una sola fila de idempotencia.
  */
 export async function conIdempotencia(
   contexto: { request_id: string; agente: Agente; accion: string; input: unknown },
@@ -81,7 +90,8 @@ export async function conIdempotencia(
       })
     } catch (error) {
       // Dos peticiones con la misma clave a la vez: ganó la otra. Se devuelve
-      // lo que quedó guardado, que es la respuesta buena.
+      // lo que quedó guardado, que es la respuesta buena. Nota que a estas
+      // alturas `accion` ya corrió dos veces (ver el aviso de arriba).
       if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
         const guardado = await prisma.idempotenciaAgente.findUnique({
           where: { request_id: contexto.request_id },
