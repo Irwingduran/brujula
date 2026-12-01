@@ -6,6 +6,7 @@ import { fechaHora } from "@/lib/visitas/admin"
 import { conteosPorGrupo, estadoValidacion } from "@/lib/validador/taxonomia"
 import type { ComponenteValidado } from "@/lib/validador/resultado"
 import { validacionAutomatica, publicacionAutomatica } from "@/lib/ajustes"
+import { exigirSesionAdmin } from "@/lib/auth/require-admin"
 
 export const dynamic = "force-dynamic"
 
@@ -24,6 +25,8 @@ function duracionEntre(a: Date | null, b: Date | null): string {
  * y qué está encontrando. La radiografía de cada encargo vive en el detalle.
  */
 export default async function ValidacionesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  await exigirSesionAdmin()
+
   const params = await searchParams
   const filtro = typeof params.estado === "string" && (ESTADOS as readonly string[]).includes(params.estado) ? params.estado : null
 

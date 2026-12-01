@@ -6,7 +6,7 @@ import { cn } from "@/lib/utils"
 import { SubmitButton } from "@/components/admin/submit-button"
 import { CompartirVisita } from "@/components/admin/compartir-visita"
 import { VisorCapturas } from "@/components/admin/visor-capturas"
-import { aprobarVisitaAction, compartirVisitaAction, rechazarVisitaAction, reenviarVisitaAction } from "@/app/admin/visitas/actions"
+import { aprobarVisitaAction, compartirVisitaAction, rechazarVisitaAction, reenviarVisitaAction } from "@/app/admin/(panel)/visitas/actions"
 import { VISITA_ITEMS } from "@/lib/visitas/items"
 import { criteriosDesdePlaces, filasComparacion, tasaCoincidencia, type FilaComparacion } from "@/lib/visitas/comparar"
 import { construirVisitaExterna, type Criterios } from "@/lib/visitas/puntaje"
@@ -15,6 +15,7 @@ import type { EntradaVisitaAgente } from "@/lib/visitas/agente"
 import type { CapturaSubida, EvidenciaCriterio } from "@/lib/visitas/agente-resultado"
 import type { PresenciaAnalysis, WebsiteAnalysis } from "@/lib/ai/contracts"
 import type { WizardData } from "@/lib/types"
+import { exigirSesionAdmin } from "@/lib/auth/require-admin"
 
 export const dynamic = "force-dynamic"
 
@@ -29,6 +30,8 @@ interface NegocioEncontrado {
 }
 
 export default async function VisitaAgenteDetalle({ params, searchParams }: { params: Promise<{ id: string }>; searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  await exigirSesionAdmin()
+
   const { id } = await params
   const sp = await searchParams
   const aviso = { ok: typeof sp.ok === "string" ? sp.ok : null, error: typeof sp.error === "string" ? sp.error : null }

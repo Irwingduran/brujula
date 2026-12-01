@@ -1,6 +1,6 @@
 import { PaperPlaneTilt } from "@phosphor-icons/react/dist/ssr"
 import { SubmitButton } from "@/components/admin/submit-button"
-import { encargarVisitaManualAction } from "@/app/admin/visitas/actions"
+import { encargarVisitaManualAction } from "@/app/admin/(panel)/visitas/actions"
 import { INDUSTRIES } from "@/lib/constants"
 
 /** Lead sin visita al que se puede colgar la visita encargada. */

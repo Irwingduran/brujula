@@ -1,10 +1,13 @@
 import { prisma } from "@/lib/prisma"
 import { VideoCamera, Bell, Users, CaretRight } from "@phosphor-icons/react/dist/ssr"
 import Link from "next/link"
+import { exigirSesionAdmin } from "@/lib/auth/require-admin"
 
 export const dynamic = "force-dynamic"
 
 export default async function AdminDashboardPage() {
+  await exigirSesionAdmin()
+
   const [
     leadsConReunion,
     leadsSinAtencion,

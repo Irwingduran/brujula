@@ -4,12 +4,13 @@ import { ArrowLeft, ArrowSquareOut, ArrowsClockwise } from "@phosphor-icons/reac
 import { prisma } from "@/lib/prisma"
 import { cn } from "@/lib/utils"
 import { SubmitButton } from "@/components/admin/submit-button"
-import { regenerarDiagnosticoAction } from "@/app/admin/visitas/actions"
+import { regenerarDiagnosticoAction } from "@/app/admin/(panel)/visitas/actions"
 import { VISITA_ITEMS, VISITA_MENSAJE } from "@/lib/visitas/items"
 import { SYMPTOMS_CATALOG } from "@/lib/diagnostico/symptoms-catalog"
 import { campanaLabel, esVisitaEnPersona } from "@/lib/presencia/visita"
 import { EJE_VISITA_LABEL, TONO_TEXTO, VEREDICTO_PILL, fechaHora } from "@/lib/visitas/admin"
 import type { Criterios } from "@/lib/visitas/puntaje"
+import { exigirSesionAdmin } from "@/lib/auth/require-admin"
 
 export const dynamic = "force-dynamic"
 
@@ -28,6 +29,8 @@ const VINCULO_LABEL: Record<string, string> = {
  * que el detalle de una visita del agente, para compararlas de un vistazo.
  */
 export default async function VisitaManoDetalle({ params }: { params: Promise<{ id: string }> }) {
+  await exigirSesionAdmin()
+
   const { id } = await params
   const v = await prisma.visitaExterna.findUnique({
     where: { id },

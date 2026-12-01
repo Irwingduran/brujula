@@ -4,6 +4,7 @@ import { ArrowLeft } from "@phosphor-icons/react/dist/ssr"
 import { prisma } from "@/lib/prisma"
 import { PublicacionV1 } from "@/components/visita/publicacion-v1"
 import type { VisitaPublicada } from "@/lib/visitas/publicar"
+import { exigirSesionAdmin } from "@/lib/auth/require-admin"
 
 /**
  * El documento publicado tal como lo verá el negocio, pero sin gastar un
@@ -18,6 +19,8 @@ import type { VisitaPublicada } from "@/lib/visitas/publicar"
 export const dynamic = "force-dynamic"
 
 export default async function PreviewPublicacion({ params }: { params: Promise<{ id: string }> }) {
+  await exigirSesionAdmin()
+
   const { id } = await params
   const v = await prisma.visitaAgente.findUnique({
     where: { id },

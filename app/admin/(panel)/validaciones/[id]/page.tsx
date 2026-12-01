@@ -10,6 +10,7 @@ import type { ComponenteValidado, ResultadoValidador } from "@/lib/validador/res
 import type { PayloadValidador } from "@/lib/validador/contrato"
 import { esReintentable } from "@/lib/validador/reintentar"
 import { publicarValidacionAction, rechazarValidacionAction, reenviarValidacionAction } from "../actions"
+import { exigirSesionAdmin } from "@/lib/auth/require-admin"
 
 export const dynamic = "force-dynamic"
 
@@ -29,6 +30,8 @@ export default async function ValidacionDetallePage({
   params: Promise<{ id: string }>
   searchParams: Promise<Record<string, string | string[] | undefined>>
 }) {
+  await exigirSesionAdmin()
+
   const { id } = await params
   const sp = await searchParams
   const aviso = { ok: typeof sp.ok === "string" ? sp.ok : null, error: typeof sp.error === "string" ? sp.error : null }
