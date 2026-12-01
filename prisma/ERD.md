@@ -292,6 +292,12 @@ erDiagram
     String siguiente_tipo "❓"
     DateTime siguiente_fecha "❓"
     DateTime llamada_confirmada_at "❓"
+    String nombre_contacto "❓"
+    String trato "❓"
+    String origen_tipo "❓"
+    String evento_nombre "❓"
+    String zona_horaria "❓"
+    String horario_preferido "❓"
     }
   
 
@@ -302,6 +308,8 @@ erDiagram
     String tipo 
     String nota 
     Json estado 
+    String autor_tipo 
+    String autor_id "❓"
     }
   
 
@@ -346,6 +354,105 @@ erDiagram
     Json respuesta 
     }
   
+
+  "Consentimiento" {
+    String id "🗝️"
+    DateTime created_at 
+    String lead_id "❓"
+    String canal 
+    String finalidad 
+    DateTime otorgado_at 
+    DateTime revocado_at "❓"
+    String version_aviso "❓"
+    String fuente 
+    String evidencia "❓"
+    }
+  
+
+  "TareaSeguimiento" {
+    String id "🗝️"
+    DateTime created_at 
+    DateTime updated_at 
+    String tipo 
+    DateTime vence_at 
+    String estado 
+    String motivo 
+    String creada_por 
+    String origen_evento "❓"
+    String resultado "❓"
+    DateTime completada_at "❓"
+    String tarea_padre_id "❓"
+    }
+  
+
+  "Borrador" {
+    String id "🗝️"
+    DateTime created_at 
+    DateTime updated_at 
+    String canal 
+    String asunto "❓"
+    String texto 
+    String variante_b "❓"
+    String motivo 
+    String estado 
+    String texto_final "❓"
+    String nota_rechazo "❓"
+    String autor_agente 
+    String request_id "❓"
+    String aprobado_por "❓"
+    DateTime aprobado_at "❓"
+    DateTime enviado_at "❓"
+    String enviado_por "❓"
+    }
+  
+
+  "SenalAgente" {
+    String id "🗝️"
+    DateTime created_at 
+    String agente 
+    String contacto_id "❓"
+    String tarea_id "❓"
+    String tipo 
+    String detalle 
+    DateTime atendida_at "❓"
+    String atendida_por "❓"
+    }
+  
+
+  "Modulo" {
+    String id "🗝️"
+    DateTime created_at 
+    DateTime updated_at 
+    String clave 
+    String nombre 
+    String descripcion "❓"
+    String incluye 
+    Int precio_centavos "❓"
+    String moneda 
+    String periodicidad "❓"
+    Int orden_sugerido "❓"
+    Boolean activo 
+    String service_id "❓"
+    }
+  
+
+  "Plan" {
+    String id "🗝️"
+    DateTime created_at 
+    DateTime updated_at 
+    String lead_id "❓"
+    String estado 
+    }
+  
+
+  "PlanModulo" {
+    String id "🗝️"
+    String estado 
+    DateTime contratado_at "❓"
+    DateTime entregado_at "❓"
+    Int precio_acordado_centavos "❓"
+    }
+  
     "VisitaExterna" |o--|o "Lead" : "lead"
     "VisitaAgente" }o--|o "Lead" : "lead"
     "VisitaAgente" |o--|o "VisitaExterna" : "visita_externa"
@@ -361,4 +468,12 @@ erDiagram
     "ContactoComercial" |o--|o "WizardSession" : "wizard_session"
     "EventoComercial" }o--|| "ContactoComercial" : "contacto"
     "AuditoriaAgente" }o--|o "AgenteCredencial" : "credencial"
+    "Consentimiento" }o--|o "ContactoComercial" : "contacto"
+    "TareaSeguimiento" }o--|| "ContactoComercial" : "contacto"
+    "Borrador" }o--|o "TareaSeguimiento" : "tarea"
+    "Borrador" }o--|| "ContactoComercial" : "contacto"
+    "SenalAgente" }o--|o "Borrador" : "borrador"
+    "Plan" |o--|| "ContactoComercial" : "contacto"
+    "PlanModulo" }o--|| "Plan" : "plan"
+    "PlanModulo" }o--|| "Modulo" : "modulo"
 ```

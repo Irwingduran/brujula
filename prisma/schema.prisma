@@ -498,6 +498,20 @@ model ContactoComercial {
   wizard_session        WizardSession?    @relation(fields: [wizard_session_id], references: [id], onDelete: SetNull)
   eventos               EventoComercial[]
 
+  // Lo que Lisboa necesita para redactar (PR3). Todos opcionales: nada de esto
+  // se adivina ni se rellena con valores inventados.
+  nombre_contacto   String? // persona a quien se le escribe; puede no ser `nombre`
+  trato             String? // "tu" | "usted"; NULL = usar el ajuste por defecto
+  origen_tipo       String? // "web" | "evento" | "referido" (no toca `origen`)
+  evento_nombre     String? // p. ej. "Expo Pyme 2026"
+  zona_horaria      String? // IANA, p. ej. "America/Mexico_City"
+  horario_preferido String? // texto corto, p. ej. "mañanas entre semana"
+
+  consentimientos Consentimiento[]
+  tareas          TareaSeguimiento[]
+  borradores      Borrador[]
+  plan            Plan?
+
   @@index([siguiente_fecha])
   @@index([email])
   @@index([telefono])
@@ -513,6 +527,11 @@ model EventoComercial {
   tipo        String
   nota        String
   estado      Json
+
+  // Quién lo escribió. Los registros de antes de PR3 quedan como "admin", que
+  // es lo que eran: todo lo escribía una persona desde el panel.
+  autor_tipo String  @default("admin") // "admin" | "agente" | "sistema"
+  autor_id   String? // User.id, o el nombre del agente ("lisboa")
 
   @@index([contacto_id, created_at])
 }
@@ -587,4 +606,184 @@ model IdempotenciaAgente {
   input_hash  String // SHA-256 del cuerpo normalizado
   status_http Int
   respuesta   Json
+}
+
+// ============================================================
+// Seguimiento de clientes (PR3). El eje del cliente es
+// ContactoComercial: ya tiene etapas, siguiente acción, versión e historial
+// inmutable, y se vincula 1:1 con Lead. `Lead.estado_pipeline` se queda como
+// estaba, de histórico. (Decisión #5 del plan: pendiente de confirmar.)
+// ============================================================
+
+/// Permiso para escribirle, por canal y por finalidad. Nunca se borra: una
+/// baja deja `revocado_at` para que quede la constancia de las dos cosas.
+model Consentimiento {
+  id         String   @id @default(cuid())
+  created_at DateTime @default(now())
+
+  contacto_id String?
+  contacto    ContactoComercial? @relation(fields: [contacto_id], references: [id], onDelete: Restrict)
+  // Se guarda también el lead para poder cruzar con el diagnóstico, y para
+  // que un consentimiento migrado exista aunque todavía no haya contacto.
+  lead_id     String?
+
+  canal     String // "whatsapp" | "email"
+  finalidad String // "seguimiento_plan" (la única por ahora)
+
+  otorgado_at   DateTime
+  revocado_at   DateTime?
+  version_aviso String? // clave de PRIVACIDAD_TEXTOS en lib/privacidad.ts
+  fuente        String // "wizard" | "evento" | "admin" | "migracion" | "baja_admin"
+  evidencia     String? // nota corta de quién y cómo; sin datos sensibles
+
+  @@index([contacto_id, canal, finalidad])
+  @@index([lead_id])
+}
+
+/// Lo que toca hacer con un cliente y cuándo. Las crea el sistema (PR6), el
+/// admin o Lisboa; completarlas no manda nada: solo deja un borrador listo.
+model TareaSeguimiento {
+  id         String   @id @default(cuid())
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  contacto_id String
+  contacto    ContactoComercial @relation(fields: [contacto_id], references: [id], onDelete: Restrict)
+
+  tipo     String // "post_diagnostico" | "sin_respuesta" | "posventa" | "reactivacion"
+  vence_at DateTime
+  estado   String   @default("pendiente") // "pendiente" | "en_proceso" | "completada" | "cancelada"
+  motivo   String
+
+  creada_por    String // "sistema" | "admin:<userId>" | "agente:lisboa"
+  origen_evento String? // "diagnostico:<leadId>", "evento_dominio:<id>", "tarea:<id>"
+
+  resultado      String? // "borrador_listo" | "sin_accion" | "requiere_humano" | …
+  completada_at  DateTime?
+  tarea_padre_id String?
+
+  borradores Borrador[]
+
+  // Evita dos tareas por el mismo hecho. Postgres admite varios NULL en un
+  // índice único, así que cuando `origen_evento` es NULL el duplicado se
+  // revisa en código (no se usa NULLS NOT DISTINCT: Prisma no lo expresa y
+  // dejaría el esquema desalineado con la migración).
+  @@unique([contacto_id, tipo, origen_evento])
+  @@index([estado, vence_at])
+}
+
+/// Un mensaje propuesto, todavía sin enviar. Nada sale de aquí solo: el dueño
+/// aprueba, manda por su cuenta y después confirma que ya lo mandó.
+model Borrador {
+  id         String   @id @default(cuid())
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  tarea_id String?
+  tarea    TareaSeguimiento? @relation(fields: [tarea_id], references: [id], onDelete: SetNull)
+
+  contacto_id String
+  contacto    ContactoComercial @relation(fields: [contacto_id], references: [id], onDelete: Restrict)
+
+  canal      String // "whatsapp" | "email"
+  asunto     String? // solo email
+  texto      String
+  variante_b String?
+  motivo     String
+
+  estado       String  @default("pendiente") // "pendiente" | "aprobado" | "editado" | "rechazado" | "enviado" | "descartado"
+  texto_final  String? // lo que el dueño aprobó, si editó
+  nota_rechazo String?
+
+  autor_agente String // "lisboa" | "admin" (pegado a mano)
+  request_id   String? @unique
+
+  aprobado_por String? // User.id
+  aprobado_at  DateTime?
+  // SOLO cuando el dueño confirma «ya lo mandé». Aprobar no es enviar.
+  enviado_at   DateTime?
+  enviado_por  String?
+
+  senales SenalAgente[]
+
+  @@index([estado, created_at])
+  @@index([contacto_id, canal, estado])
+}
+
+/// Lo que el agente nota y no puede resolver solo: falta un dato, no hay
+/// consentimiento, el cliente se está enfriando, está listo para más.
+model SenalAgente {
+  id         String   @id @default(cuid())
+  created_at DateTime @default(now())
+
+  agente      String // "lisboa"
+  contacto_id String?
+  tarea_id    String?
+  borrador_id String?
+  borrador    Borrador? @relation(fields: [borrador_id], references: [id], onDelete: SetNull)
+
+  tipo    String // "sin_consentimiento" | "dato_faltante" | "en_riesgo" | "listo_siguiente_modulo" | "requiere_humano" | "otro"
+  detalle String
+
+  atendida_at  DateTime?
+  atendida_por String?
+
+  @@index([atendida_at, created_at])
+}
+
+/// Catálogo de módulos contratables. Aparte de `Service`, que es el catálogo
+/// de recomendaciones con precios en texto. Nace apagado y sin nombre real:
+/// los nombres, el contenido y los precios los define el dueño (decisión #3).
+model Modulo {
+  id         String   @id @default(cuid())
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  clave       String   @unique // slug estable
+  nombre      String // "[POR DEFINIR]" hasta que el dueño lo defina
+  descripcion String?
+  incluye     String[] @default([])
+
+  precio_centavos Int? // NULL = por definir. Nunca se inventa un valor.
+  moneda          String  @default("MXN")
+  periodicidad    String? // "unico" | "mensual" | NULL
+
+  orden_sugerido Int?
+  activo         Boolean @default(false) // apagado hasta que el dueño lo confirme
+  service_id     String? // cruce opcional con el catálogo existente
+
+  planes PlanModulo[]
+}
+
+/// El plan de desarrollo de un cliente: qué módulos lleva y en qué va cada uno.
+/// Los módulos están aislados: se contratan, se entregan y se cobran por separado.
+model Plan {
+  id         String   @id @default(cuid())
+  created_at DateTime @default(now())
+  updated_at DateTime @updatedAt
+
+  contacto_id String            @unique
+  contacto    ContactoComercial @relation(fields: [contacto_id], references: [id], onDelete: Restrict)
+  lead_id     String?
+
+  estado String @default("propuesto") // "propuesto" | "activo" | "pausado" | "cerrado"
+
+  modulos PlanModulo[]
+}
+
+model PlanModulo {
+  id      String @id @default(cuid())
+  plan_id String
+  plan    Plan   @relation(fields: [plan_id], references: [id], onDelete: Cascade)
+
+  modulo_id String
+  modulo    Modulo @relation(fields: [modulo_id], references: [id], onDelete: Restrict)
+
+  estado        String    @default("sugerido") // "sugerido" | "contratado" | "en_curso" | "entregado" | "cancelado"
+  contratado_at DateTime?
+  entregado_at  DateTime?
+
+  precio_acordado_centavos Int? // por cliente; NULL si no aplica
+
+  @@unique([plan_id, modulo_id])
 }
