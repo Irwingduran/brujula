@@ -25,7 +25,10 @@ const BASE = "brujula_pruebas"
 export const URL_BASE = `postgresql://postgres@127.0.0.1:${PG_PUERTO}/${BASE}`
 
 // Credenciales de prueba: sólo existen en la base local que se borra al terminar.
+// ADMIN_PRUEBA es superadmin; ADMIN_BASICO tiene rol "admin" y sirve para
+// comprobar que lo de superadmin le queda cerrado (SEG-001).
 export const ADMIN_PRUEBA = { email: "admin@pruebas.local", password: "pruebas-local-1234" }
+export const ADMIN_BASICO = { email: "admin-basico@pruebas.local", password: "pruebas-local-1234" }
 
 export function envDelServidor(puerto) {
   const fijas = {
