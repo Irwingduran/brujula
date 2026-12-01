@@ -41,6 +41,14 @@ export const ContactoSchema = z.object({
   llamada_confirmada_at: z.string().datetime({ offset: true }).nullable(),
   lead_id: opcional,
   wizard_session_id: opcional,
+  // PR3 — lo que Lisboa necesita para redactar. Opcionales y nullish: el panel
+  // manda de vuelta lo que cargó, incluido null, y eso tiene que pasar.
+  nombre_contacto: opcional.optional(),
+  trato: z.enum(["tu", "usted"]).nullish(),
+  origen_tipo: z.enum(["web", "evento", "referido"]).nullish(),
+  evento_nombre: opcional.optional(),
+  zona_horaria: opcional.optional(),
+  horario_preferido: opcional.optional(),
   nota: z.string().trim().min(1, "Escribe una nota para el historial").max(4000),
   tipo: z.enum(["registro", "nota", "respuesta", "accion_completada", "cambio"]),
   request_id: z.string().uuid(),

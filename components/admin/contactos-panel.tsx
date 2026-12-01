@@ -18,7 +18,7 @@ const iso = (v: string) => v ? new Date(v).toISOString() : null
 const inputClass = "w-full rounded-md border border-input bg-background p-2 text-sm"
 
 function nuevo(): ContactoInput {
-  return { nombre: "", negocio: "", origen: "", email: null, telefono: null, canal: "sin_canal", etapa: "contacto_inicial", siguiente_accion: "", siguiente_tipo: "interna", siguiente_fecha: null, llamada_confirmada_at: null, lead_id: null, wizard_session_id: null, nota: "", tipo: "registro", request_id: crypto.randomUUID(), version: 0 }
+  return { nombre: "", negocio: "", origen: "", email: null, telefono: null, canal: "sin_canal", etapa: "contacto_inicial", siguiente_accion: "", siguiente_tipo: "interna", siguiente_fecha: null, llamada_confirmada_at: null, lead_id: null, wizard_session_id: null, nota: "", tipo: "registro", request_id: crypto.randomUUID(), version: 0, nombre_contacto: null, trato: null, origen_tipo: null, evento_nombre: null, zona_horaria: null, horario_preferido: null }
 }
 
 export function ContactosPanel({ initialSearch = "" }: { initialSearch?: string }) {
@@ -90,6 +90,10 @@ function Editor({ contacto, onClose, onSave }: { contacto: Detalle | null; onClo
     <form onSubmit={guardar} className="mt-4 space-y-5">
       <fieldset disabled={busy} className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
         {([ ["nombre", "Persona"], ["negocio", "Negocio"], ["origen", "Origen / evento"], ["email", "Correo (opcional)"], ["telefono", "Teléfono (opcional)"] ] as const).map(([key, label]) => <label key={key} className="text-sm">{label}<input className={inputClass} type={key === "email" ? "email" : key === "telefono" ? "tel" : "text"} required={["nombre", "negocio", "origen"].includes(key)} maxLength={key === "email" ? 254 : 200} value={form[key] ?? ""} onChange={e => field(key, e.target.value)} /></label>)}
+        {([ ["nombre_contacto", "A quién se le escribe (opcional)"], ["evento_nombre", "Nombre del evento (opcional)"], ["horario_preferido", "Horario que prefiere (opcional)"] ] as const).map(([key, label]) => <label key={key} className="text-sm">{label}<input className={inputClass} type="text" maxLength={200} value={form[key] ?? ""} onChange={e => field(key, e.target.value || null)} /></label>)}
+        <label className="text-sm">Cómo se le habla<select className={inputClass} value={form.trato ?? ""} onChange={e => field("trato", (e.target.value || null) as ContactoInput["trato"])}><option value="">Como diga el ajuste general</option><option value="tu">De tú</option><option value="usted">De usted</option></select></label>
+        <label className="text-sm">De dónde salió<select className={inputClass} value={form.origen_tipo ?? ""} onChange={e => field("origen_tipo", (e.target.value || null) as ContactoInput["origen_tipo"])}><option value="">Sin clasificar</option><option value="web">Web</option><option value="evento">Evento</option><option value="referido">Referido</option></select></label>
+        <label className="text-sm">Zona horaria<select className={inputClass} value={form.zona_horaria ?? ""} onChange={e => field("zona_horaria", e.target.value || null)}><option value="">Sin definir</option>{["America/Mexico_City", "America/Tijuana", "America/Cancun", "America/Monterrey", "America/Hermosillo"].map(z => <option key={z} value={z}>{z.replace("America/", "").replaceAll("_", " ")}</option>)}</select></label>
         <label className="text-sm">Canal disponible<select className={inputClass} value={form.canal} onChange={e => field("canal", e.target.value as ContactoInput["canal"])}>{Object.entries({ sin_canal: "Sin canal", email: "Correo", whatsapp: "WhatsApp", telefono: "Teléfono", presencial: "Presencial" }).map(([v, l]) => <option key={v} value={v}>{l}</option>)}</select></label>
         <label className="text-sm">Etapa<select className={inputClass} value={form.etapa} onChange={e => {
           const etapa = e.target.value as ContactoInput["etapa"]
