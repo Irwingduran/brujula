@@ -51,7 +51,7 @@ export async function POST(
       updates.segmento = "HOT"
     }
 
-    const updated = await prisma.lead.update({
+    await prisma.lead.update({
       where: { id },
       data: updates,
     })

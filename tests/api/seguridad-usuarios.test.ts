@@ -81,8 +81,11 @@ describe("usuarios: un admin no se asciende solo", () => {
     const r = await pedir(
       `/api/users/${idAdmin}`,
       "PUT",
-      // La misma contraseña de siembra, para no romper los inicios de sesión que siguen.
-      { name: "Admin sin poderes", password: ADMIN_BASICO.password },
+      // La misma contraseña de siembra, para no romper los inicios de sesión
+      // que siguen. `password_actual` lo exige el servidor desde el
+      // endurecimiento A6: cambiarse la contraseña propia obliga a saber la
+      // que está puesta, para que una sesión robada no baste.
+      { name: "Admin sin poderes", password: ADMIN_BASICO.password, password_actual: ADMIN_BASICO.password },
       admin,
     )
     expect(r.status, await r.clone().text()).toBe(200)
