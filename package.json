@@ -4,7 +4,7 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
-    "build": "node scripts/ci/verificar-migraciones.mjs && prisma generate && next build",
+    "build": "node scripts/ci/verificar-migraciones.mjs && node scripts/ci/verificar-entorno.mjs && prisma generate && next build",
     "start": "next start",
     "lint": "eslint .",
     "check-copy": "node scripts/check-copy.mjs",
