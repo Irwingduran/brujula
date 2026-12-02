@@ -3,10 +3,13 @@ import CredentialsProvider from "next-auth/providers/credentials"
 import { compare } from "bcryptjs"
 import { prisma } from "@/lib/prisma"
 import {
+  CUPOS_LOGIN,
+  esIpConocida,
   hayAlmacenDeLimites,
   limitAdminLogin,
-  limitAdminLoginPorEmail,
-  reiniciarLoginPorEmail,
+  puedeIntentarLogin,
+  registrarFalloLogin,
+  registrarLoginExitoso,
 } from "@/lib/rate-limit"
 import {
   contarEnMemoria,
@@ -14,6 +17,7 @@ import {
   emergenciaPrendida,
   esProduccion,
   llaveDeEmail,
+  llaveDeIp,
   olvidarEnMemoria,
   type EstadoLimitador,
 } from "@/lib/auth/login-limite"
@@ -59,19 +63,24 @@ export const authOptions: AuthOptions = {
       async authorize(credentials, req) {
         if (!credentials?.email || !credentials?.password) return null
 
-        // Freno de fuerza bruta. Va ANTES de tocar la base: hasta ahora lo
+        // Freno de fuerza bruta. Va ANTES de tocar la base: hasta el PR A lo
         // único que frenaba un ataque era el costo de bcrypt, porque el
         // limitador del middleware se aplicaba a POST /admin/login y el login
         // de verdad pasa por POST /api/auth/callback/credentials.
+        //
+        // Dos niveles (M-2): el cupo duro es por correo+IP, así que quien
+        // falla se bloquea a sí mismo y no al dueño. El global por correo pone
+        // techo a los intentos de una cuenta repartidos entre muchas IPs, y al
+        // agotarse solo deja entrar a las IPs desde las que ya se entró bien.
         const ip = ipDelIntento(req as Parameters<typeof ipDelIntento>[0])
-        const llave = llaveDeEmail(credentials.email)
+        const llaveCorreo = llaveDeEmail(credentials.email)
+        const llaveIp = llaveDeIp(ip)
+        const llaveCorreoIp = `${llaveCorreo}:${llaveIp}`
         const produccion = esProduccion()
         const emergencia = emergenciaPrendida()
 
-        for (const [estado, cual] of [
-          [await estadoDelLimite(() => limitAdminLogin(ip), `ip:${ip}`, 10, 60_000), "ip"],
-          [await estadoDelLimite(() => limitAdminLoginPorEmail(llave), `email:${llave}`, 5, 15 * 60_000), "email"],
-        ] as const) {
+        /** Aplica la política de configuración y corta si toca. */
+        const revisar = (estado: EstadoLimitador, cual: string) => {
           const veredicto = decidirLogin({ produccion, estado, emergencia })
           if (veredicto === "error_config") {
             console.error(
@@ -82,27 +91,67 @@ export const authOptions: AuthOptions = {
             throw new Error("RATE_LIMIT_NO_CONFIGURADO")
           }
           if (veredicto === "negar") {
+            // Nunca el correo ni la IP: solo qué cupo se activó.
             console.warn(`[login] Intento rechazado por límite (${cual}).`)
             throw new Error("RATE_LIMITED")
           }
         }
 
+        // 1) Por IP. Si esta niega, se corta aquí y no se toca nada del correo:
+        //    un intento que la IP ya rechazó no debe gastar cupo de la cuenta.
+        revisar(
+          await estadoDelLimite(
+            () => limitAdminLogin(ip),
+            `ip:${llaveIp}`,
+            CUPOS_LOGIN.porIpPorMinuto,
+            60_000,
+          ),
+          "ip",
+        )
+
+        // 2) Por cuenta, solo lectura: un intento gasta cupo únicamente si falla.
+        revisar(
+          await estadoDelLimite(
+            async () => {
+              const conocida = await esIpConocida(llaveCorreo, llaveIp)
+              const r = await puedeIntentarLogin(llaveCorreoIp, llaveCorreo, conocida)
+              return { success: r.permitido }
+            },
+            `correo-ip:${llaveCorreoIp}`,
+            CUPOS_LOGIN.fallosPorCorreoIp,
+            15 * 60_000,
+          ),
+          "cuenta",
+        )
+
         const user = await prisma.user.findUnique({
           where: { email: credentials.email },
         })
 
-        if (!user || !user.active) return null
+        /** Cualquier fallo cuesta lo mismo: no se distingue si la cuenta existe. */
+        const fallo = async () => {
+          try {
+            await registrarFalloLogin(llaveCorreoIp, llaveCorreo)
+          } catch (error) {
+            console.error("[login] No se pudo registrar el intento fallido:", error)
+          }
+          contarEnMemoria(`correo-ip:${llaveCorreoIp}`, CUPOS_LOGIN.fallosPorCorreoIp, 15 * 60_000)
+          return null
+        }
+
+        if (!user || !user.active) return fallo()
 
         const isValid = await compare(credentials.password, user.password_hash)
-        if (!isValid) return null
+        if (!isValid) return fallo()
 
-        // Entró bien: que los fallos anteriores no le queden colgando.
+        // Entró bien: no consume cupo de fallos, se olvidan los de esta IP para
+        // esta cuenta, y la IP queda marcada como conocida.
         try {
-          await reiniciarLoginPorEmail(llave)
+          await registrarLoginExitoso(llaveCorreoIp, llaveCorreo, llaveIp)
         } catch (error) {
-          console.error("[login] No se pudo reiniciar el contador del correo:", error)
+          console.error("[login] No se pudo registrar el acceso correcto:", error)
         }
-        olvidarEnMemoria(`email:${llave}`)
+        olvidarEnMemoria(`correo-ip:${llaveCorreoIp}`)
 
         await prisma.user.update({
           where: { id: user.id },

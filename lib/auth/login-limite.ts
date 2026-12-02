@@ -1,4 +1,4 @@
-import { createHash } from "node:crypto"
+import { createHash, createHmac } from "node:crypto"
 
 // Decisión de qué hacer con un intento de login, aislada como función pura
 // para poder probarla sin servidor, sin Redis y sin base.
@@ -64,6 +64,34 @@ export function emergenciaPrendida() {
  */
 export function llaveDeEmail(email: string) {
   return createHash("sha256").update(email.trim().toLowerCase()).digest("hex")
+}
+
+/**
+ * Llave del limitador por IP. Aquí sí hace falta HMAC y no SHA-256 a secas: el
+ * espacio de direcciones IPv4 es tan chico que un hash simple se invierte por
+ * fuerza bruta en minutos, y una IP es un dato personal. Con el secreto de la
+ * instalación de por medio, la llave no dice nada fuera de aquí.
+ *
+ * Sin secreto se degrada a SHA-256 con sal fija, y en producción se avisa una
+ * vez. No se lanza a propósito: un error aquí taparía el
+ * RATE_LIMIT_NO_CONFIGURADO que el login usa para explicar qué falta, y
+ * cambiaría un diagnóstico claro por uno genérico. De que no falte el secreto
+ * en producción se encarga el candado del build (scripts/ci/verificar-entorno.mjs).
+ */
+let avisoDeSecretoDado = false
+export function llaveDeIp(ip: string) {
+  const secreto = process.env.NEXTAUTH_SECRET
+  if (!secreto) {
+    if (esProduccion() && !avisoDeSecretoDado) {
+      avisoDeSecretoDado = true
+      console.error(
+        "[login] Falta NEXTAUTH_SECRET: la llave de la IP se deriva con una sal fija, " +
+          "que es más débil. Configúralo.",
+      )
+    }
+    return createHash("sha256").update(`brujula:login:${ip}`).digest("hex")
+  }
+  return createHmac("sha256", secreto).update(ip).digest("hex")
 }
 
 // ── Respaldo en memoria, por instancia ─────────────────────────────────────

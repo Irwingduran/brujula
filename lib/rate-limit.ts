@@ -22,7 +22,12 @@ import { redis } from "./redis"
  *
  * Si Redis no está configurado, cada `limit()` degrada a "permitido" en
  * vez de bloquear: un rate limiter caído nunca debe impedir que alguien
- * complete el diagnóstico o inicie sesión.
+ * complete el diagnóstico.
+ *
+ * EXCEPCIÓN, desde el PR A: el login de admin NO degrada a "permitido" en
+ * producción. Es de bajo volumen y es el activo más sensible, así que vale más
+ * que falle de forma ruidosa que quedarse sin freno sin que nadie lo note. Esa
+ * decisión vive en `decidirLogin` (lib/auth/login-limite.ts), no aquí.
  */
 
 const ALLOWED_WHEN_UNCONFIGURED = {
@@ -44,12 +49,38 @@ function createLimiter(prefix: string, tokens: number, window: `${number} ${"s" 
 
 const wizardSessionCreateLimiter = createLimiter("wizard-session-create", 5, "10 m")
 const wizardSessionPatchLimiter = createLimiter("wizard-session-patch", 30, "10 m")
-const adminLoginLimiter = createLimiter("admin-login", 10, "1 m")
+// ── Cupos del login de admin (M-2) ────────────────────────────────────────
 // El login real es POST /api/auth/callback/credentials, que el matcher del
-// middleware no cubre: el límite se aplica dentro de authorize(). Además del
-// cupo por IP hay uno por correo, para que repartir el ataque entre IPs no
-// deje una cuenta expuesta. La llave va hasheada (ver lib/auth/login-limite.ts).
-const adminLoginPorEmailLimiter = createLimiter("admin-login-email", 5, "15 m")
+// middleware no cubre: el límite se aplica dentro de authorize().
+//
+// Son dos niveles a propósito, porque hay dos amenazas distintas:
+//   · adivinar la contraseña de una cuenta, y
+//   · dejar al dueño fuera de su propio panel a voluntad.
+// Un solo cupo global por correo frena lo primero y habilita lo segundo:
+// cualquiera gasta los intentos de tu cuenta desde cualquier IP y te deja
+// fuera. Así que el cupo duro es por correo+IP (quien falla se bloquea a sí
+// mismo) y el global por correo no bloquea a todos: solo cierra la puerta a
+// las IPs que nunca han entrado bien con esa cuenta.
+//
+// Las llaves van hasheadas: el correo con SHA-256 y la IP con HMAC
+// (lib/auth/login-limite.ts). Ni el correo ni la IP se guardan en claro.
+//
+// Valores SUGERIDOS, pendientes de confirmar con el dueño. Están aquí, juntos,
+// para poder cambiarlos en un solo lugar.
+export const CUPOS_LOGIN = {
+  /** Intentos por IP y por minuto; cuenta todos, no solo los fallos. */
+  porIpPorMinuto: 10,
+  /** Fallos por correo+IP cada 15 minutos. Este sí bloquea. */
+  fallosPorCorreoIp: 5,
+  /** Fallos por correo y por hora. Al pasarse, solo entran IPs conocidas. */
+  fallosPorCorreoPorHora: 20,
+  /** Cuánto se recuerda una IP desde la que ya se entró bien. */
+  diasDeIpConocida: 30,
+} as const
+
+const adminLoginLimiter = createLimiter("admin-login", CUPOS_LOGIN.porIpPorMinuto, "1 m")
+const adminLoginCorreoIpLimiter = createLimiter("admin-login-correo-ip", CUPOS_LOGIN.fallosPorCorreoIp, "15 m")
+const adminLoginCorreoLimiter = createLimiter("admin-login-correo", CUPOS_LOGIN.fallosPorCorreoPorHora, "1 h")
 const aiPainPointsLimiter = createLimiter("ai-pain-points", 10, "10 m")
 const aiQuestionsLimiter = createLimiter("ai-questions", 10, "10 m")
 const aiDiagnosisFallbackLimiter = createLimiter("ai-diagnosis-fallback", 10, "10 m")
@@ -87,22 +118,72 @@ export function limitAdminLogin(ip: string) {
   return limit(adminLoginLimiter, ip)
 }
 
-/**
- * Intento de login de admin por cuenta. Identificador: SHA-256 del correo en
- * minúsculas, nunca el correo en claro (`llaveDeEmail` en
- * lib/auth/login-limite.ts). Sugerido: 5 cada 15 minutos.
- */
-export function limitAdminLoginPorEmail(llaveDelEmail: string) {
-  return limit(adminLoginPorEmailLimiter, llaveDelEmail)
+/** Cuánto le queda a una llave sin consumir cupo. `null` = no hay limitador. */
+async function restante(limitador: Ratelimit | null, llave: string) {
+  if (!limitador) return null
+  const { remaining } = await limitador.getRemaining(llave)
+  return remaining
 }
 
 /**
- * Olvida los intentos fallidos de una cuenta. Se llama al autenticar bien, para
- * que a quien se equivocó cuatro veces y entró a la quinta no le quede una
- * penalización colgando.
+ * ¿Se puede intentar? Solo LEE los contadores, no los consume: un intento solo
+ * gasta cupo si falla (`registrarFalloLogin`). Así, equivocarse cinco veces
+ * cuesta cinco, pero entrar bien no cuesta nada.
+ *
+ * `ipConocida` es la llave de escape del cupo global: pasado el tope por hora,
+ * solo entran las IPs desde las que ya se entró bien con esa cuenta, para que
+ * un tercero no pueda dejar fuera al dueño.
  */
-export async function reiniciarLoginPorEmail(llaveDelEmail: string) {
-  await adminLoginPorEmailLimiter?.resetUsedTokens(llaveDelEmail)
+export async function puedeIntentarLogin(
+  llaveCorreoIp: string,
+  llaveCorreo: string,
+  ipConocida: boolean,
+) {
+  const porCorreoIp = await restante(adminLoginCorreoIpLimiter, llaveCorreoIp)
+  if (porCorreoIp !== null && porCorreoIp <= 0) return { permitido: false, motivo: "correo_ip" as const }
+
+  const porCorreo = await restante(adminLoginCorreoLimiter, llaveCorreo)
+  if (porCorreo !== null && porCorreo <= 0 && !ipConocida) {
+    return { permitido: false, motivo: "correo_global" as const }
+  }
+  return { permitido: true, motivo: null }
+}
+
+/** Un fallo consume los dos cupos de fallos. */
+export async function registrarFalloLogin(llaveCorreoIp: string, llaveCorreo: string) {
+  await Promise.all([
+    limit(adminLoginCorreoIpLimiter, llaveCorreoIp),
+    limit(adminLoginCorreoLimiter, llaveCorreo),
+  ])
+}
+
+/**
+ * Entrar bien olvida los fallos de esa IP para esa cuenta y marca la IP como
+ * conocida. El cupo global NO se reinicia: su función es poner techo a los
+ * intentos de una cuenta, y lo que la abre es precisamente ser IP conocida.
+ */
+export async function registrarLoginExitoso(
+  llaveCorreoIp: string,
+  llaveCorreo: string,
+  llaveIp: string,
+) {
+  await adminLoginCorreoIpLimiter?.resetUsedTokens(llaveCorreoIp)
+  if (redis) {
+    await redis.set(llaveDeIpConocida(llaveCorreo, llaveIp), 1, {
+      ex: CUPOS_LOGIN.diasDeIpConocida * 24 * 60 * 60,
+    })
+  }
+}
+
+/** ¿Esta IP ya entró bien con esta cuenta en los últimos 30 días? */
+export async function esIpConocida(llaveCorreo: string, llaveIp: string) {
+  if (!redis) return false
+  return (await redis.exists(llaveDeIpConocida(llaveCorreo, llaveIp))) === 1
+}
+
+/** Sin correo ni IP en claro: las dos partes llegan ya hasheadas. */
+function llaveDeIpConocida(llaveCorreo: string, llaveIp: string) {
+  return `login:ip-conocida:${llaveCorreo}:${llaveIp}`
 }
 
 /**
