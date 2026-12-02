@@ -47,8 +47,22 @@ const SUB_NAV: Record<string, { href: string; label: string }[]> = {
   ],
 }
 
-export function AdminSidebar() {
+export function AdminSidebar({ esSuperadmin = false }: { esSuperadmin?: boolean }) {
   const pathname = usePathname()
+
+  // El «Resumen» de agentes son los interruptores de operación y es del dueño.
+  // La entrada de Agentes NO se esconde completa: agrupa Visitas y
+  // Validaciones, que cualquier admin sí puede usar. Para quien no es dueño
+  // apunta a Visitas y se le quita el Resumen del submenú. Esconderlo es
+  // cosmético; lo que protege de verdad es el servidor (page.tsx y actions.ts).
+  const navItems = esSuperadmin
+    ? NAV_ITEMS
+    : NAV_ITEMS.map((item) =>
+        item.href === "/admin/agentes" ? { ...item, href: "/admin/visitas", tambien: ["/admin/agentes", "/admin/validaciones"] } : item,
+      )
+  const subNav = esSuperadmin
+    ? SUB_NAV
+    : { ...SUB_NAV, "/admin/visitas": SUB_NAV["/admin/agentes"].filter((s) => s.href !== "/admin/agentes") }
 
   return (
     <aside className="flex h-screen w-56 shrink-0 flex-col border-r border-sidebar-border bg-sidebar">
@@ -69,12 +83,12 @@ export function AdminSidebar() {
 
       {/* Nav */}
       <nav className="flex flex-1 flex-col gap-1 px-3 py-4">
-        {NAV_ITEMS.map((item) => {
+        {navItems.map((item) => {
           const isActive = item.href === "/admin"
             ? pathname === "/admin"
             : pathname.startsWith(item.href) || (item.tambien?.some((p) => pathname.startsWith(p)) ?? false)
 
-          const subItems = isActive ? SUB_NAV[item.href] : undefined
+          const subItems = isActive ? subNav[item.href] : undefined
 
           return (
             <div key={item.href}>

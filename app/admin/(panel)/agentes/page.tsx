@@ -9,7 +9,7 @@ import { publicacionAutomatica, validacionAutomatica } from "@/lib/ajustes"
 import { estadoValidacion } from "@/lib/validador/taxonomia"
 import { ESTADO_LABEL, ESTADO_PILL, fechaHora } from "@/lib/visitas/admin"
 import { alternarEncargoAction, alternarPublicacionAction } from "./actions"
-import { exigirSesionAdmin } from "@/lib/auth/require-admin"
+import { exigirSuperadmin } from "@/lib/auth/require-admin"
 
 export const dynamic = "force-dynamic"
 
@@ -48,7 +48,8 @@ function Interruptor({ etiqueta, prendido, textoOn, textoOff, accion, boton }: {
  * Cuando llegue otro agente, se agrega aquí un bloque — no un botón al menú.
  */
 export default async function AgentesPage() {
-  await exigirSesionAdmin()
+  // Los interruptores de esta página son del dueño (ver actions.ts).
+  await exigirSuperadmin()
 
   const haceUnaSemana = new Date(Date.now() - 7 * 24 * 3600 * 1000)
   const [visitasPorEstado, validacionesPorEstado, visitasRecientes, validacionesRecientes, encargoAuto, publicacionAuto, atencionVisitas, atencionValidaciones] =

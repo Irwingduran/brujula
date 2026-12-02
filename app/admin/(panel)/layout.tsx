@@ -9,11 +9,11 @@ import { exigirSesionAdmin } from "@/lib/auth/require-admin"
 // navegaciones del lado del cliente, así que cada página que lee datos llama
 // además a `exigirSesionAdmin()`.
 export default async function PanelLayout({ children }: { children: React.ReactNode }) {
-  await exigirSesionAdmin()
+  const sesion = await exigirSesionAdmin()
 
   return (
     <div className="flex h-screen overflow-hidden bg-background">
-      <AdminSidebar />
+      <AdminSidebar esSuperadmin={sesion.role === "superadmin"} />
       <main className="flex-1 overflow-y-auto">
         {children}
       </main>
