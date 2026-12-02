@@ -30,7 +30,7 @@ interface UsersTableProps {
   users: UserData[]
 }
 
-export function UsersTable({ users: initialUsers }: UsersTableProps) {
+export function UsersTable({ users: initialUsers, miId }: UsersTableProps & { miId: string }) {
   const [users, setUsers] = useState(initialUsers)
   const [editTarget, setEditTarget] = useState<UserData | null>(null)
   const [showNewModal, setShowNewModal] = useState(false)
@@ -155,6 +155,7 @@ export function UsersTable({ users: initialUsers }: UsersTableProps) {
           onClose={() => setEditTarget(null)}
           onSave={() => { refresh(); setEditTarget(null) }}
           user={editTarget}
+          esCuentaPropia={editTarget?.id === miId}
         />
       )}
 

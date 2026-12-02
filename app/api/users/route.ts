@@ -3,6 +3,7 @@ import { hash } from "bcryptjs"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
 import { requireAdmin, requireSuperadmin } from "@/lib/auth/require-admin"
+import { MINIMO_CONTRASENA } from "@/lib/auth/contrasena"
 
 // SEG-001 — Estas rutas estuvieron abiertas: cualquiera podía listar el equipo
 // y, peor, crearse un usuario con `role: "superadmin"` desde el cuerpo. El
@@ -13,7 +14,7 @@ const UsuarioNuevoSchema = z
   .object({
     name: z.string().trim().min(1, "El nombre no puede ir vacío").max(120),
     email: z.string().trim().toLowerCase().email("El email no es válido"),
-    password: z.string().min(12, "La contraseña necesita al menos 12 caracteres").max(200),
+    password: z.string().min(MINIMO_CONTRASENA, `La contraseña necesita al menos ${MINIMO_CONTRASENA} caracteres`).max(200),
     role: z.enum(["admin", "superadmin"]).default("admin"),
     active: z.boolean().default(true),
   })

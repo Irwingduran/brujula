@@ -1,21 +1,30 @@
 import { PrismaClient } from "@prisma/client"
 import { hash } from "bcryptjs"
+import { MINIMO_CONTRASENA, contrasenaValida } from "../lib/auth/contrasena"
 
 const prisma = new PrismaClient()
 
 async function main() {
   const email = process.argv[2]
-  const password = process.argv[3]
   const name = process.argv[4] || "Admin"
 
+  // Se prefiere la variable de entorno: lo que va en argv queda en el
+  // historial del shell y se ve en la lista de procesos de la máquina.
+  const porVariable = process.env.BRUJULA_ADMIN_PASSWORD
+  const password = porVariable || process.argv[3]
+  if (!porVariable && process.argv[3]) {
+    console.warn("⚠ La contraseña va en la línea de comandos: queda en el historial del shell.")
+    console.warn("  Mejor: BRUJULA_ADMIN_PASSWORD='…' npx tsx prisma/create-admin.ts <email>")
+  }
+
   if (!email || !password) {
-    console.error("Uso: npx tsx prisma/create-admin.ts <email> <password> [nombre]")
-    console.error("Ejemplo: npx tsx prisma/create-admin.ts admin@brujula.digital MiClav3Segura!")
+    console.error("Uso: BRUJULA_ADMIN_PASSWORD='<contraseña-de-12+-caracteres>' npx tsx prisma/create-admin.ts <email> [nombre]")
+    console.error("     (o, menos seguro) npx tsx prisma/create-admin.ts <email> <contraseña-de-12+-caracteres> [nombre]")
     process.exit(1)
   }
 
-  if (password.length < 8) {
-    console.error("La contraseña debe tener al menos 8 caracteres.")
+  if (!contrasenaValida(password)) {
+    console.error(`La contraseña debe tener al menos ${MINIMO_CONTRASENA} caracteres (igual que /api/users).`)
     process.exit(1)
   }
 

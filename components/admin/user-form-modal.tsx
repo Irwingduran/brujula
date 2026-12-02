@@ -11,6 +11,8 @@ interface UserFormProps {
   open: boolean
   onClose: () => void
   onSave: () => void
+  /** Cambiar la contraseña propia exige escribir la actual. */
+  esCuentaPropia?: boolean
   user?: {
     id: string
     name: string
@@ -20,13 +22,14 @@ interface UserFormProps {
   } | null
 }
 
-export function UserFormModal({ open, onClose, onSave, user }: UserFormProps) {
+export function UserFormModal({ open, onClose, onSave, user, esCuentaPropia = false }: UserFormProps) {
   const isEditing = !!user
   const [name, setName] = useState(user?.name ?? "")
   const [email, setEmail] = useState(user?.email ?? "")
   const [role, setRole] = useState(user?.role ?? "admin")
   const [active, setActive] = useState(user?.active ?? true)
   const [password, setPassword] = useState("")
+  const [passwordActual, setPasswordActual] = useState("")
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState("")
 
@@ -39,7 +42,11 @@ export function UserFormModal({ open, onClose, onSave, user }: UserFormProps) {
       const url = isEditing ? `/api/users/${user.id}` : "/api/users"
       const method = isEditing ? "PUT" : "POST"
       const body: Record<string, unknown> = { name, email, role, active }
-      if (password) body.password = password
+      if (password) {
+        body.password = password
+        // El servidor la exige cuando editas tu propia cuenta.
+        if (esCuentaPropia) body.password_actual = passwordActual
+      }
 
       const res = await fetch(url, {
         method,
@@ -100,15 +107,33 @@ export function UserFormModal({ open, onClose, onSave, user }: UserFormProps) {
             </select>
           </div>
 
+          {esCuentaPropia && isEditing && (
+            <div className="space-y-1.5">
+              <label className="text-sm font-medium">Contraseña actual {password && "(obligatoria)"}</label>
+              <Input
+                type="password"
+                value={passwordActual}
+                onChange={(e) => setPasswordActual(e.target.value)}
+                required={!!password}
+                placeholder="La que usas hoy"
+                autoComplete="current-password"
+              />
+              <p className="text-xs text-muted-foreground">
+                Solo si vas a cambiar tu contraseña. Sin esto, una sesión robada podría quedarse con tu cuenta.
+              </p>
+            </div>
+          )}
+
           <div className="space-y-1.5">
-            <label className="text-sm font-medium">Contraseña {isEditing && "(dejar vacío para mantenerla)"}</label>
+            <label className="text-sm font-medium">{esCuentaPropia && isEditing ? "Contraseña nueva" : "Contraseña"} {isEditing && "(dejar vacío para mantenerla)"}</label>
             <Input
               type="password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
               required={!isEditing}
-              placeholder={isEditing ? "••••••••" : "Mínimo 6 caracteres"}
-              minLength={6}
+              placeholder={isEditing ? "••••••••" : "Mínimo 12 caracteres"}
+              minLength={12}
+              autoComplete="new-password"
             />
           </div>
 

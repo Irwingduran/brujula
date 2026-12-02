@@ -5,7 +5,7 @@ import { exigirSesionAdmin } from "@/lib/auth/require-admin"
 export const dynamic = "force-dynamic"
 
 export default async function UsuariosPage() {
-  await exigirSesionAdmin()
+  const sesion = await exigirSesionAdmin()
 
   const users = await prisma.user.findMany({
     orderBy: { created_at: "desc" },
@@ -31,7 +31,7 @@ export default async function UsuariosPage() {
         </div>
       </div>
 
-      <UsersTable users={users} />
+      <UsersTable users={users} miId={sesion.id} />
     </div>
   )
 }

@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { reintentarVisitasAgente } from "@/lib/visitas/agente"
 import { reintentarValidacionesVaradas } from "@/lib/validador/reintentar"
+import { cronAutorizado } from "@/lib/auth/cron"
 
 // DATA-011 / DATA-013 / OPS-004 / OPS-005 — Purga diaria de sesiones vencidas.
 // Invocada por Vercel Cron (ver vercel.json). Autenticada con CRON_SECRET:
@@ -10,14 +11,14 @@ import { reintentarValidacionesVaradas } from "@/lib/validador/reintentar"
 // NextAuth. Borra WizardSession sin lead vencidas y reintenta las visitas
 // por fuera cuyo webhook falló o que vencieron sin resultado.
 export async function GET(request: Request) {
-  const secret = process.env.CRON_SECRET
-  if (!secret) {
+  // Las respuestas no cambian: 500 si falta el secreto, 401 si no coincide.
+  // Lo que cambia es la comparación, que ahora no filtra por tiempo
+  // (lib/auth/cron.ts).
+  if (!process.env.CRON_SECRET) {
     console.error("CRON_SECRET no configurado; se rechaza la purga por seguridad")
     return NextResponse.json({ error: "Cron no configurado" }, { status: 500 })
   }
-
-  const authHeader = request.headers.get("authorization")
-  if (authHeader !== `Bearer ${secret}`) {
+  if (!cronAutorizado(request)) {
     return NextResponse.json({ error: "No autorizado" }, { status: 401 })
   }
 
