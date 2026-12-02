@@ -51,7 +51,7 @@ export async function POST(
       updates.segmento = "HOT"
     }
 
-    const updated = await prisma.lead.update({
+    await prisma.lead.update({
       where: { id },
       data: updates,
     })
@@ -72,7 +72,12 @@ export async function POST(
       }
     }
 
-    return NextResponse.json(updated)
+    // Solo la confirmación: esta ruta es pública (basta el enlace del
+    // resultado) y antes devolvía el lead completo —correo, teléfono, notas
+    // internas, score— a quien la llamara. Los dos consumidores
+    // (components/shared/tracking-pixel.tsx y
+    // components/diagnosis/v2-diagnosis-summary.tsx) ignoran el cuerpo.
+    return NextResponse.json({ ok: true })
   } catch (error) {
     console.error("Error de tracking:", error)
     return NextResponse.json({ error: "Error de tracking" }, { status: 500 })

@@ -6,6 +6,7 @@ import { cn } from "@/lib/utils"
 import { PIPELINE_STAGES } from "@/lib/constants"
 import { fechaHora } from "@/lib/visitas/admin"
 import { estadoValidacion } from "@/lib/validador/taxonomia"
+import { exigirSesionAdmin } from "@/lib/auth/require-admin"
 
 export const dynamic = "force-dynamic"
 
@@ -23,6 +24,8 @@ const ETAPAS = new Map(PIPELINE_STAGES.map((s) => [s.value as string, s]))
  * el tablero y el seguimiento son las otras dos vistas del mismo trabajo.
  */
 export default async function LeadsPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  await exigirSesionAdmin()
+
   const params = await searchParams
   const q = typeof params.q === "string" ? params.q.trim() : ""
   const seg = typeof params.seg === "string" && SEGMENTOS.some((s) => s.value === params.seg) ? params.seg : null

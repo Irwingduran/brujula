@@ -1,9 +1,12 @@
 import { prisma } from "@/lib/prisma"
 import { ServicesTable } from "./services-table"
+import { exigirSesionAdmin } from "@/lib/auth/require-admin"
 
 export const dynamic = "force-dynamic"
 
 export default async function ServiciosPage() {
+  await exigirSesionAdmin()
+
   const services = await prisma.service.findMany({
     orderBy: [{ sort_order: "asc" }, { name: "asc" }],
     include: {

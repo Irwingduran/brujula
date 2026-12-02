@@ -1,7 +1,7 @@
 import Link from "next/link"
 import { ArrowsClockwise, CaretRight } from "@phosphor-icons/react/dist/ssr"
 import { SubmitButton } from "@/components/admin/submit-button"
-import { regenerarDiagnosticoAction } from "@/app/admin/visitas/actions"
+import { regenerarDiagnosticoAction } from "@/app/admin/(panel)/visitas/actions"
 import { campanaLabel } from "@/lib/presencia/visita"
 import { cn } from "@/lib/utils"
 import { VEREDICTO_PILL } from "@/lib/visitas/admin"

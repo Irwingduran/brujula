@@ -1,7 +1,9 @@
 import { NextResponse } from "next/server"
-import { hash } from "bcryptjs"
+import { compare, hash } from "bcryptjs"
+import { Prisma } from "@prisma/client"
 import { z } from "zod"
 import { prisma } from "@/lib/prisma"
+import { MINIMO_CONTRASENA } from "@/lib/auth/contrasena"
 import { obtenerSesionAdmin, requireAdmin, requireSuperadmin } from "@/lib/auth/require-admin"
 
 // SEG-001 — Ver el comentario de `app/api/users/route.ts`. Aquí además se
@@ -13,7 +15,12 @@ const UsuarioCambioSchema = z
   .object({
     name: z.string().trim().min(1, "El nombre no puede ir vacío").max(120).optional(),
     email: z.string().trim().toLowerCase().email("El email no es válido").optional(),
-    password: z.string().min(12, "La contraseña necesita al menos 12 caracteres").max(200).optional(),
+    password: z.string().min(MINIMO_CONTRASENA, `La contraseña necesita al menos ${MINIMO_CONTRASENA} caracteres`).max(200).optional(),
+    // Para cambiar TU PROPIA contraseña hay que saber la actual: si no, una
+    // sesión robada o un XSS bastarían para quedarse con la cuenta. Un
+    // superadmin que cambia la de alguien más no la necesita (es justo el caso
+    // de «se me olvidó»).
+    password_actual: z.string().min(1).max(200).optional(),
     role: z.enum(["admin", "superadmin"]).optional(),
     active: z.boolean().optional(),
   })
@@ -47,10 +54,47 @@ function cambia(
   return nuevo !== guardado[campo]
 }
 
-/** Quedarse sin ningún superadmin activo deja la instalación sin quién administre. */
-async function esElUltimoSuperadmin(usuario: { role: string; active: boolean }) {
+/**
+ * Quedarse sin ningún superadmin activo deja la instalación sin quién
+ * administre. La cuenta va DENTRO de la transacción que escribe: contar fuera
+ * y escribir después deja que dos degradaciones simultáneas vean «somos dos» y
+ * acaben dejando cero.
+ */
+async function esElUltimoSuperadmin(
+  tx: Prisma.TransactionClient,
+  usuario: { role: string; active: boolean },
+) {
   if (usuario.role !== "superadmin" || !usuario.active) return false
-  return (await prisma.user.count({ where: { role: "superadmin", active: true } })) <= 1
+  return (await tx.user.count({ where: { role: "superadmin", active: true } })) <= 1
+}
+
+/** Error con el código HTTP que le toca, para salir de dentro de la transacción. */
+class ErrorDeUsuario extends Error {
+  constructor(readonly status: number, mensaje: string) {
+    super(mensaje)
+  }
+}
+
+/**
+ * Corre la escritura en serializable y reintenta una vez si Postgres aborta
+ * por conflicto de serialización (P2034). Si vuelve a pasar, es que de verdad
+ * hay dos cambios peleando: 409 y que el admin recargue.
+ */
+async function enSerie<T>(trabajo: (tx: Prisma.TransactionClient) => Promise<T>) {
+  for (const intento of [1, 2]) {
+    try {
+      return await prisma.$transaction(trabajo, {
+        isolationLevel: Prisma.TransactionIsolationLevel.Serializable,
+      })
+    } catch (error) {
+      const esConflicto =
+        error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2034"
+      if (esConflicto && intento === 1) continue
+      if (esConflicto) throw new ErrorDeUsuario(409, "Otro cambio se guardó antes. Recarga la lista de usuarios.")
+      throw error
+    }
+  }
+  throw new ErrorDeUsuario(409, "No se pudo guardar el cambio; vuelve a intentarlo.")
 }
 
 export async function GET(
@@ -104,59 +148,62 @@ export async function PUT(
       )
     }
 
-    const existing = await prisma.user.findUnique({ where: { id } })
-    if (!existing) {
-      return NextResponse.json({ error: "Usuario no encontrado" }, { status: 404 })
-    }
+    const user = await enSerie(async (tx) => {
+      const existing = await tx.user.findUnique({ where: { id } })
+      if (!existing) throw new ErrorDeUsuario(404, "Usuario no encontrado")
 
-    // Se mira qué cambia de verdad, no qué viene en el cuerpo: el formulario del
-    // admin (components/admin/user-form-modal.tsx) manda siempre el rol, el
-    // email y el estado, así que exigir superadmin por venir presentes le
-    // impediría a un admin hasta cambiarse el nombre. Reenviar el valor actual
-    // no es un cambio; cambiarlo sigue siendo cosa del dueño.
-    if (sesion.role !== "superadmin") {
-      const cambiados = CAMPOS_DE_SUPERADMIN.filter((campo) => cambia(campo, cambios, existing))
-      if (cambiados.length > 0) {
-        return NextResponse.json(
-          { error: `Requiere permisos de superadmin para cambiar: ${cambiados.join(", ")}` },
-          { status: 403 },
-        )
+      // Se mira qué cambia de verdad, no qué viene en el cuerpo: el formulario
+      // del admin (components/admin/user-form-modal.tsx) manda siempre el rol,
+      // el email y el estado, así que exigir superadmin por venir presentes le
+      // impediría a un admin hasta cambiarse el nombre. Reenviar el valor
+      // actual no es un cambio; cambiarlo sigue siendo cosa del dueño.
+      if (sesion.role !== "superadmin") {
+        const cambiados = CAMPOS_DE_SUPERADMIN.filter((campo) => cambia(campo, cambios, existing))
+        if (cambiados.length > 0) {
+          throw new ErrorDeUsuario(403, `Requiere permisos de superadmin para cambiar: ${cambiados.join(", ")}`)
+        }
       }
-    }
 
-    const pierdeElRol = cambios.role !== undefined && cambios.role !== "superadmin"
-    const seDesactiva = cambios.active === false
-    if ((pierdeElRol || seDesactiva) && (await esElUltimoSuperadmin(existing))) {
-      return NextResponse.json(
-        { error: "No puedes dejar la instalación sin superadmin activo" },
-        { status: 409 },
-      )
-    }
-
-    const data: Record<string, unknown> = {}
-
-    if (cambios.name !== undefined) data.name = cambios.name
-    if (cambios.email !== undefined) {
-      const emailOwner = await prisma.user.findUnique({ where: { email: cambios.email } })
-      if (emailOwner && emailOwner.id !== id) {
-        return NextResponse.json({ error: "Ese email ya está en uso" }, { status: 409 })
+      // Cambiarse la contraseña propia exige saber la actual.
+      if (cambios.password && sesion.id === id) {
+        if (!cambios.password_actual) {
+          throw new ErrorDeUsuario(400, "Escribe tu contraseña actual para cambiarla")
+        }
+        if (!(await compare(cambios.password_actual, existing.password_hash))) {
+          throw new ErrorDeUsuario(403, "La contraseña actual no coincide")
+        }
       }
-      data.email = cambios.email
-    }
-    if (cambios.role !== undefined) data.role = cambios.role
-    if (cambios.active !== undefined) data.active = cambios.active
-    if (cambios.password) {
-      data.password_hash = await hash(cambios.password, 12)
-    }
 
-    const user = await prisma.user.update({
-      where: { id },
-      data,
-      select: SELECT_PUBLICO,
+      const pierdeElRol = cambios.role !== undefined && cambios.role !== "superadmin"
+      const seDesactiva = cambios.active === false
+      if ((pierdeElRol || seDesactiva) && (await esElUltimoSuperadmin(tx, existing))) {
+        throw new ErrorDeUsuario(409, "No puedes dejar la instalación sin superadmin activo")
+      }
+
+      const data: Record<string, unknown> = {}
+
+      if (cambios.name !== undefined) data.name = cambios.name
+      if (cambios.email !== undefined) {
+        const emailOwner = await tx.user.findUnique({ where: { email: cambios.email } })
+        if (emailOwner && emailOwner.id !== id) {
+          throw new ErrorDeUsuario(409, "Ese email ya está en uso")
+        }
+        data.email = cambios.email
+      }
+      if (cambios.role !== undefined) data.role = cambios.role
+      if (cambios.active !== undefined) data.active = cambios.active
+      if (cambios.password) {
+        data.password_hash = await hash(cambios.password, 12)
+      }
+
+      return tx.user.update({ where: { id }, data, select: SELECT_PUBLICO })
     })
 
     return NextResponse.json(user)
   } catch (error) {
+    if (error instanceof ErrorDeUsuario) {
+      return NextResponse.json({ error: error.message }, { status: error.status })
+    }
     console.error("Error al actualizar usuario:", error)
     return NextResponse.json({ error: "Error al actualizar usuario" }, { status: 500 })
   }
@@ -171,23 +218,23 @@ export async function DELETE(
   try {
     const { id } = await params
 
-    const existing = await prisma.user.findUnique({ where: { id } })
-    if (!existing) {
-      return NextResponse.json({ error: "Usuario no encontrado" }, { status: 404 })
-    }
+    await enSerie(async (tx) => {
+      const existing = await tx.user.findUnique({ where: { id } })
+      if (!existing) throw new ErrorDeUsuario(404, "Usuario no encontrado")
 
-    // Borrar al último superadmin rompe la misma regla que quitarle el rol.
-    if (await esElUltimoSuperadmin(existing)) {
-      return NextResponse.json(
-        { error: "No puedes dejar la instalación sin superadmin activo" },
-        { status: 409 },
-      )
-    }
+      // Borrar al último superadmin rompe la misma regla que quitarle el rol.
+      if (await esElUltimoSuperadmin(tx, existing)) {
+        throw new ErrorDeUsuario(409, "No puedes dejar la instalación sin superadmin activo")
+      }
 
-    await prisma.user.delete({ where: { id } })
+      await tx.user.delete({ where: { id } })
+    })
 
     return NextResponse.json({ success: true })
   } catch (error) {
+    if (error instanceof ErrorDeUsuario) {
+      return NextResponse.json({ error: error.message }, { status: error.status })
+    }
     console.error("Error al eliminar usuario:", error)
     return NextResponse.json({ error: "Error al eliminar usuario" }, { status: 500 })
   }

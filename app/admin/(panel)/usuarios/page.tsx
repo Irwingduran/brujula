@@ -1,9 +1,12 @@
 import { prisma } from "@/lib/prisma"
 import { UsersTable } from "./users-table"
+import { exigirSesionAdmin } from "@/lib/auth/require-admin"
 
 export const dynamic = "force-dynamic"
 
 export default async function UsuariosPage() {
+  const sesion = await exigirSesionAdmin()
+
   const users = await prisma.user.findMany({
     orderBy: { created_at: "desc" },
     select: {
@@ -28,7 +31,7 @@ export default async function UsuariosPage() {
         </div>
       </div>
 
-      <UsersTable users={users} />
+      <UsersTable users={users} miId={sesion.id} />
     </div>
   )
 }

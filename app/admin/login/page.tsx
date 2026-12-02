@@ -30,7 +30,9 @@ export default function LoginPage() {
       })
 
       if (result?.error) {
-        setError("Credenciales incorrectas")
+        if (result.error === "RATE_LIMITED") setError("Demasiados intentos. Espera unos minutos.")
+        else if (result.error === "RATE_LIMIT_NO_CONFIGURADO") setError("El acceso está deshabilitado por configuración. Avisa al administrador.")
+        else setError("Credenciales incorrectas")
       } else {
         router.push("/admin")
         router.refresh()

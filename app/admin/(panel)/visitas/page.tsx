@@ -8,6 +8,7 @@ import type { EntradaVisitaAgente } from "@/lib/visitas/agente"
 import { CAMPANA_AGENTE } from "@/lib/visitas/aprobar"
 import { VisitasMano, type VisitaFila } from "@/components/admin/visitas-mano"
 import { EncargarVisita } from "@/components/admin/encargar-visita"
+import { exigirSesionAdmin } from "@/lib/auth/require-admin"
 
 export const dynamic = "force-dynamic"
 
@@ -18,6 +19,8 @@ const ESTADOS = ["lista", "en_curso", "pendiente", "fallida", "aprobada", "recha
  * Fase sombra: nada entra al resultado público sin aprobarse desde aquí.
  */
 export default async function VisitasAgentePage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
+  await exigirSesionAdmin()
+
   const params = await searchParams
   const filtro = typeof params.estado === "string" && (ESTADOS as readonly string[]).includes(params.estado) ? params.estado : null
   const aviso = { ok: typeof params.ok === "string" ? params.ok : null, error: typeof params.error === "string" ? params.error : null }

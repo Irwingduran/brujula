@@ -1,18 +1,13 @@
 "use server"
 
-import { getServerSession } from "next-auth"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
+import { exigirSesionAdmin } from "@/lib/auth/require-admin"
 import { prisma } from "@/lib/prisma"
 import { publicarValidacion, rechazarValidacion } from "@/lib/validador/publicar"
 import { reintentarValidacion } from "@/lib/validador/reintentar"
 
 const RUTA = "/admin/validaciones"
-
-async function exigirSesion() {
-  const session = await getServerSession()
-  if (!session) redirect("/admin/login")
-}
 
 function volver(id: string, params: Record<string, string>) {
   revalidatePath(RUTA)
@@ -21,7 +16,7 @@ function volver(id: string, params: Record<string, string>) {
 }
 
 export async function publicarValidacionAction(formData: FormData) {
-  await exigirSesion()
+  await exigirSesionAdmin()
   const id = String(formData.get("id") ?? "")
   const comentario = String(formData.get("comentario") ?? "")
   if (!id) redirect(RUTA)
@@ -30,7 +25,7 @@ export async function publicarValidacionAction(formData: FormData) {
 }
 
 export async function rechazarValidacionAction(formData: FormData) {
-  await exigirSesion()
+  await exigirSesionAdmin()
   const id = String(formData.get("id") ?? "")
   const comentario = String(formData.get("comentario") ?? "")
   if (!id) redirect(RUTA)
@@ -44,7 +39,7 @@ export async function rechazarValidacionAction(formData: FormData) {
  * autoridad. Sólo se niega si ya hay resultado.
  */
 export async function reenviarValidacionAction(formData: FormData) {
-  await exigirSesion()
+  await exigirSesionAdmin()
   const id = String(formData.get("id") ?? "")
   if (!id) redirect(RUTA)
   const v = await prisma.validacion.findUnique({

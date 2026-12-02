@@ -1,8 +1,8 @@
 "use server"
 
-import { getServerSession } from "next-auth"
 import { revalidatePath } from "next/cache"
 import { redirect } from "next/navigation"
+import { exigirSesionAdmin } from "@/lib/auth/require-admin"
 import { aprobarVisitaAgente, rechazarVisitaAgente } from "@/lib/visitas/aprobar"
 import { prisma } from "@/lib/prisma"
 import { enviarWebhook, encargarVisitaManual, EntradaManualSchema, type EntradaVisitaAgente } from "@/lib/visitas/agente"
@@ -12,13 +12,6 @@ import { regenerarDiagnostico } from "@/lib/diagnostico/regenerar"
 
 const RUTA = "/admin/visitas"
 
-// El middleware cubre /admin/*, pero la sesión se
-// verifica aquí también para no depender de eso.
-async function exigirSesion() {
-  const session = await getServerSession()
-  if (!session) redirect("/admin/login")
-}
-
 function volver(id: string, params: Record<string, string>) {
   revalidatePath(RUTA)
   revalidatePath(`${RUTA}/${id}`)
@@ -26,7 +19,7 @@ function volver(id: string, params: Record<string, string>) {
 }
 
 export async function aprobarVisitaAction(formData: FormData) {
-  await exigirSesion()
+  await exigirSesionAdmin()
   const id = String(formData.get("id") ?? "")
   const comentario = String(formData.get("comentario") ?? "")
   if (!id) redirect(RUTA)
@@ -54,7 +47,7 @@ export async function compartirVisitaAction(
   _estado: EstadoCompartir,
   formData: FormData,
 ): Promise<EstadoCompartir> {
-  await exigirSesion()
+  await exigirSesionAdmin()
   const id = String(formData.get("id") ?? "")
   if (!id) return { error: "Falta la visita." }
   const v = await prisma.visitaAgente.findUnique({ where: { id }, select: { visita_externa_id: true } })
@@ -67,7 +60,7 @@ export async function compartirVisitaAction(
 }
 
 export async function rechazarVisitaAction(formData: FormData) {
-  await exigirSesion()
+  await exigirSesionAdmin()
   const id = String(formData.get("id") ?? "")
   const comentario = String(formData.get("comentario") ?? "")
   if (!id) redirect(RUTA)
@@ -78,7 +71,7 @@ export async function rechazarVisitaAction(formData: FormData) {
 
 /** Reenvía el webhook de una visita pendiente o fallida (p. ej. tras arreglar al agente). */
 export async function reenviarVisitaAction(formData: FormData) {
-  await exigirSesion()
+  await exigirSesionAdmin()
   const id = String(formData.get("id") ?? "")
   if (!id) redirect(RUTA)
   const v = await prisma.visitaAgente.findUnique({ where: { id }, select: { estado: true, entrada: true, limite_minutos: true, recibido_at: true } })
@@ -98,7 +91,7 @@ function volverLista(params: Record<string, string>) {
 
 /** Encarga una visita al agente con los datos escritos en el admin, sin wizard. */
 export async function encargarVisitaManualAction(formData: FormData) {
-  await exigirSesion()
+  await exigirSesionAdmin()
   const campo = (k: string) => String(formData.get(k) ?? "")
   const parsed = EntradaManualSchema.safeParse({
     negocio: campo("negocio"),
@@ -125,7 +118,7 @@ export async function encargarVisitaManualAction(formData: FormData) {
 }
 
 export async function regenerarDiagnosticoAction(formData: FormData) {
-  await exigirSesion()
+  await exigirSesionAdmin()
   const leadId = String(formData.get("leadId") ?? "")
   if (!leadId) volverLista({ error: "Lead no encontrado." })
   const resultado = await regenerarDiagnostico(leadId)
