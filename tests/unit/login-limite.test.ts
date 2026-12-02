@@ -1,10 +1,11 @@
 // A3 — La decisión de qué hacer con un intento de login, probada sin servidor,
 // sin Redis y sin base. Es la pieza que decide si el panel queda cerrado.
-import { beforeEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import {
   contarEnMemoria,
   decidirLogin,
   llaveDeEmail,
+  llaveDeIp,
   olvidarEnMemoria,
   reiniciarMemoria,
   type EstadoLimitador,
@@ -57,6 +58,37 @@ describe("llave del correo", () => {
     // Mismo correo con otras mayúsculas o espacios cuenta como el mismo.
     expect(llaveDeEmail("  rosa@ejemplo.mx ")).toBe(llave)
     expect(llaveDeEmail("otra@ejemplo.mx")).not.toBe(llave)
+  })
+})
+
+describe("llave de la IP (M-2)", () => {
+  const original = process.env.NEXTAUTH_SECRET
+  afterEach(() => {
+    if (original === undefined) delete process.env.NEXTAUTH_SECRET
+    else process.env.NEXTAUTH_SECRET = original
+  })
+
+  it("es un HMAC con el secreto: la IP no aparece y no se invierte por fuerza bruta", () => {
+    process.env.NEXTAUTH_SECRET = "secreto-de-pruebas"
+    const llave = llaveDeIp("203.0.113.7")
+    expect(llave).toMatch(/^[0-9a-f]{64}$/)
+    expect(llave).not.toContain("203")
+    // Misma IP, misma llave; otra IP, otra llave.
+    expect(llaveDeIp("203.0.113.7")).toBe(llave)
+    expect(llaveDeIp("198.51.100.1")).not.toBe(llave)
+  })
+
+  it("cambiar el secreto cambia las llaves (rotarlo borra las IPs conocidas)", () => {
+    process.env.NEXTAUTH_SECRET = "uno"
+    const conUno = llaveDeIp("203.0.113.7")
+    process.env.NEXTAUTH_SECRET = "dos"
+    expect(llaveDeIp("203.0.113.7")).not.toBe(conUno)
+  })
+
+  it("sin secreto degrada en vez de lanzar, para no tapar el error de configuración", () => {
+    delete process.env.NEXTAUTH_SECRET
+    expect(() => llaveDeIp("203.0.113.7")).not.toThrow()
+    expect(llaveDeIp("203.0.113.7")).toMatch(/^[0-9a-f]{64}$/)
   })
 })
 

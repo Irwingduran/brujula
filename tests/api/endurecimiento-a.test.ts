@@ -197,3 +197,28 @@ describe("A6 · el último superadmin aguanta dos degradaciones a la vez", () =>
     await base.user.update({ where: { id: primero.id }, data: { role: "superadmin", active: true } })
   })
 })
+
+describe("M-3 · el chequeo de salud es del dueño y solo dice booleanos", () => {
+  it("sin sesión 401, admin 403, superadmin 200 con puros booleanos", async () => {
+    expect((await pedir("/api/admin/salud")).status).toBe(401)
+
+    const admin = await iniciarSesion(API, ADMIN_BASICO)
+    expect((await pedir("/api/admin/salud", "GET", undefined, admin)).status).toBe(403)
+
+    const dueno = await iniciarSesion(API, ADMIN_PRUEBA)
+    const r = await pedir("/api/admin/salud", "GET", undefined, dueno)
+    expect(r.status).toBe(200)
+    expect(r.headers.get("cache-control")).toContain("no-store")
+
+    const cuerpo = await r.json()
+    expect(Object.keys(cuerpo).sort()).toEqual([
+      "cronSecret",
+      "loginSinRedisPermitido",
+      "nextauthSecret",
+      "upstash",
+    ])
+    for (const valor of Object.values(cuerpo)) expect(typeof valor).toBe("boolean")
+    // El servidor de pruebas corre con un CRON_SECRET conocido: que no se filtre.
+    expect(JSON.stringify(cuerpo)).not.toContain("cron-de-pruebas")
+  })
+})

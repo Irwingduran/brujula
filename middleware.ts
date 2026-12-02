@@ -27,17 +27,16 @@ export default withAuth(
   async function middleware(req) {
     const path = req.nextUrl.pathname
     const isLoginPage = path === "/admin/login"
-    const isApiAuth = path.startsWith("/api/auth")
-    
+
     // Obtener token para verificar autenticación
     const token = await getToken({ req, secret: process.env.NEXTAUTH_SECRET })
-    
-    // Si está autenticado y va a login, redirigir a admin
-    if (isLoginPage && token) {
-      logAccess(req, "REDIRECT_TO_ADMIN")
-      return NextResponse.redirect(new URL("/admin", req.url))
-    }
-    
+
+    // Aquí ya NO se saca del login a quien trae token (M-1). El middleware
+    // solo puede comprobar la firma, no si el usuario sigue activo, así que
+    // sacaba del login a un usuario desactivado y lo devolvía al panel, que a
+    // su vez lo mandaba al login: bucle. Esa decisión vive ahora en
+    // app/admin/login/page.tsx, que sí puede preguntarle a la base.
+
     // Logging de acceso exitoso
     if (token) {
       logAccess(req, "AUTHENTICATED")

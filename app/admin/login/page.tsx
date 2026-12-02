@@ -1,106 +1,28 @@
-"use client"
+import { redirect } from "next/navigation"
+import { obtenerSesionAdminVigente } from "@/lib/auth/require-admin"
+import { LoginForm } from "./login-form"
 
-import { useState } from "react"
-import { signIn } from "next-auth/react"
-import { useRouter } from "next/navigation"
-import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
-import { Label } from "@/components/ui/label"
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
-import { Logo } from "@/components/shared/logo"
-import { WarningCircle, SpinnerGap } from "@phosphor-icons/react"
+// M-1 — Esta página es de servidor a propósito. El middleware no puede saber
+// si un token sigue sirviendo (no consulta la base), así que cuando él sacaba
+// del login a cualquiera con cookie firmada, un usuario desactivado quedaba
+// atrapado: el panel lo mandaba al login y el login lo mandaba al panel.
+//
+// Aquí sí se puede preguntar: solo se va al panel quien tiene sesión VIGENTE.
+// Con una cookie vieja se muestra el formulario, que es lo que necesita.
+export default async function LoginPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ motivo?: string }>
+}) {
+  const sesion = await obtenerSesionAdminVigente()
+  if (sesion) redirect("/admin")
 
-export default function LoginPage() {
-  const router = useRouter()
-  const [email, setEmail] = useState("")
-  const [password, setPassword] = useState("")
-  const [error, setError] = useState("")
-  const [isLoading, setIsLoading] = useState(false)
+  // El texto es fijo: nunca se refleja en pantalla lo que venga en la URL.
+  const { motivo } = await searchParams
+  const aviso =
+    motivo === "sesion-revocada"
+      ? "Tu sesión ya no es válida. Entra de nuevo o avisa al administrador."
+      : undefined
 
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault()
-    setError("")
-    setIsLoading(true)
-
-    try {
-      const result = await signIn("credentials", {
-        email,
-        password,
-        redirect: false,
-      })
-
-      if (result?.error) {
-        if (result.error === "RATE_LIMITED") setError("Demasiados intentos. Espera unos minutos.")
-        else if (result.error === "RATE_LIMIT_NO_CONFIGURADO") setError("El acceso está deshabilitado por configuración. Avisa al administrador.")
-        else setError("Credenciales incorrectas")
-      } else {
-        router.push("/admin")
-        router.refresh()
-      }
-    } catch {
-      setError("Error al iniciar sesión")
-    } finally {
-      setIsLoading(false)
-    }
-  }
-
-  return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-900 via-blue-950 to-slate-900 p-4">
-      <Card className="w-full max-w-md">
-        <CardHeader className="space-y-1 text-center">
-          <div className="flex justify-center mb-4">
-            <Logo />
-          </div>
-          <CardTitle className="text-2xl font-bold">Panel Admin</CardTitle>
-          <CardDescription>
-            Ingresa tus credenciales para acceder al CRM
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <form onSubmit={handleSubmit} className="space-y-4">
-            <div className="space-y-2">
-              <Label htmlFor="email">Email</Label>
-              <Input
-                id="email"
-                type="email"
-                placeholder="admin@brujula.digital"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                required
-              />
-            </div>
-            <div className="space-y-2">
-              <Label htmlFor="password">Contraseña</Label>
-              <Input
-                id="password"
-                type="password"
-                placeholder="••••••••"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </div>
-
-            {error && (
-              <div className="flex items-center gap-2 text-sm text-red-500 bg-red-50 dark:bg-red-950/50 p-3 rounded-lg">
-                <WarningCircle className="h-4 w-4" />
-                {error}
-              </div>
-            )}
-
-            <Button type="submit" className="w-full" disabled={isLoading}>
-              {isLoading ? (
-                <>
-                  <SpinnerGap className="mr-2 h-4 w-4 animate-spin" />
-                  Iniciando sesión...
-                </>
-              ) : (
-                "Iniciar sesión"
-              )}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
-    </div>
-  )
+  return <LoginForm aviso={aviso} />
 }

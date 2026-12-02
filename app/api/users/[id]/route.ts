@@ -148,6 +148,17 @@ export async function PUT(
       )
     }
 
+    // bcrypt va FUERA de la transacción (B-5). Cuesta ~250 ms, y la
+    // transacción es serializable con reintento: dentro, un conflicto la haría
+    // repetir, alargando la ventana de conflicto y acercándose al tope de 5 s
+    // que Prisma pone a las transacciones interactivas.
+    const passwordHash = cambios.password ? await hash(cambios.password, 12) : undefined
+
+    // El `compare` de la contraseña actual sí necesita el hash guardado, así
+    // que vive dentro; se memoriza para que un reintento por serialización no
+    // vuelva a correr bcrypt sobre lo mismo.
+    let actualVerificada: { contra: string; coincide: boolean } | null = null
+
     const user = await enSerie(async (tx) => {
       const existing = await tx.user.findUnique({ where: { id } })
       if (!existing) throw new ErrorDeUsuario(404, "Usuario no encontrado")
@@ -169,7 +180,13 @@ export async function PUT(
         if (!cambios.password_actual) {
           throw new ErrorDeUsuario(400, "Escribe tu contraseña actual para cambiarla")
         }
-        if (!(await compare(cambios.password_actual, existing.password_hash))) {
+        if (actualVerificada?.contra !== existing.password_hash) {
+          actualVerificada = {
+            contra: existing.password_hash,
+            coincide: await compare(cambios.password_actual, existing.password_hash),
+          }
+        }
+        if (!actualVerificada.coincide) {
           throw new ErrorDeUsuario(403, "La contraseña actual no coincide")
         }
       }
@@ -192,8 +209,8 @@ export async function PUT(
       }
       if (cambios.role !== undefined) data.role = cambios.role
       if (cambios.active !== undefined) data.active = cambios.active
-      if (cambios.password) {
-        data.password_hash = await hash(cambios.password, 12)
+      if (passwordHash) {
+        data.password_hash = passwordHash
       }
 
       return tx.user.update({ where: { id }, data, select: SELECT_PUBLICO })
