@@ -45,6 +45,11 @@ function createLimiter(prefix: string, tokens: number, window: `${number} ${"s" 
 const wizardSessionCreateLimiter = createLimiter("wizard-session-create", 5, "10 m")
 const wizardSessionPatchLimiter = createLimiter("wizard-session-patch", 30, "10 m")
 const adminLoginLimiter = createLimiter("admin-login", 10, "1 m")
+// El login real es POST /api/auth/callback/credentials, que el matcher del
+// middleware no cubre: el límite se aplica dentro de authorize(). Además del
+// cupo por IP hay uno por correo, para que repartir el ataque entre IPs no
+// deje una cuenta expuesta. La llave va hasheada (ver lib/auth/login-limite.ts).
+const adminLoginPorEmailLimiter = createLimiter("admin-login-email", 5, "15 m")
 const aiPainPointsLimiter = createLimiter("ai-pain-points", 10, "10 m")
 const aiQuestionsLimiter = createLimiter("ai-questions", 10, "10 m")
 const aiDiagnosisFallbackLimiter = createLimiter("ai-diagnosis-fallback", 10, "10 m")
@@ -80,6 +85,33 @@ export function limitWizardSessionPatch(sessionId: string) {
 /** Intento de login de admin. Identificador: IP. */
 export function limitAdminLogin(ip: string) {
   return limit(adminLoginLimiter, ip)
+}
+
+/**
+ * Intento de login de admin por cuenta. Identificador: SHA-256 del correo en
+ * minúsculas, nunca el correo en claro (`llaveDeEmail` en
+ * lib/auth/login-limite.ts). Sugerido: 5 cada 15 minutos.
+ */
+export function limitAdminLoginPorEmail(llaveDelEmail: string) {
+  return limit(adminLoginPorEmailLimiter, llaveDelEmail)
+}
+
+/**
+ * Olvida los intentos fallidos de una cuenta. Se llama al autenticar bien, para
+ * que a quien se equivocó cuatro veces y entró a la quinta no le quede una
+ * penalización colgando.
+ */
+export async function reiniciarLoginPorEmail(llaveDelEmail: string) {
+  await adminLoginPorEmailLimiter?.resetUsedTokens(llaveDelEmail)
+}
+
+/**
+ * Si hay un almacén compartido detrás de los limitadores. Lo necesita el login
+ * de admin, que es el único que NO degrada a «permitido» en producción: tiene
+ * que poder distinguir «el limitador dijo que sí» de «no había limitador».
+ */
+export function hayAlmacenDeLimites() {
+  return redis !== null
 }
 
 /** Personalizar desafíos por industria (paso 1). Identificador: IP. */
