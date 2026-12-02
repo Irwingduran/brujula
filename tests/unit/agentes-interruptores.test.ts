@@ -75,7 +75,10 @@ describe("interruptores de agentes", () => {
   it("un usuario desactivado tampoco, aunque sea dueño", async () => {
     sesionActual.mockResolvedValue({ user: { id: "u1", email: "admin@x", role: "superadmin" } })
     usuarioEnBase.mockResolvedValue({ active: false, role: "superadmin" })
-    expect(await destinoDe(alternarEncargoAction)).toBe("/admin/login")
+    // Desde M-1 una cookie revocada pasa primero por el cierre de sesión, que
+    // la borra y de ahí manda al login. Antes iba directo al login y la cookie
+    // se quedaba puesta, que es lo que provocaba el bucle.
+    expect(await destinoDe(alternarEncargoAction)).toBe("/api/sesion/expirada")
     expect(ajustes["validacion_automatica"]).toBe("0")
   })
 

@@ -21,21 +21,40 @@ import { prisma } from "@/lib/prisma"
 export type SesionAdmin = { id: string; email: string; role: string }
 
 /**
- * La sesión, con el rol tal como está HOY en la base. Devuelve null si no hay
- * sesión, si el usuario ya no existe o si está desactivado.
+ * Tres estados, no dos. La diferencia importa: «no hay cookie» y «hay cookie
+ * pero ya no sirve» se atienden distinto. A quien nunca entró se le muestra el
+ * login; a quien trae una cookie revocada hay que borrársela primero, porque
+ * si no se queda dando vueltas con una sesión que ya no vale (M-1).
  */
-export async function obtenerSesionAdminVigente(): Promise<SesionAdmin | null> {
+export type EstadoSesion =
+  | { tipo: "sin_sesion" }
+  | { tipo: "revocada" }
+  | { tipo: "vigente"; sesion: SesionAdmin }
+
+export async function estadoSesionAdmin(): Promise<EstadoSesion> {
   const session = await getServerSession(authOptions)
-  if (!session?.user?.id) return null
+  if (!session?.user?.id) return { tipo: "sin_sesion" }
 
   const usuario = await prisma.user.findUnique({
     where: { id: session.user.id },
     select: { active: true, role: true },
   })
-  if (!usuario || !usuario.active) return null
+  if (!usuario || !usuario.active) return { tipo: "revocada" }
 
-  // El rol que vale es el de la base, no el que viajaba en el token.
-  return { id: session.user.id, email: session.user.email ?? "", role: usuario.role }
+  return {
+    tipo: "vigente",
+    // El rol que vale es el de la base, no el que viajaba en el token.
+    sesion: { id: session.user.id, email: session.user.email ?? "", role: usuario.role },
+  }
+}
+
+/**
+ * La sesión, con el rol tal como está HOY en la base. Devuelve null si no hay
+ * sesión, si el usuario ya no existe o si está desactivado.
+ */
+export async function obtenerSesionAdminVigente(): Promise<SesionAdmin | null> {
+  const estado = await estadoSesionAdmin()
+  return estado.tipo === "vigente" ? estado.sesion : null
 }
 
 /**
@@ -86,9 +105,12 @@ export async function obtenerSesionAdmin() {
  * un layout que redirige no alcanza para proteger lo que cada página consulta.
  */
 export async function exigirSesionAdmin(): Promise<SesionAdmin> {
-  const sesion = await obtenerSesionAdminVigente()
-  if (!sesion) redirect("/admin/login")
-  return sesion
+  const estado = await estadoSesionAdmin()
+  // Con una cookie revocada no alcanza con mandar al login: hay que borrarla,
+  // o la persona vuelve a caer aquí en cada navegación.
+  if (estado.tipo === "revocada") redirect("/api/sesion/expirada")
+  if (estado.tipo === "sin_sesion") redirect("/admin/login")
+  return estado.sesion
 }
 
 /** Como `exigirSesionAdmin()`, pero además exige ser el dueño. */
