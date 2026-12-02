@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/purge-wizard-sessions",
       "schedule": "0 9 * * *"
+    },
+    {
+      "path": "/api/cron/purge-agentes",
+      "schedule": "30 9 * * *"
     }
   ]
 }
