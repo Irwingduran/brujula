@@ -1,7 +1,9 @@
 import { prisma } from "@/lib/prisma"
 import type { Agente } from "./permisos"
+import { despuesDeResponder } from "./segundo-plano"
 
-// Bitácora de agentes. Es apéndice: se escribe y no se vuelve a tocar.
+// Bitácora de agentes. Es apéndice: no se edita nunca. Lo único que la borra
+// es la purga por retención del cron (app/api/cron/purge-agentes).
 //
 // Lo que NUNCA entra en `detalle`: el token (ni su hash), el cuerpo completo de
 // una petición, y datos personales del cliente (nombre, email, teléfono, notas).
@@ -49,7 +51,10 @@ export async function registrarAuditoria(entrada: EntradaAuditoria) {
 /**
  * Para registrar sin hacer esperar a quien responde. Se usa en los caminos
  * donde la bitácora es constancia y no parte del contrato de la respuesta.
+ *
+ * Pasa por `despuesDeResponder` y no por `void`: en una función serverless el
+ * runtime puede congelarse al responder, y la constancia se perdería a medias.
  */
 export function registrarAuditoriaEnSegundoPlano(entrada: EntradaAuditoria) {
-  void registrarAuditoria(entrada)
+  despuesDeResponder(() => registrarAuditoria(entrada))
 }

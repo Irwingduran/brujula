@@ -4,7 +4,13 @@ import { autenticarAgente, type AgenteAutenticado } from "./auth"
 import { registrarAuditoria, registrarAuditoriaEnSegundoPlano } from "./auditoria"
 import { ConflictoDeIdempotencia } from "./idempotencia"
 import type { Agente, Permiso } from "./permisos"
-import { revisarLimite, segundosDeEspera } from "./rate-limit"
+import {
+  puedeRegistrarRechazo,
+  revisarLimite,
+  revisarLimitePorIp,
+  segundosDeEspera,
+  TOPE_RECHAZOS,
+} from "./rate-limit"
 
 // Envoltorio de las rutas de agente: autenticación, cupo, bitácora y errores en
 // un solo lugar, para que cada ruta se quede con su lógica y nada más.
@@ -78,15 +84,32 @@ export function rutaAgente(
     const ip = getClientIp(request)
     const base = { agente: opciones.agente, accion: opciones.accion, ip }
 
+    // Cupo por IP ANTES de autenticar: así un token inventado no llega ni a
+    // consultar la credencial ni a escribir en la bitácora. Sin esto, con
+    // basura se podía llenar AuditoriaAgente y ocupar conexiones de base.
+    const limitePorIp = await revisarLimitePorIp(ip)
+    if (!limitePorIp.success) {
+      return respuestaError("limite", "Vas muy rápido; espera un momento.", {
+        headers: { "Retry-After": String(segundosDeEspera(limitePorIp)) },
+      })
+    }
+
     const auth = await autenticarAgente(request, opciones)
     if (!auth.ok) {
-      await registrarAuditoria({
-        ...base,
-        accion: "auth.rechazo",
-        resultado: "rechazado",
-        status_http: auth.rechazo.status,
-        detalle: { motivo: auth.rechazo.motivo, permiso: opciones.permiso },
-      })
+      // La bitácora de rechazos tiene tope por IP: es constancia, no un
+      // contador de ataques.
+      const cupoDeBitacora = await puedeRegistrarRechazo(ip)
+      if (cupoDeBitacora.registrar) {
+        await registrarAuditoria({
+          ...base,
+          accion: cupoDeBitacora.masivo ? "auth.rechazo_masivo" : "auth.rechazo",
+          resultado: "rechazado",
+          status_http: auth.rechazo.status,
+          detalle: cupoDeBitacora.masivo
+            ? { intentos_en_ventana: cupoDeBitacora.intentos, tope: TOPE_RECHAZOS }
+            : { motivo: auth.rechazo.motivo, permiso: opciones.permiso },
+        })
+      }
       return respuestaError(auth.rechazo.codigo, auth.rechazo.mensaje)
     }
 

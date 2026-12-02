@@ -1,6 +1,7 @@
 import { prisma } from "@/lib/prisma"
 import { getClientIp } from "@/lib/http/client-ip"
 import { registrarAuditoriaEnSegundoPlano } from "./auditoria"
+import { despuesDeResponder } from "./segundo-plano"
 import { PERMISOS_POR_AGENTE, type Agente, type Permiso } from "./permisos"
 import { hashToken, igualesEnTiempoConstante, tokenDelHeader } from "./tokens"
 
@@ -80,10 +81,15 @@ export async function autenticarAgente(
   if (credencial.agente !== agente) return SIN_PERMISO("credencial_de_otro_agente")
   if (!credencial.permisos.includes(permiso)) return SIN_PERMISO("falta_scope")
 
-  // No se hace esperar a nadie por sellar la hora del último uso.
-  void prisma.agenteCredencial
-    .update({ where: { id: credencial.id }, data: { last_used_at: new Date() } })
-    .catch((error) => console.error("[agentes] No se pudo sellar last_used_at:", error))
+  // No se hace esperar a nadie por sellar la hora del último uso, pero sí se
+  // espera a que termine aunque la respuesta ya salió: es el dato con el que
+  // se decide si una variable de transición ya se puede vaciar.
+  despuesDeResponder(() =>
+    prisma.agenteCredencial.update({
+      where: { id: credencial.id },
+      data: { last_used_at: new Date() },
+    }),
+  )
 
   return {
     ok: true,
