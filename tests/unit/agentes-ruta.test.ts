@@ -28,7 +28,7 @@ vi.mock("@/lib/agentes/core/auditoria", () => ({
 }))
 
 import { ErrorDeAgente, respuestaOk, rutaAgente } from "@/lib/agentes/core/respuesta"
-import { ConflictoDeIdempotencia } from "@/lib/agentes/core/idempotencia"
+import { ConflictoDeIdempotencia, IdempotenciaEnCurso } from "@/lib/agentes/core/idempotencia"
 
 const AUTENTICADO = {
   ok: true,
@@ -212,5 +212,19 @@ describe("B1 · la bitácora de rechazos tiene tope", () => {
     )
     expect((await ruta(peticion())).status).toBe(200)
     expect(bitacora.filter((e) => e.resultado === "ok")).toHaveLength(1)
+  })
+})
+
+describe("B2 · una solicitud en curso con la misma clave", () => {
+  it("responde 409 con Retry-After y lo marca como duplicado", async () => {
+    const ruta = rutaAgente({ agente: "lisboa", permiso: "borradores:write", accion: "borrador.crear" }, async () => {
+      throw new IdempotenciaEnCurso(3)
+    })
+    const r = await ruta(peticion())
+    expect(r.status).toBe(409)
+    expect(r.headers.get("Retry-After")).toBe("3")
+    expect((await r.json()).error.codigo).toBe("conflicto")
+    expect(bitacora.at(-1)).toMatchObject({ resultado: "duplicado", status_http: 409 })
+    expect(bitacora.at(-1)?.detalle).toEqual({ motivo: "solicitud_en_curso" })
   })
 })

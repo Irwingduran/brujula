@@ -9,7 +9,12 @@ import { PUERTO_API } from "../support/vitest-servidor"
 
 vi.mock("@/lib/prisma", async () => ({ prisma: (await import("../support/base")).base }))
 import { autenticarAgente } from "@/lib/agentes/core/auth"
-import { conIdempotencia, ConflictoDeIdempotencia } from "@/lib/agentes/core/idempotencia"
+import {
+  conIdempotencia,
+  ConflictoDeIdempotencia,
+  hashDeEntrada,
+  IdempotenciaEnCurso,
+} from "@/lib/agentes/core/idempotencia"
 import { registrarAuditoria } from "@/lib/agentes/core/auditoria"
 import { generarToken, hashToken, prefijoDeToken } from "@/lib/agentes/core/tokens"
 
@@ -208,7 +213,9 @@ describe("idempotencia de escrituras", () => {
     const rechazo = vi.fn(async () => ({ status: 422, cuerpo: { error: "sin_consentimiento" } }))
     const primera = await conIdempotencia(contexto(id, input), rechazo)
     expect(primera.status).toBe(422)
-    expect(await base.idempotenciaAgente.findUnique({ where: { request_id: id } })).toBeNull()
+    // La llave es compuesta desde el PR B, así que findUnique ya no sirve con
+    // solo el request_id.
+    expect(await base.idempotenciaAgente.findFirst({ where: { request_id: id } })).toBeNull()
 
     const exito = vi.fn(async () => ({ status: 201, cuerpo: { borrador_id: "b2" } }))
     const segunda = await conIdempotencia(contexto(id, input), exito)
@@ -216,22 +223,119 @@ describe("idempotencia de escrituras", () => {
     expect(exito).toHaveBeenCalledTimes(1)
   })
 
-  // Deja constancia del límite de esta capa: deduplica la RESPUESTA, no el
-  // efecto. Quien la use en PR4 tiene que poner su propia guarda en la
-  // transacción que escribe; si no, dos peticiones simultáneas con la misma
-  // clave crearían dos borradores con una sola fila de idempotencia.
-  it("dos llamadas a la vez dejan un solo registro, pero la acción sí corre dos veces", async () => {
+  // Lo que cambió en el PR B: la fila se reserva ANTES de correr la acción, así
+  // que la acción corre UNA vez aunque lleguen diez peticiones juntas. Antes se
+  // deduplicaba solo la respuesta y la acción corría tantas veces como
+  // peticiones hubiera.
+  it("diez llamadas a la vez corren la acción una sola vez", async () => {
     const id = `req-${randomUUID()}`
     const input = { texto: "carrera" }
-    const accion = vi.fn(async () => ({ status: 201, cuerpo: { borrador_id: "b3" } }))
-    const [a, b] = await Promise.all([
-      conIdempotencia(contexto(id, input), accion),
-      conIdempotencia(contexto(id, input), accion),
-    ])
-    expect(a.cuerpo).toEqual({ borrador_id: "b3" })
-    expect(b.cuerpo).toEqual({ borrador_id: "b3" })
+    let corridas = 0
+    const accion = async () => {
+      corridas++
+      // Un rato de trabajo, para que las otras lleguen mientras esta corre.
+      await new Promise((listo) => setTimeout(listo, 150))
+      return { status: 201, cuerpo: { borrador_id: "b3" } }
+    }
+
+    const resultados = await Promise.all(
+      Array.from({ length: 10 }, () =>
+        conIdempotencia(contexto(id, input), accion, { esperaMaximaMs: 4000, sondeoMs: 50 }),
+      ),
+    )
+
+    expect(corridas).toBe(1)
+    for (const r of resultados) {
+      expect(r.status).toBe(201)
+      expect(r.cuerpo).toEqual({ borrador_id: "b3" })
+    }
+    // Nueve recibieron lo guardado.
+    expect(resultados.filter((r) => r.duplicado)).toHaveLength(9)
     expect(await base.idempotenciaAgente.count({ where: { request_id: id } })).toBe(1)
-    expect(accion).toHaveBeenCalledTimes(2)
+  })
+
+  it("el mismo request_id con agentes distintos no se pisa", async () => {
+    const id = `req-${randomUUID()}`
+    const input = { texto: "compartido" }
+    const deLisboa = await conIdempotencia(
+      { request_id: id, agente: "lisboa", accion: "borrador.crear", input },
+      async () => ({ status: 201, cuerpo: { quien: "lisboa" } }),
+    )
+    const deKioto = await conIdempotencia(
+      { request_id: id, agente: "kioto", accion: "visita.resultado", input },
+      async () => ({ status: 201, cuerpo: { quien: "kioto" } }),
+    )
+    expect(deLisboa.cuerpo).toEqual({ quien: "lisboa" })
+    expect(deKioto.cuerpo).toEqual({ quien: "kioto" })
+    expect(deKioto.duplicado).toBe(false)
+    expect(await base.idempotenciaAgente.count({ where: { request_id: id } })).toBe(2)
+  })
+
+  it("una reserva vencida la toma una sola petición", async () => {
+    const id = `req-${randomUUID()}`
+    const input = { texto: "huérfana" }
+    // Una reserva abandonada: la función murió antes de completarla.
+    await base.idempotenciaAgente.create({
+      data: {
+        agente: "lisboa",
+        request_id: id,
+        accion: "borrador.crear",
+        input_hash: hashDeEntrada(input),
+        estado: "en_curso",
+        created_at: new Date(Date.now() - 10 * 60_000),
+      },
+    })
+
+    let corridas = 0
+    const accion = async () => {
+      corridas++
+      await new Promise((listo) => setTimeout(listo, 100))
+      return { status: 201, cuerpo: { borrador_id: "rescatado" } }
+    }
+    const resultados = await Promise.all([
+      conIdempotencia(contexto(id, input), accion, { esperaMaximaMs: 3000, sondeoMs: 50 }),
+      conIdempotencia(contexto(id, input), accion, { esperaMaximaMs: 3000, sondeoMs: 50 }),
+    ])
+    expect(corridas).toBe(1)
+    for (const r of resultados) expect(r.cuerpo).toEqual({ borrador_id: "rescatado" })
+  })
+
+  it("una reserva vigente que no termina da IdempotenciaEnCurso", async () => {
+    const id = `req-${randomUUID()}`
+    const input = { texto: "atorada" }
+    await base.idempotenciaAgente.create({
+      data: {
+        agente: "lisboa",
+        request_id: id,
+        accion: "borrador.crear",
+        input_hash: hashDeEntrada(input),
+        estado: "en_curso",
+      },
+    })
+    // Espera corta para que la prueba no tarde los 5 s de verdad.
+    await expect(
+      conIdempotencia(contexto(id, input), async () => ({ status: 201, cuerpo: {} }), {
+        esperaMaximaMs: 300,
+        sondeoMs: 50,
+      }),
+    ).rejects.toBeInstanceOf(IdempotenciaEnCurso)
+  })
+
+  it("si la acción lanza, la reserva se libera y un reintento corre", async () => {
+    const id = `req-${randomUUID()}`
+    const input = { texto: "explota" }
+    await expect(
+      conIdempotencia(contexto(id, input), async () => {
+        throw new Error("se cayó a media escritura")
+      }),
+    ).rejects.toThrow("se cayó a media escritura")
+    expect(await base.idempotenciaAgente.findFirst({ where: { request_id: id } })).toBeNull()
+
+    const segunda = await conIdempotencia(contexto(id, input), async () => ({
+      status: 201,
+      cuerpo: { borrador_id: "b4" },
+    }))
+    expect(segunda).toMatchObject({ status: 201, duplicado: false })
   })
 })
 

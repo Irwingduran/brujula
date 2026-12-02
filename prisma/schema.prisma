@@ -571,7 +571,9 @@ model AgenteCredencial {
 }
 
 /// Bitácora de cada llamada de un agente, aceptada o rechazada. Es apéndice:
-/// no se edita ni se borra. `detalle` nunca lleva el token ni datos personales.
+/// no se edita nunca. Lo único que la borra es la purga por retención del cron
+/// (app/api/cron/purge-agentes). `detalle` nunca lleva el token ni datos
+/// personales.
 model AuditoriaAgente {
   id         String   @id @default(cuid())
   created_at DateTime @default(now())
@@ -591,6 +593,8 @@ model AuditoriaAgente {
 
   @@index([agente, created_at])
   @@index([request_id])
+  // Lo necesita la purga por retención (app/api/cron/purge-agentes).
+  @@index([created_at])
 }
 
 /// Idempotencia genérica para las escrituras de los agentes. Mismo
@@ -598,14 +602,27 @@ model AuditoriaAgente {
 /// cuerpo distinto es conflicto. Misma idea que el `input_hash` de
 /// lib/comercial/store.ts, pero para cualquier acción de agente.
 model IdempotenciaAgente {
-  request_id String   @id // header Idempotency-Key o campo del cuerpo
+  // La llave es (agente, request_id), no el request_id solo: dos agentes que
+  // elijan el mismo id no deben pisarse, y uno no debe recibir la respuesta
+  // guardada del otro.
+  request_id String // header Idempotency-Key o campo del cuerpo
   created_at DateTime @default(now())
 
-  agente      String
-  accion      String
-  input_hash  String // SHA-256 del cuerpo normalizado
-  status_http Int
-  respuesta   Json
+  agente     String
+  accion     String
+  input_hash String // SHA-256 del cuerpo normalizado
+
+  // "en_curso" mientras la acción corre, "completada" cuando terminó bien. La
+  // fila se reserva ANTES de correr la acción: así dos peticiones simultáneas
+  // con la misma clave no la corren las dos.
+  estado String @default("completada")
+
+  // Nulos mientras la fila está reservada y la acción todavía no respondió.
+  status_http Int?
+  respuesta   Json?
+
+  @@id([agente, request_id])
+  @@index([created_at])
 }
 
 // ============================================================

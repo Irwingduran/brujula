@@ -2,7 +2,7 @@ import { NextResponse } from "next/server"
 import { getClientIp } from "@/lib/http/client-ip"
 import { autenticarAgente, type AgenteAutenticado } from "./auth"
 import { registrarAuditoria, registrarAuditoriaEnSegundoPlano } from "./auditoria"
-import { ConflictoDeIdempotencia } from "./idempotencia"
+import { ConflictoDeIdempotencia, IdempotenciaEnCurso } from "./idempotencia"
 import type { Agente, Permiso } from "./permisos"
 import {
   puedeRegistrarRechazo,
@@ -149,6 +149,20 @@ export function rutaAgente(
       })
       return respuesta
     } catch (error) {
+      // La otra petición con la misma clave sigue trabajando: no es un
+      // conflicto de datos, es «vuelve en un momento».
+      if (error instanceof IdempotenciaEnCurso) {
+        await registrarAuditoria({
+          ...base,
+          credencial_id,
+          resultado: "duplicado",
+          status_http: 409,
+          detalle: { motivo: "solicitud_en_curso" },
+        })
+        return respuestaError("conflicto", error.message, {
+          headers: { "Retry-After": String(error.esperaSegundos) },
+        })
+      }
       if (error instanceof ConflictoDeIdempotencia) {
         await registrarAuditoria({
           ...base,

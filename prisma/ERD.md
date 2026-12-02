@@ -347,11 +347,12 @@ erDiagram
   "IdempotenciaAgente" {
     String request_id "🗝️"
     DateTime created_at 
-    String agente 
+    String agente "🗝️"
     String accion 
     String input_hash 
-    Int status_http 
-    Json respuesta 
+    String estado 
+    Int status_http "❓"
+    Json respuesta "❓"
     }
   
 
