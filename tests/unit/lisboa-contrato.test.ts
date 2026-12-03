@@ -90,7 +90,7 @@ describe("la regla cruzada de borrador y resultado", () => {
   it("borrador_listo exige borrador", () => {
     const r = BloqueLisboaSchema.safeParse(bloque({ borrador: null }))
     expect(r.success).toBe(false)
-    expect(primerError((r as { error: never }).error)).toContain("borrador")
+    if (!r.success) expect(primerError(r.error)).toContain("borrador")
   })
 
   it("cualquier otro resultado exige borrador null", () => {
