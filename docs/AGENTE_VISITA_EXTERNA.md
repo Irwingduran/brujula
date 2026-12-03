@@ -6,8 +6,11 @@
 
 Kioto mira un negocio como lo vería un cliente que lo busca en internet: su
 ficha en Maps, sus reseñas, si tiene sitio o WhatsApp, si se le puede pedir
-algo. Devuelve lo que vio, con evidencia, y **nunca** toca el resultado que ve
-el negocio: eso lo decide el dueño al aprobar la visita.
+algo. Devuelve lo que vio, con evidencia, y por defecto **no** toca el resultado que
+ve el negocio: eso lo decide el dueño al aprobar la visita. La excepción es
+`AGENTE_VISITAS_AUTOMATICAS=1`, que la aprueba sola; y ni así cuando la
+confianza del negocio encontrado es «baja» o no quedó ningún criterio con
+evidencia.
 
 Son dos caminos independientes:
 
@@ -22,8 +25,14 @@ cuando ya hay nombre de negocio y ciudad, y también a mano desde
 crea otra.
 
 Sin `AGENTE_WEBHOOK_URL` el módulo **no hace nada**: no crea filas ni manda
-nada, y el wizard sale igual. Si el webhook falla, la visita queda
-`pendiente` con el intento contado y el cron la reintenta hasta 3 veces.
+nada, y el wizard sale igual. Si el webhook falla, la visita queda `pendiente` con el intento contado. El
+tope son **3 intentos contando el primero**, y el cron diario (09:00 UTC) los
+reintenta; ese mismo cron también retoma las visitas `en_curso` que pasaron su
+límite de minutos sin devolver resultado.
+
+Tampoco se encarga una visita si ya hay una viva o aprobada del mismo dominio,
+o del mismo nombre y ciudad —las `rechazada` y `fallida` no cuentan, ahí sí
+conviene reintentar— ni cuando la sesión viene marcada como prueba (`qa=1`).
 
 `POST` al webhook, con `Authorization: Bearer <AGENTE_WEBHOOK_KEY>` si esa
 variable está puesta, y 8 segundos de tiempo de espera:
@@ -35,7 +44,7 @@ variable está puesta, y 8 segundos de tiempo de espera:
   "ciudad": "Monterrey",
   "vende": "pan dulce y pasteles",
   "giro": "alimentos",
-  "url": "https://ejemplo.mx",
+  "url": "https://example.com",
   "red": null,
   "limite_minutos": 10
 }
@@ -112,7 +121,7 @@ Códigos:
 | 404 | La visita no existe. |
 | 409 | Ya tenía resultado: se conserva el primero. |
 | 422 | El cuerpo no es JSON, o no pasa el esquema (con hasta 20 detalles). |
-| 429 | Demasiadas solicitudes. Solo ante abuso; respeta `Retry-After`. |
+| 429 | Demasiadas solicitudes. Respeta `Retry-After`. |
 
 ## 3. Capturas
 
@@ -139,6 +148,13 @@ resultado. Máximo **40 capturas por visita**.
 | 429 | Demasiadas solicitudes. |
 | 502 | No se pudo guardar la imagen. |
 | 503 | Las capturas no están configuradas. Manda `captura: null` y sigue. |
+
+**Sobre el 429.** Hay dos frenos distintos. El primero es por IP y salta solo
+ante abuso: cuenta únicamente los intentos **rechazados**, así que un Bearer
+válido no gasta cupo por más que trabaje. El segundo es el cupo del agente
+—Kioto tiene 60 lecturas y 120 escrituras por minuto— y hoy está en modo
+`observar`: se anota en la bitácora y la petición pasa. Solo responde 429 con
+`AGENTES_LIMITE_MODO=bloquear`.
 
 ## 4. Autenticación
 
@@ -170,8 +186,9 @@ resultado. Apagado por defecto.
 
 ## 6. Variables
 
-Solo los nombres; los valores van en `.env` y nunca en el repo. Están
-documentadas en `.env.example`.
+Solo los nombres; los valores van en `.env` y nunca en el repo. Las del
+encargo y del token están en `.env.example`; las otras dos **no**, y se
+describen aquí.
 
 | Variable | Para qué |
 | --- | --- |
@@ -179,5 +196,5 @@ documentadas en `.env.example`.
 | `AGENTE_WEBHOOK_KEY` | Bearer del camino de ida. Opcional. |
 | `AGENTE_VISITAS_TOKEN` | Bearer del camino de vuelta. Lo genera Brújula y se le entrega a Kioto. |
 | `AGENTE_LIMITE_MINUTOS` | Cuánto tiempo tiene para la visita. 10 por defecto. |
-| `AGENTE_VISITAS_AUTOMATICAS` | Con `1`, aprobar sin revisión. Apagado por defecto. |
-| `BLOB_READ_WRITE_TOKEN` | Donde se guardan las capturas. Sin él, las capturas responden 503. |
+| `AGENTE_VISITAS_AUTOMATICAS` | Con `1`, aprobar sin revisión. Apagado por defecto. **No está en `.env.example`.** |
+| `BLOB_READ_WRITE_TOKEN` | Donde se guardan las capturas. Sin él, las capturas responden 503. **No está en `.env.example`.** |

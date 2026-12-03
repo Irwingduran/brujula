@@ -29,8 +29,18 @@ Tres agentes apoyan al dueño, cada uno en lo suyo:
 - **Estocolmo** — validación de diagnósticos.
 - **Lisboa** — seguimiento de clientes.
 
-Todo lo que producen son borradores o resultados que el dueño revisa. **Ningún
-agente envía mensajes a clientes**: eso lo hace una persona, a mano.
+**Ningún agente envía mensajes a clientes**: eso lo hace una persona, a mano.
+
+Lo que sí cambia por agente es cuánta revisión hay en medio, y conviene saberlo
+tal como está en el código:
+
+- **Kioto** deja su visita para que el dueño la apruebe. Solo se aprueba sola
+  con `AGENTE_VISITAS_AUTOMATICAS=1`, y ni entonces si la confianza es «baja» o
+  no hay criterios con evidencia.
+- **Estocolmo** publica su resultado **solo** mientras el ajuste
+  `publicacion_automatica` siga prendido, y **nace prendido**. Apagarlo deja el
+  resultado esperando el botón del admin.
+- **Lisboa** todavía no tiene API en `main`: hoy trabaja en modo manual.
 
 Los tres comparten el núcleo de `lib/agentes/core`: credenciales guardadas como
 hash, bitácora de cada llamada, idempotencia por agente y cupos de uso.
