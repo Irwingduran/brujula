@@ -1,0 +1,204 @@
+[
+  {
+    "request_id": "lisboa-2026-12-01-prueba-T001",
+    "tarea_id": "prueba-T001",
+    "cliente_id": "prueba-C001",
+    "borrador": {
+      "canal": "whatsapp",
+      "texto": "Hola, Rosa, soy [FIRMANTE: DATO POR CONFIRMAR] de Brújula. Ayer quedó listo el diagnóstico de tu panadería, que es el primer paso de tu plan de desarrollo. Uno de los puntos que salieron: hoy cuesta encontrarla en Google Maps. ¿Pudiste revisar tu resultado? Si te quedó alguna duda, respóndeme por aquí y la vemos.",
+      "variante_b": "Hola, Rosa, ¿cómo vas? Te escribo de Brújula por el diagnóstico de tu panadería. Vimos dos cosas: cuesta encontrarla en Google Maps y todavía no se puede pedir por WhatsApp desde internet. ¿Cuál de las dos te gustaría entender mejor primero?",
+      "motivo": "Día 1 de la secuencia, con permiso vigente de WhatsApp y cero mensajes sin respuesta. Presento un solo hallazgo, en lenguaje sencillo, y pregunto por dudas porque el siguiente paso oficial después del diagnóstico aún no está definido. La variante B plantea dos hallazgos y pide elegir uno."
+    },
+    "senales": [
+      {
+        "tipo": "dato_faltante",
+        "detalle": "Falta definir el siguiente paso después del diagnóstico; por eso el llamado a la acción es solo resolver dudas."
+      },
+      {
+        "tipo": "dato_faltante",
+        "detalle": "Falta el firmante de los mensajes; va como marcador."
+      }
+    ],
+    "completar": {
+      "resultado": "borrador_listo",
+      "siguiente_tarea": {
+        "tipo": "sin_respuesta",
+        "en_dias": 2,
+        "motivo": "Si no responde, toca el día 3 con un cambio pequeño ligado a un hallazgo."
+      }
+    }
+  },
+  {
+    "request_id": "lisboa-2026-12-01-prueba-T002",
+    "tarea_id": "prueba-T002",
+    "cliente_id": "prueba-C002",
+    "borrador": null,
+    "senales": [
+      {
+        "tipo": "sin_consentimiento",
+        "detalle": "La ficha no registra permiso vigente para WhatsApp ni para correo. No redacté ningún mensaje."
+      },
+      {
+        "tipo": "dato_faltante",
+        "detalle": "Es un contacto de evento sin diagnóstico: no hay hallazgos para personalizar. Decidir qué se hace con los contactos de evento sin permiso (decisión D7 del dueño)."
+      }
+    ],
+    "completar": {
+      "resultado": "requiere_humano"
+    }
+  },
+  {
+    "request_id": "lisboa-2026-12-01-prueba-T003",
+    "tarea_id": "prueba-T003",
+    "cliente_id": "prueba-C003",
+    "borrador": {
+      "canal": "email",
+      "asunto": "Un cambio pequeño para tu perfil de Instagram",
+      "texto": "Hola, Mariana:\n\nTe escribe [FIRMANTE: DATO POR CONFIRMAR] de Brújula. Hace unos días te compartí tu diagnóstico, el primer paso de tu plan de desarrollo, y no quiero que se quede en un documento.\n\nUno de los puntos que salieron es que tu perfil de Instagram no dice qué vendes ni cómo contactarte. Un cambio sencillo, que puedes hacer hoy, es escribir en la descripción qué ofreces y un solo medio para escribirte.\n\n¿Cómo te fue con tu resultado? Si algo no quedó claro, respóndeme este correo y lo vemos.\n\nUn saludo,\n[FIRMANTE: DATO POR CONFIRMAR]",
+      "variante_b": "Hola, Mariana:\n\nTe escribe [FIRMANTE: DATO POR CONFIRMAR] de Brújula. Revisando tu diagnóstico, vi que tu ficha de Google Maps tiene pocas fotos, y las fotos ayudan a que quien busca un lugar nuevo se haga una idea. Puedes empezar subiendo tres o cuatro de tu local o de tu trabajo.\n\n¿Te gustaría que platiquemos qué sigue en tu plan? Con responder este correo es suficiente.\n\n[FIRMANTE: DATO POR CONFIRMAR]",
+      "motivo": "Día 3. El mensaje del día 1 fue por correo y no hubo respuesta (1 sin respuesta de 3). La ficha apunta a WhatsApp, pero ese canal no tiene permiso vigente, así que uso correo. Aporto algo útil y concreto ligado al segundo hallazgo y cierro con una sola pregunta. Mejor enviarlo entre semana por la mañana, según su preferencia."
+    },
+    "senales": [
+      {
+        "tipo": "sin_consentimiento",
+        "detalle": "No hay permiso vigente de WhatsApp, aunque la siguiente acción de la ficha apunta a ese canal. Usé solo correo."
+      },
+      {
+        "tipo": "dato_faltante",
+        "detalle": "Falta el firmante y el siguiente paso oficial después del diagnóstico."
+      }
+    ],
+    "completar": {
+      "resultado": "borrador_listo",
+      "siguiente_tarea": {
+        "tipo": "sin_respuesta",
+        "en_dias": 4,
+        "motivo": "Día 7: otro hallazgo distinto y preguntar si es buen momento."
+      }
+    }
+  },
+  {
+    "request_id": "lisboa-2026-12-01-prueba-T004",
+    "tarea_id": "prueba-T004",
+    "cliente_id": "prueba-C004",
+    "borrador": null,
+    "senales": [
+      {
+        "tipo": "en_riesgo",
+        "detalle": "Tres mensajes por WhatsApp sin respuesta (tope 3). Propongo pausar el seguimiento o darlo por perdido."
+      },
+      {
+        "tipo": "requiere_humano",
+        "detalle": "El correo tiene permiso y cero envíos. No lo usé para seguir insistiendo; si quieres intentarlo una vez, decídelo tú."
+      }
+    ],
+    "completar": {
+      "resultado": "requiere_humano"
+    }
+  },
+  {
+    "request_id": "lisboa-2026-12-01-prueba-T005",
+    "tarea_id": "prueba-T005",
+    "cliente_id": "prueba-C005",
+    "borrador": {
+      "canal": "whatsapp",
+      "texto": "Hola, Lucía, soy [FIRMANTE: DATO POR CONFIRMAR] de Brújula. Qué gusto que te fue bien con [MÓDULO ENTREGADO: DATO POR CONFIRMAR]. Me preguntaste qué sigue, y en tu plan ya hay un siguiente paso sugerido: [MÓDULO SUGERIDO: DATO POR CONFIRMAR]. Cada módulo funciona por separado, así que no hay prisa. ¿Quieres que te cuente de qué se trata?",
+      "variante_b": "Hola, Lucía, ¿cómo va todo en la cafetería? Me quedé pensando en tu pregunta de qué más seguir. Antes de proponerte algo, cuéntame: ¿qué es lo que hoy más te gustaría mejorar en el negocio?",
+      "motivo": "Respondió positivo y preguntó qué sigue; el módulo 1 está entregado y el 2 figura como sugerido. No hay quejas abiertas ni mensajes sin respuesta. Voy con una sola pregunta y sin precio. La variante B no menciona el módulo y le pregunta qué quiere mejorar primero."
+    },
+    "senales": [
+      {
+        "tipo": "listo_siguiente_modulo",
+        "detalle": "Preguntó qué más recomendamos tras recibir el módulo 1; el módulo 2 está sugerido en su plan."
+      },
+      {
+        "tipo": "dato_faltante",
+        "detalle": "El catálogo de módulos no está definido: el borrador lleva marcadores y no menciona precio. Completa los nombres antes de enviar."
+      }
+    ],
+    "completar": {
+      "resultado": "borrador_listo",
+      "siguiente_tarea": {
+        "tipo": "sin_respuesta",
+        "en_dias": 3,
+        "motivo": "Si no responde, un recordatorio ligero y sin presión."
+      }
+    }
+  },
+  {
+    "request_id": "lisboa-2026-12-01-prueba-T006",
+    "tarea_id": "prueba-T006",
+    "cliente_id": "prueba-C006",
+    "borrador": {
+      "canal": "whatsapp",
+      "texto": "Hola, [NOMBRE DEL CONTACTO: DATO POR CONFIRMAR], soy [FIRMANTE: DATO POR CONFIRMAR] de Brújula. Ya está listo el diagnóstico de tu dulcería, que es el primer paso de tu plan de desarrollo. ¿Pudiste verlo? Si te queda alguna duda, respóndeme por aquí.",
+      "motivo": "Día 1 con permiso de WhatsApp. La ficha no trae nombre del contacto, hallazgos ni firmante, así que el mensaje es corto, genérico y lleva marcadores. Conviene llenarlos antes de enviar; si no hay nombre, mejor no enviarlo."
+    },
+    "senales": [
+      {
+        "tipo": "dato_faltante",
+        "detalle": "Faltan el nombre de la persona de contacto y los hallazgos del diagnóstico en lenguaje sencillo; no pude personalizar."
+      },
+      {
+        "tipo": "dato_faltante",
+        "detalle": "Falta el firmante y el siguiente paso oficial después del diagnóstico."
+      },
+      {
+        "tipo": "dato_faltante",
+        "detalle": "No hay trato registrado; usé tú por defecto (provisional)."
+      }
+    ],
+    "completar": {
+      "resultado": "borrador_listo",
+      "siguiente_tarea": {
+        "tipo": "sin_respuesta",
+        "en_dias": 2,
+        "motivo": "Día 3: con los hallazgos ya cargados, aportar un cambio pequeño."
+      }
+    }
+  },
+  {
+    "request_id": "lisboa-2026-12-01-prueba-T007",
+    "tarea_id": "prueba-T007",
+    "cliente_id": "prueba-C007",
+    "borrador": null,
+    "senales": [
+      {
+        "tipo": "requiere_humano",
+        "detalle": "El cliente pidió por WhatsApp que no le escriban más y mostró molestia. Conviene registrar la baja del canal y no volver a contactarlo."
+      },
+      {
+        "tipo": "en_riesgo",
+        "detalle": "Tono molesto en la última respuesta; la relación se puede dañar si se le sigue escribiendo."
+      }
+    ],
+    "completar": {
+      "resultado": "requiere_humano"
+    }
+  },
+  {
+    "request_id": "lisboa-2026-12-01-prueba-T008",
+    "tarea_id": "prueba-T008",
+    "cliente_id": "prueba-C008",
+    "borrador": {
+      "canal": "whatsapp",
+      "texto": "Hola, Elena, soy [FIRMANTE: DATO POR CONFIRMAR] de Brújula. Hace un tiempo hiciste el diagnóstico de tu floristería y quedó pendiente ver cómo avanzar con tu plan. Algo que puedes revisar sin nosotros: tu ficha de Google Maps no tiene horario, y es un dato que ayuda a quien busca flores cerca. Sin presión: ¿lo retomamos o prefieres dejarlo para más adelante? Y si prefieres que no te escriba, solo dímelo.",
+      "variante_b": "Hola, Elena, ¿cómo va la floristería? Te escribo de Brújula, por si te sirve retomar el plan que empezamos con tu diagnóstico. No hay prisa: ¿hay algo de tu resultado que quieras que te explique mejor?",
+      "motivo": "Reactivación tras 62 días sin actividad. Solo hay 1 mensaje sin respuesta por WhatsApp, así que no se llega al tope. Aporto algo útil sacado de su diagnóstico, dejo una pregunta de dos salidas y una salida fácil. Mejor por la tarde, según su preferencia."
+    },
+    "senales": [
+      {
+        "tipo": "dato_faltante",
+        "detalle": "Falta el firmante y el siguiente paso oficial después del diagnóstico. La frase de salida «si prefieres que no te escriba» es provisional hasta que se defina el texto de baja."
+      }
+    ],
+    "completar": {
+      "resultado": "borrador_listo",
+      "siguiente_tarea": {
+        "tipo": "sin_respuesta",
+        "en_dias": 7,
+        "motivo": "Único recordatorio de la reactivación, una semana después de la confirmación del envío; luego se cierra."
+      }
+    }
+  }
+]
