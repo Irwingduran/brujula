@@ -76,48 +76,30 @@ export function cupoPorIp() {
   return enteroDeVariable("AGENTES_LIMITE_IP_POR_MINUTO", IP_POR_MINUTO_SUGERIDO)
 }
 
+/**
+ * Un limitador por (prefijo, cupo), creado a demanda y reutilizado.
+ *
+ * A demanda y no al cargar el módulo porque los cupos salen de variables que
+ * se leen en cada petición: así se pueden probar y cambiar sin recargar nada.
+ */
+const limitadores = new Map<string, Ratelimit>()
 function crearLimitador(prefijo: string, tokens: number) {
   if (!redis) return null
-  return new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(tokens, "1 m"),
-    prefix: `ratelimit:${prefijo}`,
-  })
-}
-
-// Un limitador por agente y tipo, a demanda: el cupo sale de una variable que
-// se lee en cada petición.
-const limitadoresPorAgente = new Map<string, Ratelimit>()
-function limitadorDeAgente(agente: string, tipo: "lecturas" | "escrituras") {
-  if (!redis) return null
-  const tokens = cupoDeAgente(agente, tipo)
-  const prefijo = `agente-${tipo === "lecturas" ? "lectura" : "escritura"}-${agente}`
   const llaveCache = `${prefijo}:${tokens}`
-  const existente = limitadoresPorAgente.get(llaveCache)
+  const existente = limitadores.get(llaveCache)
   if (existente) return existente
   const nuevo = new Ratelimit({
     redis,
     limiter: Ratelimit.slidingWindow(tokens, "1 m"),
     prefix: `ratelimit:${prefijo}`,
   })
-  limitadoresPorAgente.set(llaveCache, nuevo)
+  limitadores.set(llaveCache, nuevo)
   return nuevo
 }
 
-// El limitador por IP se crea a demanda porque su cupo sale de una variable y
-// se lee en cada petición (así se puede probar sin recargar el módulo).
-const porIpLimitadores = new Map<number, Ratelimit>()
-function limitadorPorIp(tokens: number) {
-  if (!redis) return null
-  const existente = porIpLimitadores.get(tokens)
-  if (existente) return existente
-  const nuevo = new Ratelimit({
-    redis,
-    limiter: Ratelimit.slidingWindow(tokens, "1 m"),
-    prefix: "ratelimit:agente-ip",
-  })
-  porIpLimitadores.set(tokens, nuevo)
-  return nuevo
+function limitadorDeAgente(agente: string, tipo: "lecturas" | "escrituras") {
+  const prefijo = `agente-${tipo === "lecturas" ? "lectura" : "escritura"}-${agente}`
+  return crearLimitador(prefijo, cupoDeAgente(agente, tipo))
 }
 
 export type ResultadoLimite = {
@@ -189,7 +171,7 @@ export async function revisarLimitePorIp(ip: string): Promise<ResultadoLimite> {
   if (tokens === 0) return { success: true, limit: 0, remaining: 0, reset: 0, degradado: false }
 
   const llave = llaveDeIp(ip)
-  const limitador = limitadorPorIp(tokens)
+  const limitador = crearLimitador("agente-ip", tokens)
 
   if (!limitador) return conMemoria(llave, tokens)
 
