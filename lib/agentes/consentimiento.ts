@@ -1,4 +1,4 @@
-import type { Prisma } from "@prisma/client"
+import { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { PRIVACIDAD_VERSION } from "@/lib/privacidad"
 
@@ -76,35 +76,75 @@ export async function otorgarConsentimiento(datos: {
   fuente: Fuente
   evidencia?: string | null
 }) {
+  // Sin contacto ni lead no hay a quién atribuirle el permiso. Antes el filtro
+  // quedaba en `{ lead_id: undefined }`, que Prisma descarta, y la búsqueda
+  // devolvía la fila de CUALQUIER otro lead: un permiso ajeno.
+  if (!datos.contacto_id && !datos.lead_id) {
+    throw new Error("Un consentimiento necesita contacto_id o lead_id")
+  }
+
   const finalidad = datos.finalidad ?? "seguimiento_plan"
-  const yaEsta = await prisma.consentimiento.findFirst({
-    where: {
-      canal: datos.canal,
-      finalidad,
-      fuente: datos.fuente,
-      revocado_at: null,
-      ...(datos.contacto_id ? { contacto_id: datos.contacto_id } : { lead_id: datos.lead_id ?? undefined }),
-    },
-  })
+  const dueno = datos.contacto_id
+    ? { contacto_id: datos.contacto_id }
+    : { contacto_id: null, lead_id: datos.lead_id }
+  const mismoPermiso = {
+    canal: datos.canal,
+    finalidad,
+    fuente: datos.fuente,
+    revocado_at: null,
+    ...dueno,
+  }
+
+  // Camino rápido: si ya está, no se intenta insertar.
+  const yaEsta = await prisma.consentimiento.findFirst({ where: mismoPermiso })
   if (yaEsta) return yaEsta
 
-  return prisma.consentimiento.create({
-    data: {
-      contacto_id: datos.contacto_id ?? null,
-      lead_id: datos.lead_id ?? null,
-      canal: datos.canal,
-      finalidad,
-      otorgado_at: datos.otorgado_at ?? new Date(),
-      version_aviso: datos.version_aviso ?? PRIVACIDAD_VERSION,
-      fuente: datos.fuente,
-      evidencia: datos.evidencia ?? null,
-    },
-  })
+  try {
+    return await prisma.consentimiento.create({
+      data: {
+        contacto_id: datos.contacto_id ?? null,
+        lead_id: datos.lead_id ?? null,
+        canal: datos.canal,
+        finalidad,
+        otorgado_at: datos.otorgado_at ?? new Date(),
+        version_aviso: datos.version_aviso ?? PRIVACIDAD_VERSION,
+        fuente: datos.fuente,
+        evidencia: datos.evidencia ?? null,
+      },
+    })
+  } catch (error) {
+    // Otra solicitud ganó la carrera: el índice único parcial la frenó. No es
+    // un error, es exactamente lo que queríamos: devolver la que quedó.
+    if (esConflictoDeUnicidad(error)) {
+      const guardada = await prisma.consentimiento.findFirst({ where: mismoPermiso })
+      if (guardada) return guardada
+    }
+    throw error
+  }
+}
+
+/**
+ * Prisma traduce la violación de un índice único a P2002. Se contempla también
+ * el 23505 de Postgres por si un índice PARCIAL no se reconociera igual: el
+ * precio de equivocarse aquí sería apilar permisos duplicados.
+ */
+function esConflictoDeUnicidad(error: unknown) {
+  if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") return true
+  const meta = (error as { meta?: { code?: string } } | null)?.meta
+  return meta?.code === "23505"
+}
+
+/** Lo mínimo que necesita `revocarConsentimiento`: el cliente o una `tx`. */
+type ClienteConsentimiento = {
+  consentimiento: Pick<Prisma.ConsentimientoDelegate, "updateMany" | "create">
 }
 
 /**
  * Da de baja un canal. No borra: marca `revocado_at` en todo lo vigente de ese
  * canal, para que quede la constancia de que hubo permiso y de que se retiró.
+ *
+ * `cliente` permite llamarla dentro de una transacción (lo necesita la baja de
+ * un contacto); sin él se comporta igual que siempre.
  *
  * Devuelve cuántas filas se dieron de baja (0 si no había permiso).
  */
@@ -113,14 +153,15 @@ export async function revocarConsentimiento(
   canal: Canal,
   fuente: Fuente = "baja_admin",
   finalidad: Finalidad = "seguimiento_plan",
+  cliente: ClienteConsentimiento = prisma,
 ) {
   const ahora = new Date()
-  const { count } = await prisma.consentimiento.updateMany({
+  const { count } = await cliente.consentimiento.updateMany({
     where: { contacto_id: contactoId, canal, finalidad, revocado_at: null },
     data: { revocado_at: ahora },
   })
   if (count > 0) {
-    await prisma.consentimiento.create({
+    await cliente.consentimiento.create({
       data: {
         contacto_id: contactoId,
         canal,

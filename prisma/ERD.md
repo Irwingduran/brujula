@@ -454,6 +454,24 @@ erDiagram
     Int precio_acordado_centavos "❓"
     }
   
+
+  "Consentimiento_duplicados_20261202" {
+    String id "🗝️"
+    DateTime created_at 
+    String contacto_id "❓"
+    String lead_id "❓"
+    String canal 
+    String finalidad 
+    DateTime otorgado_at 
+    DateTime revocado_at "❓"
+    String version_aviso "❓"
+    String fuente 
+    String evidencia "❓"
+    String conservada_id 
+    String motivo 
+    DateTime respaldado_at 
+    }
+  
     "VisitaExterna" |o--|o "Lead" : "lead"
     "VisitaAgente" }o--|o "Lead" : "lead"
     "VisitaAgente" |o--|o "VisitaExterna" : "visita_externa"

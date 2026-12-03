@@ -804,3 +804,31 @@ model PlanModulo {
 
   @@unique([plan_id, modulo_id])
 }
+
+/// Respaldo de los permisos duplicados que salieron de "Consentimiento" al
+/// crear sus índices únicos (migración 20261202120000_consentimiento_unico).
+///
+/// No lo usa ningún código: existe para no destruir una constancia de
+/// consentimiento. Se declara aquí solo para que `prisma migrate diff` no lo
+/// vea como una tabla de más y pida borrarlo. Lo borra el dueño cuando
+/// confirme que ya no lo necesita.
+model ConsentimientoDuplicado {
+  id            String    @id
+  created_at    DateTime
+  contacto_id   String?
+  lead_id       String?
+  canal         String
+  finalidad     String
+  otorgado_at   DateTime
+  revocado_at   DateTime?
+  version_aviso String?
+  fuente        String
+  evidencia     String?
+
+  /// La fila que se quedó en "Consentimiento" en lugar de esta.
+  conservada_id String
+  motivo        String
+  respaldado_at DateTime
+
+  @@map("Consentimiento_duplicados_20261202")
+}
