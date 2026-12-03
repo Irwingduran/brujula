@@ -6,6 +6,7 @@ import { ConflictoDeIdempotencia, IdempotenciaEnCurso } from "./idempotencia"
 import type { Agente, Permiso } from "./permisos"
 import {
   puedeRegistrarRechazo,
+  registrarRechazoPorIp,
   revisarLimite,
   revisarLimitePorIp,
   segundosDeEspera,
@@ -96,6 +97,9 @@ export function rutaAgente(
 
     const auth = await autenticarAgente(request, opciones)
     if (!auth.ok) {
+      // Solo los rechazos gastan cupo por IP: un token válido no paga nada.
+      await registrarRechazoPorIp(ip)
+
       // La bitácora de rechazos tiene tope por IP: es constancia, no un
       // contador de ataques.
       const cupoDeBitacora = await puedeRegistrarRechazo(ip)

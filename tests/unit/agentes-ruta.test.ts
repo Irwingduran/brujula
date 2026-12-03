@@ -18,6 +18,8 @@ vi.mock("@/lib/agentes/core/auth", () => ({
 vi.mock("@/lib/agentes/core/rate-limit", () => ({
   revisarLimite: (...args: unknown[]) => limite(...args),
   revisarLimitePorIp: (...args: unknown[]) => limitePorIp(...args),
+  // M-1: la lectura no consume; esto es lo que consume, y solo en los rechazos.
+  registrarRechazoPorIp: async () => {},
   puedeRegistrarRechazo: (...args: unknown[]) => cupoDeBitacora(...args),
   TOPE_RECHAZOS: 5,
   segundosDeEspera: () => 7,

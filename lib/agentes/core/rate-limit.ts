@@ -1,6 +1,6 @@
 import { Ratelimit } from "@upstash/ratelimit"
 import { redis } from "@/lib/redis"
-import { contarEnMemoria, llaveDeIp } from "@/lib/auth/login-limite"
+import { contarEnMemoria, espiarEnMemoria, llaveDeIp } from "@/lib/auth/login-limite"
 import { esDeLectura, type Permiso } from "./permisos"
 
 // Límite de uso por credencial, con la misma fábrica y el mismo criterio que
@@ -49,8 +49,12 @@ export function modoDelLimite(): "observar" | "bloquear" {
 }
 
 // Cupo por IP, ANTES de autenticar. Protege de tokens inventados, no del uso
-// legítimo: 120 por minuto le sobra a cualquier agente real y a la vez evita
-// que alguien llene la bitácora y ocupe conexiones de base probando basura.
+// legítimo, y para que eso sea cierto solo cuentan los RECHAZOS: un agente con
+// credencial válida puede pedir todo el día sin gastar nada de este cupo. Si
+// contara todas las peticiones, un agente legítimo detrás de una IP compartida
+// —o simplemente trabajando rápido— se chocaría con un 429 que no le toca.
+//
+// 120 rechazos por minuto desde una misma IP ya es alguien probando basura.
 // Valor SUGERIDO, pendiente de confirmar. Con 0 se apaga.
 const IP_POR_MINUTO_SUGERIDO = 120
 
@@ -156,7 +160,12 @@ export async function puedeAnotarExcesoObservado(agente: string): Promise<boolea
 }
 
 /**
- * Cupo por IP, pensado para correr ANTES de autenticar.
+ * Cupo por IP, para correr ANTES de autenticar. SOLO LEE: no consume.
+ *
+ * Que solo lea es la mitad del diseño. La otra mitad es `registrarRechazoPorIp`,
+ * que es la única que consume y que se llama únicamente cuando la
+ * autenticación falló. Así un token válido nunca gasta cupo por IP, y el cupo
+ * cuenta exactamente lo que queríamos frenar: intentos con basura.
  *
  * Decisión explícita: sin Redis las rutas de agente quedan ABIERTAS (no se
  * corta a un agente legítimo porque Upstash no esté), pero el respaldo en
@@ -173,24 +182,53 @@ export async function revisarLimitePorIp(ip: string): Promise<ResultadoLimite> {
   const llave = llaveDeIp(ip)
   const limitador = crearLimitador("agente-ip", tokens)
 
-  if (!limitador) return conMemoria(llave, tokens)
+  if (!limitador) return espiandoMemoria(llave, tokens)
 
   try {
-    const r = await limitador.limit(llave)
-    return { success: r.success, limit: r.limit, remaining: r.remaining, reset: r.reset, degradado: false }
+    const r = await limitador.getRemaining(llave)
+    const agotado = r.remaining <= 0
+    if (agotado) console.warn("[agentes] cupo por IP agotado")
+    return { success: !agotado, limit: tokens, remaining: r.remaining, reset: r.reset, degradado: false }
   } catch (error) {
     console.error("[agentes] El limitador por IP no respondió; se usa el respaldo en memoria:", error)
-    return conMemoria(llave, tokens)
+    return espiandoMemoria(llave, tokens)
   }
 }
 
-/** Respaldo por instancia: best-effort, pero frena una inundación local. */
-function conMemoria(llave: string, tokens: number): ResultadoLimite {
-  const { excedido } = contarEnMemoria(`agente-ip:${llave}`, tokens, 60_000)
+/**
+ * Consume una unidad del cupo por IP. Se llama SOLO cuando la autenticación
+ * falló: es lo que hace que el cupo frene a quien prueba tokens y no al agente
+ * que trabaja.
+ *
+ * No lanza ni devuelve nada útil: lo que decide si se corta es la lectura de
+ * la siguiente petición.
+ */
+export async function registrarRechazoPorIp(ip: string) {
+  const tokens = cupoPorIp()
+  if (tokens === 0) return
+
+  const llave = llaveDeIp(ip)
+  const limitador = crearLimitador("agente-ip", tokens)
+  if (!limitador) {
+    contarEnMemoria(`agente-ip:${llave}`, tokens, 60_000)
+    return
+  }
+  try {
+    await limitador.limit(llave)
+  } catch (error) {
+    console.error("[agentes] No se pudo contar el rechazo por IP:", error)
+    contarEnMemoria(`agente-ip:${llave}`, tokens, 60_000)
+  }
+}
+
+/** Respaldo por instancia, también de solo lectura. */
+function espiandoMemoria(llave: string, tokens: number): ResultadoLimite {
+  const { excedido, intentos } = espiarEnMemoria(`agente-ip:${llave}`, tokens)
+  if (excedido) console.warn("[agentes] cupo por IP agotado")
   return {
     success: !excedido,
     limit: tokens,
-    remaining: 0,
+    remaining: Math.max(0, tokens - intentos),
     reset: Date.now() + 60_000,
     degradado: true,
   }
@@ -201,8 +239,13 @@ function conMemoria(llave: string, tokens: number): ResultadoLimite {
  *
  * Sin esto, cualquiera con un token inventado llena `AuditoriaAgente`: cada
  * 401 escribía una fila. Se permiten las primeras 5 por minuto; en la sexta se
- * escribe UNA fila `auth.rechazo_masivo` con el conteo, y de ahí en adelante
- * nada. Los éxitos no pasan por aquí: siempre se registran.
+ * escribe UNA fila `auth.rechazo_masivo`, y de ahí en adelante nada. Los
+ * éxitos no pasan por aquí: siempre se registran.
+ *
+ * OJO al leer esa fila: `intentos_en_ventana` es el conteo AL MOMENTO DE
+ * ESCRIBIRLA (siempre 6, el que disparó el tope), no el total de la ventana.
+ * Los intentos que siguen se cuentan en Redis pero no actualizan la fila. Para
+ * saber el total real hay que mirar el contador, no la bitácora.
  */
 export async function puedeRegistrarRechazo(
   ip: string,

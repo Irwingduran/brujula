@@ -6,6 +6,7 @@ import {
   modoDelLimite,
   puedeAnotarExcesoObservado,
   puedeRegistrarRechazo,
+  registrarRechazoPorIp,
   revisarLimite,
   revisarLimitePorIp,
   segundosDeEspera,
@@ -141,6 +142,10 @@ function autenticarPorVariable(agente: Agente, permiso: Permiso, token: string):
  * Atajo para las rutas que solo necesitan un sí o un no y que ya tienen su
  * propia respuesta de rechazo (Kioto y Estocolmo). Deja la constancia en la
  * bitácora en los dos casos.
+ *
+ * @deprecated La reemplaza `autorizarAgenteConLimites`, que además revisa el
+ * cupo por IP, el cupo del agente y el tope de la bitácora. Esta se conserva
+ * solo por si alguien la importa; las cuatro rutas ya no la usan.
  */
 export async function autorizarAgenteConBitacora(
   request: Request,
@@ -201,6 +206,9 @@ export async function autorizarAgenteConLimites(
   // 2) ¿Quién es?
   const resultado = await autenticarAgente(request, opciones)
   if (!resultado.ok) {
+    // Solo los rechazos gastan cupo por IP: un token válido no paga nada.
+    await registrarRechazoPorIp(ip)
+
     const cupoDeBitacora = await puedeRegistrarRechazo(ip)
     if (cupoDeBitacora.registrar) {
       registrarAuditoriaEnSegundoPlano({
