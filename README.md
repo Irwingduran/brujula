@@ -1,6 +1,6 @@
 # Brújula
 
-Diagnóstico digital gratuito para pymes en México: qué arreglar primero y qué no comprar todavía.
+Plan de desarrollo modular para pymes en México. El diagnóstico gratuito es la puerta de entrada.
 Next.js 16 (App Router), React 19, Tailwind 4, framer-motion 12, Prisma.
 
 ```bash
@@ -8,6 +8,89 @@ pnpm install
 pnpm dev        # http://localhost:3000
 pnpm build      # prisma generate + next build
 ```
+
+## Qué es Brújula
+
+Un plan de desarrollo modular para negocios pequeños en México. El diagnóstico
+gratuito es solo la puerta de entrada y el primer paso del plan: dice qué
+arreglar primero y qué no comprar todavía.
+
+Lo que viene después son módulos, y los módulos están aislados. Cada uno se
+contrata, se entrega y se cobra por separado, y ninguno depende de haber
+comprado otro: se puede empezar por el que haga falta y parar ahí.
+
+Los nombres, el contenido y los precios de los módulos son **[POR DEFINIR]**.
+
+## Agentes
+
+Tres agentes apoyan al dueño, cada uno en lo suyo:
+
+- **Kioto** — visitas por fuera: mira el negocio como lo vería un cliente.
+- **Estocolmo** — validación de diagnósticos.
+- **Lisboa** — seguimiento de clientes.
+
+**Ningún agente envía mensajes a clientes**: eso lo hace una persona, a mano.
+
+Lo que sí cambia por agente es cuánta revisión hay en medio, y conviene saberlo
+tal como está en el código:
+
+- **Kioto** deja su visita para que el dueño la apruebe. Solo se aprueba sola
+  con `AGENTE_VISITAS_AUTOMATICAS=1`, y ni entonces si la confianza es «baja» o
+  no hay criterios con evidencia.
+- **Estocolmo** publica su resultado **solo** mientras el ajuste
+  `publicacion_automatica` siga prendido, y **nace prendido**. Apagarlo deja el
+  resultado esperando el botón del admin.
+- **Lisboa** todavía no tiene API en `main`: hoy trabaja en modo manual.
+
+Los tres comparten el núcleo de `lib/agentes/core`: credenciales guardadas como
+hash, bitácora de cada llamada, idempotencia por agente y cupos de uso.
+
+## Mapa de carpetas
+
+- `app/` — las rutas. `app/diagnostico/` es el wizard, `app/resultado/` lo que
+  ve el negocio, `app/admin/(panel)/` el panel interno y `app/api/` la API.
+- `components/` — la interfaz, compartida entre el wizard, el resultado y el panel.
+- `lib/diagnostico/` — el diagnóstico: cómo se arma y cómo se guarda.
+- `lib/agentes/` — el núcleo de agentes (`core/`) y lo que cuelga de él.
+- `lib/comercial/` — contactos y seguimiento: etapas, historial y consentimiento.
+- `lib/validador/` — el contrato con Estocolmo y lo que hace con su resultado.
+- `lib/visitas/` — el contrato con Kioto: encargo, resultado y aprobación.
+- `prisma/` — `schema.prisma`, las `migrations/` y el diagrama en `ERD.md`.
+- `scripts/` — herramientas de línea de comandos: `agentes/` para operar los
+  agentes y `ci/` para los candados del build.
+- `tests/` — `unit/` sin base ni servidor, `api/` contra la app y una base
+  local desechable, `e2e/` con Playwright, y `support/` con el arnés.
+
+## Correr y probar
+
+```bash
+pnpm install
+pnpm dev                    # http://localhost:3000
+
+pnpm lint
+pnpm exec tsc --noEmit
+
+pnpm test:unit              # sin base ni servidor
+pnpm test:api               # levanta la app y una base local desechable
+pnpm test:e2e               # Playwright
+pnpm build                  # prisma generate + next build
+```
+
+`pnpm test:api` necesita **Postgres 17 con pgvector** en la máquina. Crea una
+base nueva en cada corrida y la borra al terminar: **nunca toca producción**.
+Por defecto busca los binarios en `/opt/homebrew/opt/postgresql@17/bin`; con
+otra instalación, apúntalos con `PG_BIN`.
+
+Para las variables de entorno, copia [`.env.example`](.env.example) a `.env` y
+llena lo que necesites. Ese archivo explica para qué sirve cada una; los
+valores no están ahí y no se suben al repo.
+
+## Migraciones
+
+Se aplican con `pnpm exec prisma migrate deploy`, **antes** del deploy. El build
+de producción falla a propósito si hay migraciones sin aplicar
+(`scripts/ci/verificar-migraciones.mjs`): más vale un deploy que no sale que un
+sitio pidiendo columnas que no existen.
 
 ## FIX_NOTES
 

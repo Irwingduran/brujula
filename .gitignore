@@ -9,7 +9,11 @@ out
 /lib/generated/prisma
 /RAG
 
-# Documentation and scripts (local only)
+# Documentation and scripts (local only). De docs/ se versiona UN archivo: el
+# contrato con Kioto, que nueve lugares del código citan por nombre. El resto
+# de la carpeta son planes internos y sigue fuera (el repo es público).
+/docs/*
+!/docs/AGENTE_VISITA_EXTERNA.md
 /scripts/*
 # Excepciones: los scripts que escriben en la BD de producción o que corren
 # en CI se versionan, para no depender de la copia local de cada máquina.
@@ -20,7 +24,6 @@ out
 !/scripts/check-copy.mjs
 !/scripts/ci/
 !/scripts/agentes/
-/docs
 
 # macOS system files
 .DS_Store
