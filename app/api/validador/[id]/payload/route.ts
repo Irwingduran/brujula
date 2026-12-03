@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto"
 import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
-import { autorizarValidadorAsync } from "@/lib/validador/auth"
+import { autorizarValidadorDetallado } from "@/lib/validador/auth"
+import { respuestaDeFachada } from "@/lib/agentes/core/fachada"
 
 export const runtime = "nodejs"
 
@@ -19,9 +20,8 @@ export const runtime = "nodejs"
 // él va a procesar.
 export async function GET(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  if (!(await autorizarValidadorAsync(request, { accion: "validacion.payload", recurso: `validacion:${id}`, escribe: false }))) {
-    return NextResponse.json({ error: "No autorizado" }, { status: 401 })
-  }
+  const permiso = await autorizarValidadorDetallado(request, { accion: "validacion.payload", recurso: `validacion:${id}`, escribe: false })
+  if (permiso !== "ok") return respuestaDeFachada(permiso)
 
   const v = await prisma.validacion.findUnique({ where: { id }, select: { enviado: true } })
   if (!v) {

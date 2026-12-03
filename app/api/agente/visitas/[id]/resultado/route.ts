@@ -1,7 +1,8 @@
 import { NextResponse } from "next/server"
 import type { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
-import { autorizarAgenteAsync } from "@/lib/visitas/agente-auth"
+import { autorizarAgenteDetallado } from "@/lib/visitas/agente-auth"
+import { respuestaDeFachada } from "@/lib/agentes/core/fachada"
 import { ResultadoAgenteSchema, depurarResultado, type CapturaSubida } from "@/lib/visitas/agente-resultado"
 import { aprobarVisitaAgente, visitasAutomaticas } from "@/lib/visitas/aprobar"
 import { encargarSiProcede } from "@/lib/validador/encargar"
@@ -14,9 +15,8 @@ export const runtime = "nodejs"
 // queda `lista` y no toca el resultado público hasta que el admin la apruebe.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  if (!(await autorizarAgenteAsync(request, { accion: "visita.resultado", recurso: `visita:${id}` }))) {
-    return NextResponse.json({ error: "No autorizado" }, { status: 401 })
-  }
+  const permiso = await autorizarAgenteDetallado(request, { accion: "visita.resultado", recurso: `visita:${id}` })
+  if (permiso !== "ok") return respuestaDeFachada(permiso)
 
   let body: unknown
   try {
