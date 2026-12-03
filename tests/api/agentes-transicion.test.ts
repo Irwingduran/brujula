@@ -91,11 +91,24 @@ describe("estadoDeTransicion", () => {
     expect(de(estados, "kioto").veredicto).toContain("no la ha usado")
   })
 
-  it("con la variable ya vacía lo dice y no pide nada más", async () => {
+  it("el veredicto NO depende de la variable del entorno local", async () => {
+    // Este script corre en la máquina de quien lo invoca, donde la variable
+    // casi nunca está puesta. Si el veredicto la mirara, diría «ya está
+    // vacía» justo cuando en Vercel sigue puesta: el peor momento para
+    // decirle a alguien que puede dejar de preocuparse.
     await credencial("estocolmo", { last_used_at: haceDias(1) })
-    const estados = await estadoDeTransicion(base, { env: {} })
-    expect(de(estados, "estocolmo").variableDefinida).toBe(false)
-    expect(de(estados, "estocolmo").veredicto).toBe("la variable ya está vacía")
+
+    const sinVariable = await estadoDeTransicion(base, { env: {} })
+    const conVariable = await estadoDeTransicion(base, { env: { VALIDADOR_TOKEN: CENTINELA } })
+
+    // Mismo veredicto en los dos entornos: solo cambia el dato informativo.
+    expect(de(sinVariable, "estocolmo").veredicto).toBe("seguro vaciar la variable")
+    expect(de(conVariable, "estocolmo").veredicto).toBe("seguro vaciar la variable")
+    expect(de(sinVariable, "estocolmo").seguroVaciar).toBe(true)
+    expect(de(conVariable, "estocolmo").seguroVaciar).toBe(true)
+
+    expect(de(sinVariable, "estocolmo").variableDefinida).toBe(false)
+    expect(de(conVariable, "estocolmo").variableDefinida).toBe(true)
   })
 
   it("Lisboa no tiene camino por variable: nada que vaciar", async () => {
