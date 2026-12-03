@@ -13,7 +13,7 @@ import { ESTADOS_BORRADOR_VIVOS } from "@/lib/agentes/estados"
 import { completarTarea, guardarSenales, TareaNoAplicable } from "@/lib/agentes/lisboa/completar"
 import {
   BloqueLisboaSchema,
-  motivoDeError,
+  detalleDeError,
   primerError,
   type BloqueLisboa,
 } from "@/lib/agentes/lisboa/contrato"
@@ -41,7 +41,7 @@ export const POST = rutaAgente(
       throw new ErrorDeAgente(
         "sin_permiso",
         "El bloque completa la tarea: la credencial también necesita tareas:write",
-        "falta_tareas_write",
+        { codigo: "falta_tareas_write" },
       )
     }
 
@@ -52,7 +52,7 @@ export const POST = rutaAgente(
       // o enlace sale aquí —antes de buscar la tarea— y no al final de la
       // secuencia de revisiones. A propósito: así no se toca la base por un
       // texto que de todos modos no se podría usar.
-      throw new ErrorDeAgente("validacion", primerError(parsed.error), motivoDeError(parsed.error))
+      throw new ErrorDeAgente("validacion", primerError(parsed.error), detalleDeError(parsed.error))
     }
     const bloque = parsed.data
 
@@ -80,7 +80,7 @@ export const POST = rutaAgente(
 
 /** Lo que falló de forma que deja señal: sale como 422, no como excepción. */
 type Rechazo = {
-  motivo: "sin_consentimiento" | "tope_alcanzado"
+  codigo: "sin_consentimiento" | "tope_alcanzado"
   mensaje: string
   senal: "sin_consentimiento" | "en_riesgo"
   contactoId: string
@@ -125,7 +125,7 @@ async function aplicarBloque(bloque: BloqueLisboa): Promise<RespuestaDeAgente> {
           // 1) Permiso. Sin esto no hay borrador, y punto.
           if (!(await tieneConsentimiento(tarea.contacto_id, canal))) {
             rechazo = {
-              motivo: "sin_consentimiento",
+              codigo: "sin_consentimiento",
               mensaje: `No hay permiso vigente para ${canal}`,
               senal: "sin_consentimiento",
               contactoId: tarea.contacto_id,
@@ -138,7 +138,7 @@ async function aplicarBloque(bloque: BloqueLisboa): Promise<RespuestaDeAgente> {
           const sinRespuesta = await contarSinRespuesta(tx, tarea.contacto_id, canal)
           if (sinRespuesta >= tope) {
             rechazo = {
-              motivo: "tope_alcanzado",
+              codigo: "tope_alcanzado",
               mensaje: `Ya hay ${sinRespuesta} mensajes sin respuesta por ${canal} (tope ${tope})`,
               senal: "en_riesgo",
               contactoId: tarea.contacto_id,
@@ -155,7 +155,7 @@ async function aplicarBloque(bloque: BloqueLisboa): Promise<RespuestaDeAgente> {
             throw new ErrorDeAgente(
               "conflicto",
               "Ya hay un borrador vivo para esa tarea y canal",
-              "borrador_duplicado",
+              { codigo: "borrador_duplicado" },
             )
           }
 
@@ -164,14 +164,14 @@ async function aplicarBloque(bloque: BloqueLisboa): Promise<RespuestaDeAgente> {
             throw new ErrorDeAgente(
               "validacion",
               "El contacto no tiene correo para ese canal",
-              "sin_dato_de_envio",
+              { codigo: "sin_dato_de_envio" },
             )
           }
           if (canal === "whatsapp" && !normalizarTelefonoMx(contacto.telefono ?? "")) {
             throw new ErrorDeAgente(
               "validacion",
               "El contacto no tiene un teléfono utilizable",
-              "sin_dato_de_envio",
+              { codigo: "sin_dato_de_envio" },
             )
           }
 
@@ -263,7 +263,7 @@ async function responderRechazo(rechazo: Rechazo, bloque: BloqueLisboa): Promise
   // request_id cuando el dueño registre el permiso.
   return {
     status: 422,
-    cuerpo: cuerpoDeError("validacion", rechazo.mensaje, rechazo.motivo),
+    cuerpo: cuerpoDeError("validacion", rechazo.mensaje, { codigo: rechazo.codigo }),
   }
 }
 
@@ -296,7 +296,7 @@ function traducirConflicto(error: unknown): never {
     throw new ErrorDeAgente(
       "conflicto",
       "Ya hay un borrador con ese request_id",
-      "borrador_duplicado",
+      { codigo: "borrador_duplicado" },
     )
   }
   throw error

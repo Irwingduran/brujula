@@ -122,8 +122,8 @@ export const BloqueLisboaSchema = z
   })
   .strict()
   .superRefine((bloque, ctx) => {
-    const error = (message: string, path: (string | number)[], motivo?: string) =>
-      ctx.addIssue({ code: "custom", message, path, ...(motivo ? { params: { motivo } } : {}) })
+    const error = (message: string, path: (string | number)[], codigo?: string) =>
+      ctx.addIssue({ code: "custom", message, path, ...(codigo ? { params: { codigo } } : {}) })
 
     const { resultado } = bloque.completar
 
@@ -187,16 +187,16 @@ export function primerError(error: z.ZodError): string {
 }
 
 /**
- * El motivo fino de un 422, cuando lo hay.
+ * El código fino de un 422 del contrato, cuando lo hay.
  *
  * Hoy solo distingue `contenido_no_permitido`: para Lisboa no es lo mismo «te
  * falta un campo» que «ese texto trae un precio», porque lo segundo se corrige
  * reescribiendo el mensaje y lo primero es un error de formato.
  */
-export function motivoDeError(error: z.ZodError): string | undefined {
+export function detalleDeError(error: z.ZodError): { codigo: string } | undefined {
   for (const issue of error.issues) {
     const params = (issue as { params?: Record<string, unknown> }).params
-    if (typeof params?.motivo === "string") return params.motivo
+    if (typeof params?.codigo === "string") return { codigo: params.codigo }
   }
   return undefined
 }

@@ -21,10 +21,18 @@ export const GET = rutaAgente(
     const ficha = await armarFicha(idDeLaRuta(request))
     if (!ficha) throw new ErrorDeAgente("no_encontrado", "Ese cliente no existe")
 
-    const { version: _version, ...resto } = ficha
-    return respuestaOk(resto)
+    // `respuestaOk` pone su propio `version: 1`, así que el de la ficha se
+    // omite en vez de duplicarse.
+    return respuestaOk(sinVersion(ficha))
   },
 )
+
+/** La ficha sin su `version`, que la pone el envoltorio. */
+function sinVersion<T extends { version: unknown }>(ficha: T) {
+  const copia: Record<string, unknown> = { ...ficha }
+  delete copia.version
+  return copia
+}
 
 /** .../clientes/<id>/ficha */
 function idDeLaRuta(request: Request) {

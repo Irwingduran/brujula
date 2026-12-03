@@ -48,24 +48,29 @@ const STATUS_POR_CODIGO: Record<CodigoError, number> = {
 /**
  * Error que una ruta de agente puede lanzar para que salga con su código.
  *
- * `motivo` es el detalle fino dentro de un mismo código: un 422 puede ser
- * `sin_consentimiento` o `tope_alcanzado`, y un agente que solo ve
- * "validacion" no sabe si reintentar o avisarle al dueño. El `codigo` se
- * queda como está —la lista corta y estable— y el motivo va al lado.
+ * `detalle` es el código fino dentro de uno genérico: un 422 puede ser
+ * `sin_consentimiento`, `tope_alcanzado` o `contenido_no_permitido`, y un
+ * agente que solo ve "validacion" no sabe si reintentar, reescribir el texto o
+ * avisarle al dueño. La lista de `codigo` se queda corta y estable, y el fino
+ * viaja en `error.detalle.codigo` —además de quedar en la bitácora.
  */
 export class ErrorDeAgente extends Error {
   constructor(
     readonly codigo: CodigoError,
     mensaje: string,
-    readonly motivo?: string,
+    readonly detalle?: Record<string, unknown>,
   ) {
     super(mensaje)
   }
 }
 
 /** El cuerpo de error del contrato, en un solo lugar. */
-export function cuerpoDeError(codigo: CodigoError, mensaje: string, motivo?: string) {
-  return { version: VERSION_API, error: { codigo, mensaje, ...(motivo ? { motivo } : {}) } }
+export function cuerpoDeError(
+  codigo: CodigoError,
+  mensaje: string,
+  detalle?: Record<string, unknown>,
+) {
+  return { version: VERSION_API, error: { codigo, mensaje, ...(detalle ? { detalle } : {}) } }
 }
 
 export function statusDeCodigo(codigo: CodigoError) {
@@ -75,9 +80,9 @@ export function statusDeCodigo(codigo: CodigoError) {
 export function respuestaError(
   codigo: CodigoError,
   mensaje: string,
-  opciones?: { headers?: Record<string, string>; motivo?: string },
+  opciones?: { headers?: Record<string, string>; detalle?: Record<string, unknown> },
 ) {
-  return NextResponse.json(cuerpoDeError(codigo, mensaje, opciones?.motivo), {
+  return NextResponse.json(cuerpoDeError(codigo, mensaje, opciones?.detalle), {
     status: STATUS_POR_CODIGO[codigo],
     ...(opciones?.headers ? { headers: opciones.headers } : {}),
   })
@@ -203,9 +208,9 @@ export function rutaAgente(
           credencial_id,
           resultado: "rechazado",
           status_http: STATUS_POR_CODIGO[error.codigo],
-          detalle: { codigo: error.codigo, ...(error.motivo ? { motivo: error.motivo } : {}) },
+          detalle: { codigo: error.codigo, ...(error.detalle ?? {}) },
         })
-        return respuestaError(error.codigo, error.message, { motivo: error.motivo })
+        return respuestaError(error.codigo, error.message, { detalle: error.detalle })
       }
       console.error(`[agentes] ${opciones.accion} falló:`, error)
       await registrarAuditoria({

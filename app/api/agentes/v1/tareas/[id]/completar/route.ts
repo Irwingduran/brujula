@@ -42,7 +42,7 @@ export const POST = rutaAgente(
       throw new ErrorDeAgente(
         "validacion",
         'El resultado "borrador_listo" va por POST /borradores, que es el que crea el mensaje',
-        "resultado_no_aplicable",
+        { codigo: "resultado_no_aplicable" },
       )
     }
 
