@@ -10,7 +10,12 @@ import { randomUUID } from "node:crypto"
 import { base } from "../support/base"
 
 vi.mock("@/lib/prisma", async () => ({ prisma: (await import("../support/base")).base }))
-import { adoptarConsentimientosDelLead, otorgarConsentimiento, tieneConsentimiento } from "@/lib/agentes/consentimiento"
+import {
+  adoptarConsentimientosDelLead,
+  otorgarConsentimiento,
+  revocarConsentimiento,
+  tieneConsentimiento,
+} from "@/lib/agentes/consentimiento"
 import { asegurarContactoDeLead, vincularPromocion } from "@/lib/comercial/events"
 import { guardarContacto } from "@/lib/comercial/store"
 import type { ContactoInput } from "@/lib/comercial/contracts"
@@ -209,5 +214,100 @@ describe("adoptar fusiona en vez de pisar", () => {
     const c = await contacto({ lead_id: l.id })
     const r = await base.$transaction(async (tx) => adoptarConsentimientosDelLead(tx, l.id, c.id))
     expect(r).toEqual({ adoptadas: 0, noReasignadas: 0 })
+  })
+})
+
+// La baja tiene que aguantar una adopción posterior. Antes no: la fila del
+// lead que la fusión dejaba vigente sobrevivía a la revocación, la siguiente
+// adopción la ligaba al contacto como permiso vigente, y de ahí en adelante
+// `otorgarConsentimiento` devolvía esa fila vieja en vez de crear el permiso
+// nuevo. Resultado: la baja se deshacía sola y re-consentir ya no servía.
+describe("una baja no se deshace por una adopción posterior", () => {
+  async function conFusion() {
+    const l = await lead()
+    const c = await contacto({ lead_id: l.id })
+    // El contacto ya tiene el permiso, así que la fila del lead se fusiona
+    // (queda vigente y sin contacto).
+    await otorgarConsentimiento({ contacto_id: c.id, canal: "email", fuente: "wizard" })
+    await permisoDelWizard(l.id)
+    await base.$transaction(async (tx) => adoptarConsentimientosDelLead(tx, l.id, c.id))
+
+    const colgando = await base.consentimiento.findFirst({
+      where: { lead_id: l.id, contacto_id: null, revocado_at: null },
+    })
+    expect(colgando, "la fusión debe dejar la fila del lead vigente y sin contacto").not.toBeNull()
+    return { l, c }
+  }
+
+  it("revocar también cierra la fila que quedó colgando del lead", async () => {
+    const { l, c } = await conFusion()
+    await revocarConsentimiento(c.id, "email")
+
+    expect(
+      await base.consentimiento.count({ where: { lead_id: l.id, contacto_id: null, revocado_at: null } }),
+    ).toBe(0)
+    expect(await tieneConsentimiento(c.id, "email")).toBe(false)
+  })
+
+  it("y volver a ligar por los tres caminos no lo revive", async () => {
+    const { l, c } = await conFusion()
+    await revocarConsentimiento(c.id, "email")
+
+    const s = await sesionDeWizard()
+    await base.contactoComercial.update({ where: { id: c.id }, data: { wizard_session_id: s.id } })
+
+    await base.$transaction(async (tx) => vincularPromocion(tx, s.id, l.id))
+    await asegurarContactoDeLead(l.id)
+    await base.$transaction(async (tx) => adoptarConsentimientosDelLead(tx, l.id, c.id))
+
+    expect(await base.consentimiento.count({ where: { contacto_id: c.id, revocado_at: null } })).toBe(0)
+    expect(await tieneConsentimiento(c.id, "email")).toBe(false)
+  })
+
+  it("una fila del lead anterior a la baja se adopta REVOCADA, no vigente", async () => {
+    const { l, c } = await conFusion()
+    await revocarConsentimiento(c.id, "email")
+    await base.$transaction(async (tx) => adoptarConsentimientosDelLead(tx, l.id, c.id))
+
+    // Se adoptó (ya es del contacto) pero con su revocado_at puesto.
+    const adoptada = await base.consentimiento.findFirst({
+      where: { contacto_id: c.id, canal: "email", fuente: "wizard" },
+      orderBy: { otorgado_at: "asc" },
+    })
+    expect(adoptada?.revocado_at).not.toBeNull()
+  })
+
+  it("después de la baja, re-consentir SÍ funciona", async () => {
+    const { l, c } = await conFusion()
+    await revocarConsentimiento(c.id, "email")
+    await base.$transaction(async (tx) => adoptarConsentimientosDelLead(tx, l.id, c.id))
+
+    await otorgarConsentimiento({
+      contacto_id: c.id,
+      canal: "email",
+      fuente: "wizard",
+      otorgado_at: new Date(Date.now() + 1000),
+      evidencia: "prueba de adopción",
+    })
+    expect(await tieneConsentimiento(c.id, "email")).toBe(true)
+  })
+
+  it("un permiso del lead POSTERIOR a la baja sí se adopta vigente", async () => {
+    const { l, c } = await conFusion()
+    await revocarConsentimiento(c.id, "email")
+
+    // El cliente volvió a aceptar por el wizard, después de la baja.
+    await base.consentimiento.create({
+      data: {
+        lead_id: l.id,
+        canal: "email",
+        finalidad: "seguimiento_plan",
+        fuente: "wizard",
+        otorgado_at: new Date(Date.now() + 60_000),
+        evidencia: "prueba de adopción",
+      },
+    })
+    await base.$transaction(async (tx) => adoptarConsentimientosDelLead(tx, l.id, c.id))
+    expect(await tieneConsentimiento(c.id, "email")).toBe(true)
   })
 })
