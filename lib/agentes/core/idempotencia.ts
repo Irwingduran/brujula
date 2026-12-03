@@ -167,19 +167,44 @@ async function ejecutarYGuardar(
   }
 
   if (respuesta.status >= 200 && respuesta.status < 300) {
-    await prisma.idempotenciaAgente.update({
-      where: { agente_request_id: llave },
-      data: {
-        estado: "completada",
-        status_http: respuesta.status,
-        respuesta: JSON.parse(JSON.stringify(respuesta.cuerpo)),
-      },
-    })
+    await completar(llave, respuesta)
   } else {
     await liberar(llave)
   }
 
   return { ...respuesta, duplicado: false }
+}
+
+/**
+ * Marca la reserva como completada con su respuesta. Reintenta una vez si el
+ * UPDATE falla, y si vuelve a fallar NO lanza: la acción ya se ejecutó y su
+ * respuesta es buena, así que tumbarla aquí sería lo peor de los dos mundos
+ * —el efecto hecho y el agente creyendo que falló—, y un reintento del agente
+ * repetiría el efecto de verdad.
+ *
+ * El precio de no lanzar es que la reserva se queda en `en_curso`: un reintento
+ * con la misma clave esperará y recibirá un 409, y la purga la recoge cuando
+ * venza. Es un precio chico comparado con duplicar la escritura.
+ */
+async function completar(llave: Llave, respuesta: RespuestaDeAgente) {
+  const datos = {
+    estado: "completada",
+    status_http: respuesta.status,
+    respuesta: JSON.parse(JSON.stringify(respuesta.cuerpo)),
+  }
+  for (const intento of [1, 2]) {
+    try {
+      await prisma.idempotenciaAgente.update({ where: { agente_request_id: llave }, data: datos })
+      return
+    } catch (error) {
+      if (intento === 2) {
+        console.error(
+          "[agentes] No se pudo cerrar la reserva de idempotencia; la respuesta se devuelve igual:",
+          error,
+        )
+      }
+    }
+  }
 }
 
 /** Borra la reserva, y solo la reserva: nunca una respuesta ya guardada. */
