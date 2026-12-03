@@ -37,7 +37,7 @@ async function main() {
 
   const resumen = aplicar
     ? await anonimizarContacto(id, { solicitadoPor: solicitadoPor!, neutralizarEventos: incluirEventos })
-    : await ensayoDeBaja(id)
+    : await ensayoDeBaja(id, { neutralizarEventos: incluirEventos })
 
   console.log("")
   console.log(aplicar ? "  APLICADO" : "  ENSAYO (no se escribió nada; agrega --aplicar)")
@@ -45,7 +45,18 @@ async function main() {
   console.log("  ────────────────────────────────────────────")
 
   if (resumen.yaAnonimizado) {
-    console.log("  Ya estaba anonimizado: no hay nada que hacer.")
+    if (resumen.eventosNeutralizados > 0) {
+      console.log(
+        aplicar
+          ? `  Ya estaba anonimizado. Se neutralizó el historial: ${resumen.eventosNeutralizados} eventos.`
+          : `  Ya estaba anonimizado, pero el historial sigue con datos: ${resumen.eventosNeutralizados} eventos por neutralizar.`,
+      )
+    } else {
+      console.log("  Ya estaba anonimizado: no hay nada que hacer.")
+      if (!incluirEventos) {
+        console.log("  (si el historial todavía tiene datos, prueba con --incluir-eventos)")
+      }
+    }
     console.log("")
     return
   }

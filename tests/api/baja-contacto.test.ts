@@ -344,3 +344,85 @@ describe("guardas", () => {
     expect(await base.eventoComercial.count({ where: { request_id: `baja:${contacto.id}` } })).toBe(0)
   })
 })
+
+// Punto 2 de la revisión: el historial se puede neutralizar DESPUÉS, cuando la
+// baja ya se aplicó sin esa opción. Si no, la única salida sería no haberlo
+// decidido nunca.
+describe("neutralizar el historial como segundo paso", () => {
+  it("sobre un contacto ya anonimizado, limpia los eventos anteriores", async () => {
+    const { lead, contacto } = await escenario()
+    await anonimizarContacto(contacto.id, { solicitadoPor: "folio-2026-001" })
+    // Primera corrida sin la opción: los datos siguen en el historial.
+    expect((await rastrosDe(contacto.id, lead.id)).textoConEventos).toContain(CENTINELA)
+
+    const segunda = await anonimizarContacto(contacto.id, {
+      solicitadoPor: "folio-2026-001",
+      neutralizarEventos: true,
+    })
+    expect(segunda.yaAnonimizado).toBe(true)
+    expect(segunda.eventosNeutralizados).toBeGreaterThan(0)
+
+    const despues = await rastrosDe(contacto.id, lead.id)
+    expect(despues.textoConEventos).not.toContain(CENTINELA)
+    expect(despues.textoConEventos).not.toContain(TELEFONO)
+  })
+
+  it("no toca la constancia de la baja: es la prueba de que se atendió", async () => {
+    const { contacto } = await escenario()
+    await anonimizarContacto(contacto.id, { solicitadoPor: "folio-2026-001" })
+    await anonimizarContacto(contacto.id, { solicitadoPor: "folio-2026-001", neutralizarEventos: true })
+
+    const constancia = await base.eventoComercial.findUniqueOrThrow({
+      where: { request_id: `baja:${contacto.id}` },
+    })
+    expect(constancia.nota).toContain("folio-2026-001")
+    expect(constancia.nota).not.toBe(MARCA)
+
+    // Y deja su propia constancia del segundo paso.
+    const delHistorial = await base.eventoComercial.findUniqueOrThrow({
+      where: { request_id: `baja-eventos:${contacto.id}` },
+    })
+    expect(delHistorial.autor_tipo).toBe("sistema")
+    expect(delHistorial.nota).toContain("folio-2026-001")
+  })
+
+  it("es idempotente: la tercera vez ya no hace nada", async () => {
+    const { contacto } = await escenario()
+    await anonimizarContacto(contacto.id, { solicitadoPor: "folio-2026-001" })
+    await anonimizarContacto(contacto.id, { solicitadoPor: "folio-2026-001", neutralizarEventos: true })
+    const eventos = await base.eventoComercial.count({ where: { contacto_id: contacto.id } })
+
+    const tercera = await anonimizarContacto(contacto.id, {
+      solicitadoPor: "folio-2026-001",
+      neutralizarEventos: true,
+    })
+    expect(tercera.eventosNeutralizados).toBe(0)
+    expect(await base.eventoComercial.count({ where: { contacto_id: contacto.id } })).toBe(eventos)
+  })
+
+  it("si la baja ya se hizo CON la opción, no hay segundo paso", async () => {
+    const { contacto } = await escenario()
+    await anonimizarContacto(contacto.id, { solicitadoPor: "folio-2026-001", neutralizarEventos: true })
+    const otra = await anonimizarContacto(contacto.id, {
+      solicitadoPor: "folio-2026-001",
+      neutralizarEventos: true,
+    })
+    expect(otra.eventosNeutralizados).toBe(0)
+    expect(
+      await base.eventoComercial.count({ where: { request_id: `baja-eventos:${contacto.id}` } }),
+    ).toBe(0)
+  })
+
+  it("el ensayo avisa de los eventos que quedan por limpiar, sin escribir", async () => {
+    const { lead, contacto } = await escenario()
+    await anonimizarContacto(contacto.id, { solicitadoPor: "folio-2026-001" })
+
+    const sinOpcion = await ensayoDeBaja(contacto.id)
+    expect(sinOpcion).toMatchObject({ yaAnonimizado: true, eventosNeutralizados: 0 })
+
+    const conOpcion = await ensayoDeBaja(contacto.id, { neutralizarEventos: true })
+    expect(conOpcion.eventosNeutralizados).toBeGreaterThan(0)
+    // Y no escribió: los datos siguen ahí.
+    expect((await rastrosDe(contacto.id, lead.id)).textoConEventos).toContain(CENTINELA)
+  })
+})

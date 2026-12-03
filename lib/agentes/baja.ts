@@ -58,17 +58,38 @@ const VACIO: ResumenBaja = {
 }
 
 /** Lo que haría, sin escribir nada. */
-export async function ensayoDeBaja(contactoId: string): Promise<ResumenBaja> {
+export async function ensayoDeBaja(
+  contactoId: string,
+  { neutralizarEventos = false } = {},
+): Promise<ResumenBaja> {
   const contacto = await prisma.contactoComercial.findUnique({
     where: { id: contactoId },
     select: { id: true, lead_id: true },
   })
   if (!contacto) throw new Error(`No existe el contacto ${contactoId}`)
 
-  const yaAnonimizado = Boolean(
-    await prisma.eventoComercial.findUnique({ where: { request_id: `baja:${contactoId}` } }),
-  )
-  if (yaAnonimizado) return { ...VACIO, yaAnonimizado: true }
+  const constancia = await prisma.eventoComercial.findUnique({
+    where: { request_id: `baja:${contactoId}` },
+  })
+  if (constancia) {
+    // Ya anonimizado. Si se pide neutralizar el historial y la primera corrida
+    // no lo hizo, todavía queda algo que hacer: contarlo.
+    const seNeutralizaron =
+      (constancia.estado as { eventos_neutralizados?: boolean } | null)?.eventos_neutralizados === true
+    const faltaElHistorial =
+      neutralizarEventos &&
+      !seNeutralizaron &&
+      !(await prisma.eventoComercial.findUnique({ where: { request_id: `baja-eventos:${contactoId}` } }))
+    return {
+      ...VACIO,
+      yaAnonimizado: true,
+      eventosNeutralizados: faltaElHistorial
+        ? await prisma.eventoComercial.count({
+            where: { contacto_id: contactoId, request_id: { not: `baja:${contactoId}` } },
+          })
+        : 0,
+    }
+  }
 
   const [consentimientos, delLead, borradores, tareas, senales, eventos] = await Promise.all([
     prisma.consentimiento.count({ where: { contacto_id: contactoId, revocado_at: null } }),
@@ -110,7 +131,21 @@ export async function anonimizarContacto(
 
       const marcaDeBaja = `baja:${contactoId}`
       const yaEsta = await tx.eventoComercial.findUnique({ where: { request_id: marcaDeBaja } })
-      if (yaEsta) return { ...VACIO, yaAnonimizado: true }
+      if (yaEsta) {
+        // Ya estaba anonimizado, pero el historial puede seguir con los datos:
+        // la primera vez se corrió sin neutralizarEventos y ahora sí se pide.
+        // Es un segundo paso, no una baja nueva.
+        const seNeutralizaron =
+          (yaEsta.estado as { eventos_neutralizados?: boolean } | null)?.eventos_neutralizados === true
+        if (opciones.neutralizarEventos && !seNeutralizaron) {
+          return {
+            ...VACIO,
+            yaAnonimizado: true,
+            eventosNeutralizados: await neutralizarHistorial(tx, contactoId, marcaDeBaja, opciones.solicitadoPor),
+          }
+        }
+        return { ...VACIO, yaAnonimizado: true }
+      }
 
       // 1) El contacto. `etapa` pasa a "declinado" porque es el cierre que ya
       //    existe, y un cierre no puede tener siguiente acción pendiente.
@@ -248,4 +283,43 @@ export async function anonimizarContacto(
     },
     { isolationLevel: Prisma.TransactionIsolationLevel.Serializable },
   )
+}
+
+/** Lo que usa el cliente de la transacción para neutralizar el historial. */
+type ClienteEventos = Pick<Prisma.TransactionClient, "eventoComercial">
+
+/**
+ * Neutraliza los eventos anteriores de un contacto ya anonimizado, sin tocar
+ * la constancia de la baja (que no lleva datos personales y es la prueba de
+ * que la solicitud se atendió).
+ *
+ * Deja su propia constancia con `baja-eventos:<id>`, que además es la marca de
+ * idempotencia: correrlo dos veces no hace nada la segunda.
+ */
+async function neutralizarHistorial(
+  tx: ClienteEventos,
+  contactoId: string,
+  marcaDeBaja: string,
+  solicitadoPor: string,
+) {
+  const marca = `baja-eventos:${contactoId}`
+  if (await tx.eventoComercial.findUnique({ where: { request_id: marca } })) return 0
+
+  const { count } = await tx.eventoComercial.updateMany({
+    where: { contacto_id: contactoId, request_id: { notIn: [marcaDeBaja, marca] } },
+    data: { nota: MARCA, estado: { anonimizado: true } },
+  })
+
+  await tx.eventoComercial.create({
+    data: {
+      contacto_id: contactoId,
+      request_id: marca,
+      tipo: "baja",
+      autor_tipo: "sistema",
+      nota: `Se neutralizó el historial anterior de un contacto ya dado de baja. Solicitada por: ${solicitadoPor.trim()}.`,
+      estado: { solicitado_por: solicitadoPor.trim(), eventos_neutralizados: true },
+    },
+  })
+
+  return count
 }
