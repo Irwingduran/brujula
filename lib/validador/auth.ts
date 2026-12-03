@@ -1,5 +1,5 @@
 import { timingSafeEqual } from "crypto"
-import { autorizarAgenteConBitacora } from "@/lib/agentes/core/auth"
+import { autorizarAgenteConBitacora, autorizarAgenteConLimites } from "@/lib/agentes/core/auth"
 
 /**
  * El validador se identifica con VALIDADOR_TOKEN en `Authorization: Bearer`.
@@ -42,4 +42,30 @@ export async function autorizarValidadorAsync(
     recurso: opciones.recurso ?? null,
   })
   return resultado.ok
+}
+
+/** "ok" | "no_autorizado" | { limite: segundos de espera } */
+export type ResultadoFachada = "ok" | "no_autorizado" | { limite: number }
+
+/**
+ * La que usan las rutas desde el PR B. Devuelve un resultado tipado, no un
+ * boolean, porque ahora hay un tercer caso: el 429 por cupo.
+ *
+ * El contrato de las rutas no cambia en uso normal: "ok" sigue el curso,
+ * "no_autorizado" responde el mismo 401 de siempre, y el 429 solo aparece ante
+ * abuso (cupo por IP) o con AGENTES_LIMITE_MODO=bloquear.
+ */
+export async function autorizarValidadorDetallado(
+  request: Request,
+  opciones: { accion: string; recurso?: string | null; escribe?: boolean },
+): Promise<ResultadoFachada> {
+  const r = await autorizarAgenteConLimites(request, {
+    agente: "estocolmo",
+    permiso: opciones.escribe === false ? "validaciones:read" : "validaciones:write",
+    accion: opciones.accion,
+    recurso: opciones.recurso ?? null,
+  })
+  if (r.tipo === "ok") return "ok"
+  if (r.tipo === "limite") return { limite: r.espera }
+  return "no_autorizado"
 }

@@ -2,6 +2,15 @@ import { prisma } from "@/lib/prisma"
 import { getClientIp } from "@/lib/http/client-ip"
 import { registrarAuditoriaEnSegundoPlano } from "./auditoria"
 import { despuesDeResponder } from "./segundo-plano"
+import {
+  modoDelLimite,
+  puedeAnotarExcesoObservado,
+  puedeRegistrarRechazo,
+  revisarLimite,
+  revisarLimitePorIp,
+  segundosDeEspera,
+  TOPE_RECHAZOS,
+} from "./rate-limit"
 import { PERMISOS_POR_AGENTE, type Agente, type Permiso } from "./permisos"
 import { hashToken, igualesEnTiempoConstante, tokenDelHeader } from "./tokens"
 
@@ -151,4 +160,94 @@ export async function autorizarAgenteConBitacora(
     ip: getClientIp(request),
   })
   return resultado
+}
+
+/**
+ * Resultado de autorizar una ruta de agente con todos los frenos puestos.
+ * Tipado en vez de boolean porque ahora hay tres salidas, no dos: el 429 es
+ * nuevo y las rutas tienen que poder distinguirlo del 401.
+ */
+export type ResultadoAutorizacion =
+  | { tipo: "ok"; agente: AgenteAutenticado }
+  | { tipo: "no_autorizado"; rechazo: RechazoAuth }
+  | { tipo: "limite"; espera: number }
+
+/**
+ * La que usan las rutas de Kioto y Estocolmo. Orden: cupo por IP (antes de
+ * tocar la base), autenticación, cupo del agente, bitácora.
+ *
+ * El cupo del agente respeta `modoDelLimite()`: en «observar» solo deja una
+ * fila `limite.excedido_observado` y la petición pasa, para que el dueño vea el
+ * uso real antes de arriesgarse a cortarle las capturas a una visita.
+ */
+export async function autorizarAgenteConLimites(
+  request: Request,
+  opciones: { agente: Agente; permiso: Permiso; accion: string; recurso?: string | null },
+): Promise<ResultadoAutorizacion> {
+  const ip = getClientIp(request)
+  const base = {
+    agente: opciones.agente,
+    accion: opciones.accion,
+    recurso: opciones.recurso ?? null,
+    ip,
+  }
+
+  // 1) Cupo por IP: protege de tokens inventados, no del uso legítimo.
+  const limitePorIp = await revisarLimitePorIp(ip)
+  if (!limitePorIp.success) {
+    return { tipo: "limite", espera: segundosDeEspera(limitePorIp) }
+  }
+
+  // 2) ¿Quién es?
+  const resultado = await autenticarAgente(request, opciones)
+  if (!resultado.ok) {
+    const cupoDeBitacora = await puedeRegistrarRechazo(ip)
+    if (cupoDeBitacora.registrar) {
+      registrarAuditoriaEnSegundoPlano({
+        ...base,
+        accion: cupoDeBitacora.masivo ? "auth.rechazo_masivo" : "auth.rechazo",
+        resultado: "rechazado",
+        status_http: resultado.rechazo.status,
+        detalle: cupoDeBitacora.masivo
+          ? { intentos_en_ventana: cupoDeBitacora.intentos, tope: TOPE_RECHAZOS }
+          : { motivo: resultado.rechazo.motivo, permiso: opciones.permiso },
+      })
+    }
+    return { tipo: "no_autorizado", rechazo: resultado.rechazo }
+  }
+
+  // 3) Cupo del agente, en el modo configurado.
+  const limite = await revisarLimite(resultado.agente, opciones.permiso)
+  if (!limite.success) {
+    const espera = segundosDeEspera(limite)
+    const modo = modoDelLimite()
+    if (modo === "bloquear") {
+      registrarAuditoriaEnSegundoPlano({
+        ...base,
+        credencial_id: resultado.agente.credencialId,
+        accion: "limite.excedido",
+        resultado: "rechazado",
+        status_http: 429,
+        detalle: { permiso: opciones.permiso, espera_s: espera },
+      })
+      return { tipo: "limite", espera }
+    }
+    if (await puedeAnotarExcesoObservado(opciones.agente)) {
+      registrarAuditoriaEnSegundoPlano({
+        ...base,
+        credencial_id: resultado.agente.credencialId,
+        accion: "limite.excedido_observado",
+        resultado: "ok",
+        detalle: { permiso: opciones.permiso, espera_s: espera, modo: "observar" },
+      })
+    }
+  }
+
+  registrarAuditoriaEnSegundoPlano({
+    ...base,
+    credencial_id: resultado.agente.credencialId,
+    resultado: "ok",
+    detalle: { via: resultado.agente.via, permiso: opciones.permiso },
+  })
+  return { tipo: "ok", agente: resultado.agente }
 }

@@ -10,11 +10,43 @@ import { esDeLectura, type Permiso } from "./permisos"
 // La diferencia es que aquí sí se anota en la bitácora cuándo degradó, para que
 // nadie confunda «no había límite» con «el límite no estaba puesto».
 //
-// Umbrales iniciales, sin tráfico real que los calibre: Lisboa revisa su lista
-// una o dos veces al día y propone un puñado de borradores, así que 60 lecturas
-// y 20 escrituras por minuto le sobran y a la vez frenan un bucle.
-const LECTURAS_POR_MINUTO = 60
-const ESCRITURAS_POR_MINUTO = 20
+// Cupos por agente y por tipo, por minuto. Valores SUGERIDOS, sin tráfico real
+// que los calibre, configurables con AGENTES_CUPO_<AGENTE>_<LECTURAS|ESCRITURAS>.
+//
+// Kioto escribe mucho más que los otros a propósito: sube las capturas de una
+// visita de una en una, hasta 40 por visita (MAX_CAPTURAS en
+// app/api/agente/visitas/[id]/capturas/route.ts), y todas cuentan como
+// escritura. Con 20/min una visita legítima se habría llevado un 429 a media
+// subida. Lisboa revisa su lista una o dos veces al día y propone un puñado de
+// borradores, así que 60/20 le sobran y a la vez frenan un bucle.
+const CUPOS_SUGERIDOS = {
+  lisboa: { lecturas: 60, escrituras: 20 },
+  kioto: { lecturas: 60, escrituras: 120 },
+  estocolmo: { lecturas: 60, escrituras: 60 },
+} as const
+
+/** Cupo de un agente para un tipo de operación, con la variable si está. */
+export function cupoDeAgente(agente: string, tipo: "lecturas" | "escrituras") {
+  const sugerido =
+    CUPOS_SUGERIDOS[agente as keyof typeof CUPOS_SUGERIDOS]?.[tipo] ??
+    CUPOS_SUGERIDOS.lisboa[tipo]
+  return enteroDeVariable(`AGENTES_CUPO_${agente.toUpperCase()}_${tipo.toUpperCase()}`, sugerido, 1)
+}
+
+/**
+ * Qué hacer al excederse el cupo de un agente.
+ *
+ * Arranca en «observar» a propósito: nadie sabe todavía cómo reaccionan las
+ * rutinas de Kioto y Estocolmo ante un 429, y un cupo mal calibrado podría
+ * perder las capturas de una visita. Así el dueño ve el uso real unos días,
+ * con las filas `limite.excedido_observado` de la bitácora, y después decide.
+ *
+ * Se lee en cada petición, no al cargar el módulo, para poder probarlo. En
+ * Vercel, cambiar la variable igual requiere redesplegar.
+ */
+export function modoDelLimite(): "observar" | "bloquear" {
+  return process.env.AGENTES_LIMITE_MODO === "bloquear" ? "bloquear" : "observar"
+}
 
 // Cupo por IP, ANTES de autenticar. Protege de tokens inventados, no del uso
 // legítimo: 120 por minuto le sobra a cualquier agente real y a la vez evita
@@ -53,8 +85,24 @@ function crearLimitador(prefijo: string, tokens: number) {
   })
 }
 
-const lecturaLimitador = crearLimitador("agente-lectura", LECTURAS_POR_MINUTO)
-const escrituraLimitador = crearLimitador("agente-escritura", ESCRITURAS_POR_MINUTO)
+// Un limitador por agente y tipo, a demanda: el cupo sale de una variable que
+// se lee en cada petición.
+const limitadoresPorAgente = new Map<string, Ratelimit>()
+function limitadorDeAgente(agente: string, tipo: "lecturas" | "escrituras") {
+  if (!redis) return null
+  const tokens = cupoDeAgente(agente, tipo)
+  const prefijo = `agente-${tipo === "lecturas" ? "lectura" : "escritura"}-${agente}`
+  const llaveCache = `${prefijo}:${tokens}`
+  const existente = limitadoresPorAgente.get(llaveCache)
+  if (existente) return existente
+  const nuevo = new Ratelimit({
+    redis,
+    limiter: Ratelimit.slidingWindow(tokens, "1 m"),
+    prefix: `ratelimit:${prefijo}`,
+  })
+  limitadoresPorAgente.set(llaveCache, nuevo)
+  return nuevo
+}
 
 // El limitador por IP se crea a demanda porque su cupo sale de una variable y
 // se lee en cada petición (así se puede probar sin recargar el módulo).
@@ -90,12 +138,39 @@ export async function revisarLimite(
   identificador: { credencialId: string | null; agente: string },
   permiso: Permiso,
 ): Promise<ResultadoLimite> {
-  const limitador = esDeLectura(permiso) ? lecturaLimitador : escrituraLimitador
+  const tipo = esDeLectura(permiso) ? "lecturas" : "escrituras"
+  const limitador = limitadorDeAgente(identificador.agente, tipo)
   if (!limitador) return { ...PERMITIDO_SIN_REDIS }
 
   const llave = `agente:${identificador.credencialId ?? `env:${identificador.agente}`}`
-  const r = await limitador.limit(llave)
-  return { success: r.success, limit: r.limit, remaining: r.remaining, reset: r.reset, degradado: false }
+  try {
+    const r = await limitador.limit(llave)
+    return { success: r.success, limit: r.limit, remaining: r.remaining, reset: r.reset, degradado: false }
+  } catch (error) {
+    console.error("[agentes] El limitador por agente no respondió; se deja pasar:", error)
+    return { ...PERMITIDO_SIN_REDIS }
+  }
+}
+
+/**
+ * ¿Se puede anotar otra fila de «cupo excedido» para este agente?
+ *
+ * En modo observar la petición pasa, pero la bitácora se escribe: sin tope,
+ * un agente con un bucle llenaría la tabla con el mismo aviso. Una por agente
+ * y por minuto alcanza para ver el patrón.
+ */
+export async function puedeAnotarExcesoObservado(agente: string): Promise<boolean> {
+  const llave = `agente-exceso:${agente}`
+  if (!redis) return contarEnMemoria(llave, 1, 60_000).intentos === 1
+  try {
+    const ventana = Math.floor(Date.now() / 60_000)
+    const conVentana = `${llave}:${ventana}`
+    const n = await redis.incr(conVentana)
+    if (n === 1) await redis.expire(conVentana, 120)
+    return n === 1
+  } catch {
+    return contarEnMemoria(llave, 1, 60_000).intentos === 1
+  }
 }
 
 /**
