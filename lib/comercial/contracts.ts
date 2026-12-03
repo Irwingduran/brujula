@@ -1,4 +1,5 @@
 import { z } from "zod"
+import { ORIGENES_TIPO, TRATOS } from "@/lib/agentes/estados"
 
 export const ETAPAS = {
   contacto_inicial: "Contacto inicial",
@@ -44,8 +45,8 @@ export const ContactoSchema = z.object({
   // PR3 — lo que Lisboa necesita para redactar. Opcionales y nullish: el panel
   // manda de vuelta lo que cargó, incluido null, y eso tiene que pasar.
   nombre_contacto: opcional.optional(),
-  trato: z.enum(["tu", "usted"]).nullish(),
-  origen_tipo: z.enum(["web", "evento", "referido"]).nullish(),
+  trato: z.enum(TRATOS).nullish(),
+  origen_tipo: z.enum(ORIGENES_TIPO).nullish(),
   evento_nombre: opcional.optional(),
   zona_horaria: opcional.optional(),
   horario_preferido: opcional.optional(),

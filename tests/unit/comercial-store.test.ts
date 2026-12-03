@@ -7,6 +7,10 @@ const tx = vi.hoisted(() => ({
   contactoComercial: { findUnique: vi.fn(), findUniqueOrThrow: vi.fn(), findFirst: vi.fn(), create: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
   wizardSession: { findUnique: vi.fn() },
   lead: { findUnique: vi.fn(), update: vi.fn(), updateMany: vi.fn() },
+  // Desde C1, ligar un contacto con su lead adopta los permisos que el wizard
+  // guardó solo con lead_id (lib/agentes/consentimiento.ts).
+  consentimiento: { count: vi.fn() },
+  $executeRaw: vi.fn(),
 }))
 vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: (fn: (client: typeof tx) => unknown) => fn(tx) } }))
 import { guardarContacto } from "@/lib/comercial/store"
@@ -17,6 +21,8 @@ beforeEach(() => {
   tx.contactoComercial.create.mockResolvedValue({ id: "c" })
   tx.contactoComercial.findUniqueOrThrow.mockResolvedValue({ id: "c" })
   tx.contactoComercial.updateMany.mockResolvedValue({ count: 1 })
+  tx.consentimiento.count.mockResolvedValue(0)
+  tx.$executeRaw.mockResolvedValue(0)
 })
 describe("guardado transaccional y reintentos (repositorio simulado)", () => {
   it("crea persona e historial juntos sin fabricar un lead", async () => {

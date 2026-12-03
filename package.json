@@ -16,6 +16,7 @@
     "agentes:backfill-contactos": "npx tsx scripts/agentes/backfill-contactos.ts",
     "agentes:seed-modulos": "npx tsx scripts/agentes/seed-modulos-placeholder.ts",
     "agentes:estado-transicion": "npx tsx scripts/agentes/estado-transicion.ts",
+    "agentes:anonimizar-contacto": "npx tsx scripts/agentes/anonimizar-contacto.ts",
     "test": "pnpm test:api && pnpm test:e2e",
     "test:api": "vitest run",
     "test:unit": "vitest run --config vitest.unit.config.mts",
