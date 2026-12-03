@@ -10,10 +10,25 @@
 -- de la columna, y eso está fuera de las reglas (y obliga a una migración por
 -- cada valor nuevo). Un CHECK se quita con DROP CONSTRAINT y no toca los datos.
 --
--- Cada restricción se crea NOT VALID y después se valida, para que el candado
--- quede puesto antes de recorrer la tabla. Si la validación falla hay filas
--- fuera de lista: la migración se DETIENE a propósito. No se "arreglan" en
--- silencio; el dueño decide qué hacer con ellas.
+-- Cada restricción se crea NOT VALID y después se valida. Ojo con lo que eso
+-- ahorra y lo que no: Prisma corre toda la migración en UNA transacción, así
+-- que el ADD y el VALIDATE caen juntos y el bloqueo dura lo mismo que si se
+-- validara de una. La ventaja real del par es otra: el VALIDATE falla por
+-- separado y señala exactamente qué restricción tiene filas fuera de lista.
+-- (Para aprovechar el bloqueo corto de verdad habría que correr el ADD y el
+-- VALIDATE en migraciones distintas, que es más de lo que este caso amerita:
+-- estas tablas están prácticamente vacías.)
+--
+-- Si la validación falla hay filas fuera de lista: la migración se DETIENE a
+-- propósito. No se "arreglan" en silencio; el dueño decide qué hacer con ellas.
+--
+-- Y cuando eso pasa, Prisma revierte la transacción y deja la migración
+-- marcada como FALLIDA, así que no basta con corregir los datos y reintentar.
+-- Después de corregirlos hay que decirle que la dé por revertida:
+--
+--   pnpm exec prisma migrate resolve --rolled-back 20261202130000_estados_con_check
+--
+-- y volver a correr `prisma migrate deploy`.
 --
 -- Las listas viven también en lib/agentes/estados.ts y en
 -- lib/agentes/consentimiento.ts; hay una prueba que compara las dos y falla si

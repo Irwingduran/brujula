@@ -42,6 +42,15 @@
 --
 -- La tabla de respaldo NO se borra al revertir, ni en esta migración: la borra
 -- el dueño cuando confirme que ya no la necesita.
+--
+-- OJO si se revierte y se quiere REAPLICAR: el `CREATE TABLE` de abajo falla
+-- con 42P07 (la tabla ya existe), porque el down no la borra. Antes de
+-- reaplicar hay que renombrarla:
+--
+--   ALTER TABLE "Consentimiento_duplicados_20261202"
+--     RENAME TO "Consentimiento_duplicados_20261202_previo";
+--
+-- Así se conserva el respaldo anterior y la migración puede crear el nuevo.
 
 -- 1) Respaldo de los sobrantes. Un sobrante es otra fila VIGENTE con la misma
 --    llave; se conserva la más antigua por otorgado_at, created_at, id.
