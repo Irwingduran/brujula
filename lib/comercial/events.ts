@@ -1,13 +1,21 @@
 import type { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
+import { adoptarConsentimientosDelLead } from "@/lib/agentes/consentimiento"
 
 export async function vincularPromocion(tx: Prisma.TransactionClient, sessionId: string, leadId: string) {
   const contacto = await tx.contactoComercial.findUnique({ where: { wizard_session_id: sessionId } })
-  if (!contacto || contacto.lead_id) return
+  if (!contacto) return
+  // Si ya traía ESTE lead no hay nada que ligar, pero sí puede haber permisos
+  // huérfanos que adoptar: el wizard los guarda antes de promover la sesión.
+  if (contacto.lead_id) {
+    if (contacto.lead_id === leadId) await adoptarConsentimientosDelLead(tx, leadId, contacto.id)
+    return
+  }
   await tx.contactoComercial.update({ where: { id: contacto.id }, data: {
     lead_id: leadId, version: { increment: 1 },
     eventos: { create: { request_id: `promocion:${sessionId}`, tipo: "diagnostico", nota: "Se completó el formulario vinculado. El resultado del diagnóstico puede seguir en preparación.", estado: { lead_id: leadId }, autor_tipo: "sistema" } },
   } })
+  await adoptarConsentimientosDelLead(tx, leadId, contacto.id)
 }
 
 export async function registrarDiagnostico(leadId: string) {
@@ -49,7 +57,11 @@ export async function registrarDiagnostico(leadId: string) {
 export async function asegurarContactoDeLead(leadId: string) {
   return prisma.$transaction(async tx => {
     const existente = await tx.contactoComercial.findUnique({ where: { lead_id: leadId } })
-    if (existente) return existente
+    if (existente) {
+      // El contacto ya estaba, pero sus permisos pueden seguir huérfanos.
+      await adoptarConsentimientosDelLead(tx, leadId, existente.id)
+      return existente
+    }
 
     const lead = await tx.lead.findUnique({ where: { id: leadId } })
     if (!lead) return null
@@ -75,14 +87,11 @@ export async function asegurarContactoDeLead(leadId: string) {
       } },
     } })
 
-    // Un consentimiento migrado puede existir con lead_id y sin contacto
-    // (el relleno corre antes de que haya contacto). Se adopta aquí, porque
+    // Un consentimiento guardado por el wizard, o migrado por el relleno,
+    // puede existir con lead_id y sin contacto. Se adopta aquí, porque
     // `tieneConsentimiento` busca por contacto: si no, el permiso quedaría
     // huérfano y Lisboa creería que no hay.
-    await tx.consentimiento.updateMany({
-      where: { lead_id: leadId, contacto_id: null },
-      data: { contacto_id: contacto.id },
-    })
+    await adoptarConsentimientosDelLead(tx, leadId, contacto.id)
 
     return contacto
   })

@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { PRIVACIDAD_VERSION } from "@/lib/privacidad"
 
@@ -132,6 +133,55 @@ export async function revocarConsentimiento(
     })
   }
   return count
+}
+
+/**
+ * Pasa al contacto los permisos que se guardaron solo con `lead_id`.
+ *
+ * Hace falta porque el wizard guarda el permiso ANTES de que exista el
+ * contacto (app/api/leads/route.ts) y la promoción de la sesión ocurre
+ * después. Sin esto el permiso queda huérfano: `tieneConsentimiento` busca por
+ * contacto y responde que no, para un lead que sí aceptó. Falla del lado
+ * seguro, pero Lisboa lo trataría como «sin permiso».
+ *
+ * Fusiona en vez de asignar a ciegas: si el contacto ya tiene un permiso
+ * vigente equivalente (mismo canal, finalidad y fuente), la fila del lead se
+ * deja como está —ni se edita ni se borra, es constancia— porque reasignarla
+ * violaría el índice único parcial. Las filas revocadas sí se adoptan: no
+ * compiten con ese índice y su historia pertenece al contacto.
+ *
+ * Es una sola sentencia atómica a propósito: así dos caminos que liguen el
+ * mismo lead a la vez no pueden duplicar nada.
+ *
+ * Idempotente: volver a llamarla no cambia nada.
+ */
+export async function adoptarConsentimientosDelLead(
+  tx: Prisma.TransactionClient,
+  leadId: string,
+  contactoId: string,
+) {
+  const sinAdoptar = await tx.consentimiento.count({
+    where: { lead_id: leadId, contacto_id: null },
+  })
+
+  const adoptadas = await tx.$executeRaw`
+    UPDATE "Consentimiento" c
+    SET "contacto_id" = ${contactoId}
+    WHERE c."lead_id" = ${leadId}
+      AND c."contacto_id" IS NULL
+      AND (
+        c."revocado_at" IS NOT NULL
+        OR NOT EXISTS (
+          SELECT 1 FROM "Consentimiento" e
+          WHERE e."contacto_id" = ${contactoId}
+            AND e."canal" = c."canal"
+            AND e."finalidad" = c."finalidad"
+            AND e."fuente" = c."fuente"
+            AND e."revocado_at" IS NULL
+        )
+      )`
+
+  return { adoptadas, noReasignadas: sinAdoptar - adoptadas }
 }
 
 /**

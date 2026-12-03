@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto"
 import { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
+import { adoptarConsentimientosDelLead } from "@/lib/agentes/consentimiento"
 import type { ContactoInput } from "./contracts"
 
 export class CommercialError extends Error {
@@ -64,6 +65,9 @@ export async function guardarContacto(input: ContactoInput, id?: string) {
       if (parecido) throw new CommercialError(`Ya existe un contacto parecido: ${parecido.nombre} (${parecido.negocio}). Búscalo antes de registrar otro; si es otra persona, confirma que quieres registrarla.`, 409, "posible_duplicado")
       contactoId = (await tx.contactoComercial.create({ data })).id
     }
+    // Tercer camino que liga un contacto con su lead: si el lead ya tenía
+    // permisos guardados sin contacto (los del wizard), se adoptan aquí.
+    if (leadId) await adoptarConsentimientosDelLead(tx, leadId, contactoId!)
     await tx.eventoComercial.create({ data: { contacto_id: contactoId!, request_id, nota, tipo: id ? tipo : "registro", estado: JSON.parse(JSON.stringify({ ...data, input_hash: inputHash })) } })
     // Sólo la confirmación explícita del admin puede escribir la fecha verificada.
     if (leadId && (data.llamada_confirmada_at || actual?.llamada_confirmada_at) && actual?.llamada_confirmada_at?.toISOString() !== input.llamada_confirmada_at) {
