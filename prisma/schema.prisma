@@ -501,8 +501,8 @@ model ContactoComercial {
   // Lo que Lisboa necesita para redactar (PR3). Todos opcionales: nada de esto
   // se adivina ni se rellena con valores inventados.
   nombre_contacto   String? // persona a quien se le escribe; puede no ser `nombre`
-  trato             String? // "tu" | "usted"; NULL = usar el ajuste por defecto
-  origen_tipo       String? // "web" | "evento" | "referido" (no toca `origen`)
+  trato             String? // valores en lib/agentes/estados.ts (TRATOS); NULL = usar el ajuste
+  origen_tipo       String? // valores en lib/agentes/estados.ts (ORIGENES_TIPO); no toca `origen`
   evento_nombre     String? // p. ej. "Expo Pyme 2026"
   zona_horaria      String? // IANA, p. ej. "America/Mexico_City"
   horario_preferido String? // texto corto, p. ej. "mañanas entre semana"
@@ -530,7 +530,7 @@ model EventoComercial {
 
   // Quién lo escribió. Los registros de antes de PR3 quedan como "admin", que
   // es lo que eran: todo lo escribía una persona desde el panel.
-  autor_tipo String  @default("admin") // "admin" | "agente" | "sistema"
+  autor_tipo String  @default("admin") // valores en lib/agentes/estados.ts (AUTORES_TIPO)
   autor_id   String? // User.id, o el nombre del agente ("lisboa")
 
   @@index([contacto_id, created_at])
@@ -644,13 +644,13 @@ model Consentimiento {
   // que un consentimiento migrado exista aunque todavía no haya contacto.
   lead_id     String?
 
-  canal     String // "whatsapp" | "email"
-  finalidad String // "seguimiento_plan" (la única por ahora)
+  canal     String // valores en lib/agentes/consentimiento.ts (CANALES)
+  finalidad String // valores en lib/agentes/consentimiento.ts (FINALIDADES)
 
   otorgado_at   DateTime
   revocado_at   DateTime?
   version_aviso String? // clave de PRIVACIDAD_TEXTOS en lib/privacidad.ts
-  fuente        String // "wizard" | "evento" | "admin" | "migracion" | "baja_admin"
+  fuente        String // valores en lib/agentes/consentimiento.ts (FUENTES)
   evidencia     String? // nota corta de quién y cómo; sin datos sensibles
 
   @@index([contacto_id, canal, finalidad])
@@ -667,9 +667,9 @@ model TareaSeguimiento {
   contacto_id String
   contacto    ContactoComercial @relation(fields: [contacto_id], references: [id], onDelete: Restrict)
 
-  tipo     String // "post_diagnostico" | "sin_respuesta" | "posventa" | "reactivacion"
+  tipo     String // valores en lib/agentes/estados.ts (TIPOS_TAREA)
   vence_at DateTime
-  estado   String   @default("pendiente") // "pendiente" | "en_proceso" | "completada" | "cancelada"
+  estado   String   @default("pendiente") // valores en lib/agentes/estados.ts (ESTADOS_TAREA)
   motivo   String
 
   creada_por    String // "sistema" | "admin:<userId>" | "agente:lisboa"
@@ -702,17 +702,17 @@ model Borrador {
   contacto_id String
   contacto    ContactoComercial @relation(fields: [contacto_id], references: [id], onDelete: Restrict)
 
-  canal      String // "whatsapp" | "email"
+  canal      String // valores en lib/agentes/estados.ts (CANALES_BORRADOR)
   asunto     String? // solo email
   texto      String
   variante_b String?
   motivo     String
 
-  estado       String  @default("pendiente") // "pendiente" | "aprobado" | "editado" | "rechazado" | "enviado" | "descartado"
+  estado       String  @default("pendiente") // valores en lib/agentes/estados.ts (ESTADOS_BORRADOR)
   texto_final  String? // lo que el dueño aprobó, si editó
   nota_rechazo String?
 
-  autor_agente String // "lisboa" | "admin" (pegado a mano)
+  autor_agente String // valores en lib/agentes/estados.ts (AUTORES_BORRADOR)
   request_id   String? @unique
 
   aprobado_por String? // User.id
@@ -739,7 +739,7 @@ model SenalAgente {
   borrador_id String?
   borrador    Borrador? @relation(fields: [borrador_id], references: [id], onDelete: SetNull)
 
-  tipo    String // "sin_consentimiento" | "dato_faltante" | "en_riesgo" | "listo_siguiente_modulo" | "requiere_humano" | "otro"
+  tipo    String // valores en lib/agentes/estados.ts (TIPOS_SENAL)
   detalle String
 
   atendida_at  DateTime?
@@ -763,7 +763,7 @@ model Modulo {
 
   precio_centavos Int? // NULL = por definir. Nunca se inventa un valor.
   moneda          String  @default("MXN")
-  periodicidad    String? // "unico" | "mensual" | NULL
+  periodicidad    String? // valores en lib/agentes/estados.ts (PERIODICIDADES); NULL = sin definir
 
   orden_sugerido Int?
   activo         Boolean @default(false) // apagado hasta que el dueño lo confirme
@@ -783,7 +783,7 @@ model Plan {
   contacto    ContactoComercial @relation(fields: [contacto_id], references: [id], onDelete: Restrict)
   lead_id     String?
 
-  estado String @default("propuesto") // "propuesto" | "activo" | "pausado" | "cerrado"
+  estado String @default("propuesto") // valores en lib/agentes/estados.ts (ESTADOS_PLAN)
 
   modulos PlanModulo[]
 }
@@ -796,7 +796,7 @@ model PlanModulo {
   modulo_id String
   modulo    Modulo @relation(fields: [modulo_id], references: [id], onDelete: Restrict)
 
-  estado        String    @default("sugerido") // "sugerido" | "contratado" | "en_curso" | "entregado" | "cancelado"
+  estado        String    @default("sugerido") // valores en lib/agentes/estados.ts (ESTADOS_PLAN_MODULO)
   contratado_at DateTime?
   entregado_at  DateTime?
 
