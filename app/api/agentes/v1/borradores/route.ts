@@ -11,6 +11,7 @@ import {
 } from "@/lib/agentes/core/respuesta"
 import { ESTADOS_BORRADOR_VIVOS } from "@/lib/agentes/estados"
 import { completarTarea, guardarSenales, TareaNoAplicable } from "@/lib/agentes/lisboa/completar"
+import { contarSinRespuesta } from "@/lib/agentes/lisboa/ficha"
 import {
   BloqueLisboaSchema,
   detalleDeError,
@@ -265,26 +266,6 @@ async function responderRechazo(rechazo: Rechazo, bloque: BloqueLisboa): Promise
     status: 422,
     cuerpo: cuerpoDeError("validacion", rechazo.mensaje, { codigo: rechazo.codigo }),
   }
-}
-
-async function contarSinRespuesta(
-  tx: Prisma.TransactionClient,
-  contactoId: string,
-  canal: string,
-) {
-  const respuesta = await tx.eventoComercial.findFirst({
-    where: { contacto_id: contactoId, tipo: "respuesta" },
-    orderBy: { created_at: "desc" },
-    select: { created_at: true },
-  })
-  return tx.borrador.count({
-    where: {
-      contacto_id: contactoId,
-      canal,
-      estado: "enviado",
-      ...(respuesta ? { enviado_at: { gt: respuesta.created_at } } : {}),
-    },
-  })
 }
 
 /** TareaNoAplicable y los choques de unicidad, al código que les toca. */

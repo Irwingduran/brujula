@@ -1,3 +1,4 @@
+import type { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { consentimientosDe, tieneConsentimiento, CANALES, type Canal } from "@/lib/agentes/consentimiento"
 import { firmante, topeSinRespuesta, tratoPorDefecto } from "@/lib/ajustes"
@@ -234,25 +235,40 @@ async function armarPlan(contactoId: string) {
  * registrada. OJO: el evento de respuesta todavía no guarda canal, así que una
  * respuesta reinicia el conteo de LOS DOS canales. El PR5 agregará el canal y
  * entonces esto se podrá separar.
+ *
+ * Vive aquí una sola vez y la usan los dos lados: la ficha, para que Lisboa vea
+ * cuánto le queda, y POST /borradores, para frenarla al llegar al tope. Si cada
+ * uno tuviera su copia, la ficha podría decir «2 de 3» y el servidor contestar
+ * `tope_alcanzado` en la misma petición.
  */
-async function armarContactoSaliente(contactoId: string, tope: number) {
-  const respuesta = await prisma.eventoComercial.findFirst({
+export async function contarSinRespuesta(
+  cliente: ClienteDeLectura,
+  contactoId: string,
+  canal: Canal,
+): Promise<number> {
+  const respuesta = await cliente.eventoComercial.findFirst({
     where: { contacto_id: contactoId, tipo: "respuesta" },
     orderBy: { created_at: "desc" },
     select: { created_at: true },
   })
 
-  const desde = respuesta?.created_at
+  return cliente.borrador.count({
+    where: {
+      contacto_id: contactoId,
+      canal,
+      estado: "enviado",
+      ...(respuesta ? { enviado_at: { gt: respuesta.created_at } } : {}),
+    },
+  })
+}
+
+/** Lo mínimo que necesita `contarSinRespuesta`: sirve `prisma` y un `tx`. */
+type ClienteDeLectura = Pick<Prisma.TransactionClient, "eventoComercial" | "borrador">
+
+async function armarContactoSaliente(contactoId: string, tope: number) {
   const sin_respuesta = {} as Record<Canal, number>
   for (const canal of CANALES) {
-    sin_respuesta[canal] = await prisma.borrador.count({
-      where: {
-        contacto_id: contactoId,
-        canal,
-        estado: "enviado",
-        ...(desde ? { enviado_at: { gt: desde } } : {}),
-      },
-    })
+    sin_respuesta[canal] = await contarSinRespuesta(prisma, contactoId, canal)
   }
 
   const ultimo = await prisma.borrador.findFirst({
