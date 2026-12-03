@@ -132,3 +132,37 @@ describe("borra solo lo vencido", () => {
     expect(cuerpo.truncado).toBe(false)
   })
 })
+
+// B-3 — `lote` y `max_ms` entran por la URL. Un `lote=-1` haría que el DELETE
+// con LIMIT negativo falle, y un `max_ms` enorme dejaría la función corriendo
+// hasta que la corte el runtime.
+describe("los parámetros de la URL van acotados", () => {
+  it("un lote negativo, cero o enorme usa el de por defecto en vez de reventar", async () => {
+    await bitacora(120, 3)
+    for (const lote of ["-1", "0", "999999", "abc", "2.5"]) {
+      const r = await fetch(`${API}/api/cron/purge-agentes?lote=${lote}`, {
+        headers: { Authorization: `Bearer ${SECRETO}` },
+      })
+      expect(r.status, `lote=${lote}`).toBe(200)
+      expect((await r.json()).ok).toBe(true)
+    }
+    // Y con el primero ya se llevó las vencidas.
+    expect(await base.auditoriaAgente.count({ where: { accion: "prueba.purga" } })).toBe(0)
+  })
+
+  it("un max_ms fuera de rango también", async () => {
+    await bitacora(120, 2)
+    for (const maxMs of ["-5", "0", "999999999", "x"]) {
+      const r = await fetch(`${API}/api/cron/purge-agentes?max_ms=${maxMs}`, {
+        headers: { Authorization: `Bearer ${SECRETO}` },
+      })
+      expect(r.status, `max_ms=${maxMs}`).toBe(200)
+    }
+  })
+
+  it("un lote válido sigue respetándose", async () => {
+    await bitacora(120, 5)
+    const r = await purgar({ lote: 2 })
+    expect((await r.json()).purged.auditoria).toBe(5)
+  })
+})
