@@ -3,7 +3,7 @@
 // La pregunta que contesta es una sola: ¿ya se puede vaciar la variable? Y lo
 // que NUNCA debe hacer es filtrar su valor: la prueba siembra un valor
 // reconocible en la variable y verifica que no aparece en ninguna parte.
-import { afterEach, describe, expect, it } from "vitest"
+import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { randomUUID } from "node:crypto"
 import { base } from "../support/base"
 import { estadoDeTransicion } from "@/lib/agentes/estado-transicion"
@@ -40,10 +40,17 @@ async function usoPorVariable(agente: string, dias = 1) {
 const de = (estados: Awaited<ReturnType<typeof estadoDeTransicion>>, agente: string) =>
   estados.find((e) => e.agente === agente)!
 
-afterEach(async () => {
+// Se limpia ANTES de cada prueba, no solo después. Desde el PR B la bitácora
+// se escribe con `after()`, así que las filas de otro archivo de pruebas
+// pueden aterrizar DESPUÉS de su propia limpieza y contarse aquí: este
+// veredicto depende de cuántos usos `via: env` hay en la ventana.
+async function limpiar() {
   await base.agenteCredencial.deleteMany({ where: { nombre: { contains: "transicion" } } })
-  await base.auditoriaAgente.deleteMany({ where: { accion: { in: ["visita.resultado", "validacion.payload"] } } })
-})
+  await base.auditoriaAgente.deleteMany({ where: { agente: { in: ["kioto", "estocolmo", "lisboa"] } } })
+}
+
+beforeEach(limpiar)
+afterEach(limpiar)
 
 describe("estadoDeTransicion", () => {
   it("sin credencial, dice que todavía no hay nada emitido", async () => {
@@ -91,11 +98,24 @@ describe("estadoDeTransicion", () => {
     expect(de(estados, "kioto").veredicto).toContain("no la ha usado")
   })
 
-  it("con la variable ya vacía lo dice y no pide nada más", async () => {
+  it("el veredicto NO depende de la variable del entorno local", async () => {
+    // Este script corre en la máquina de quien lo invoca, donde la variable
+    // casi nunca está puesta. Si el veredicto la mirara, diría «ya está
+    // vacía» justo cuando en Vercel sigue puesta: el peor momento para
+    // decirle a alguien que puede dejar de preocuparse.
     await credencial("estocolmo", { last_used_at: haceDias(1) })
-    const estados = await estadoDeTransicion(base, { env: {} })
-    expect(de(estados, "estocolmo").variableDefinida).toBe(false)
-    expect(de(estados, "estocolmo").veredicto).toBe("la variable ya está vacía")
+
+    const sinVariable = await estadoDeTransicion(base, { env: {} })
+    const conVariable = await estadoDeTransicion(base, { env: { VALIDADOR_TOKEN: CENTINELA } })
+
+    // Mismo veredicto en los dos entornos: solo cambia el dato informativo.
+    expect(de(sinVariable, "estocolmo").veredicto).toBe("seguro vaciar la variable")
+    expect(de(conVariable, "estocolmo").veredicto).toBe("seguro vaciar la variable")
+    expect(de(sinVariable, "estocolmo").seguroVaciar).toBe(true)
+    expect(de(conVariable, "estocolmo").seguroVaciar).toBe(true)
+
+    expect(de(sinVariable, "estocolmo").variableDefinida).toBe(false)
+    expect(de(conVariable, "estocolmo").variableDefinida).toBe(true)
   })
 
   it("Lisboa no tiene camino por variable: nada que vaciar", async () => {

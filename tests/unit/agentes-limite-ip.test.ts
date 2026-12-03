@@ -7,6 +7,7 @@ import { reiniciarMemoria } from "@/lib/auth/login-limite"
 import {
   cupoPorIp,
   puedeRegistrarRechazo,
+  registrarRechazoPorIp,
   revisarLimitePorIp,
   segundosDeEspera,
   TOPE_RECHAZOS,
@@ -47,29 +48,40 @@ describe("cupoPorIp", () => {
 })
 
 describe("revisarLimitePorIp sin Redis", () => {
-  it("deja pasar hasta el cupo y niega después, por instancia", async () => {
+  it("LEER no consume: mirar mil veces no agota el cupo", async () => {
+    // Esto es lo que cambió en M-1. Antes cada lectura contaba, así que un
+    // agente legítimo trabajando rápido se chocaba con un 429 que no le toca.
+    process.env.AGENTES_LIMITE_IP_POR_MINUTO = "3"
+    const ip = "203.0.113.7"
+    for (let i = 0; i < 1000; i++) {
+      expect((await revisarLimitePorIp(ip)).success, `lectura ${i + 1}`).toBe(true)
+    }
+  })
+
+  it("lo que consume son los rechazos, y al agotarse niega", async () => {
     process.env.AGENTES_LIMITE_IP_POR_MINUTO = "3"
     const ip = "203.0.113.7"
     for (let i = 0; i < 3; i++) {
-      const r = await revisarLimitePorIp(ip)
-      expect(r.success, `intento ${i + 1}`).toBe(true)
-      expect(r.degradado).toBe(true)
+      expect((await revisarLimitePorIp(ip)).success, `antes del rechazo ${i + 1}`).toBe(true)
+      await registrarRechazoPorIp(ip)
     }
     const cuarto = await revisarLimitePorIp(ip)
     expect(cuarto.success).toBe(false)
+    expect(cuarto.degradado).toBe(true)
     expect(segundosDeEspera(cuarto)).toBeGreaterThan(0)
   })
 
   it("cada IP cuenta por separado", async () => {
     process.env.AGENTES_LIMITE_IP_POR_MINUTO = "1"
-    expect((await revisarLimitePorIp("203.0.113.7")).success).toBe(true)
+    await registrarRechazoPorIp("203.0.113.7")
     expect((await revisarLimitePorIp("203.0.113.7")).success).toBe(false)
     expect((await revisarLimitePorIp("198.51.100.1")).success).toBe(true)
   })
 
-  it("con el cupo en 0 nunca niega", async () => {
+  it("con el cupo en 0 nunca niega, ni contando rechazos", async () => {
     process.env.AGENTES_LIMITE_IP_POR_MINUTO = "0"
     for (let i = 0; i < 50; i++) {
+      await registrarRechazoPorIp("203.0.113.7")
       expect((await revisarLimitePorIp("203.0.113.7")).success).toBe(true)
     }
   })

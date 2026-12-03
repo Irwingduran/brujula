@@ -21,6 +21,8 @@ vi.mock("@/lib/agentes/core/auditoria", () => ({
 vi.mock("@/lib/agentes/core/rate-limit", () => ({
   revisarLimite: (...a: unknown[]) => limite(...a),
   revisarLimitePorIp: (...a: unknown[]) => limitePorIp(...a),
+  // M-1: la lectura no consume; esto es lo que consume, y solo en los rechazos.
+  registrarRechazoPorIp: async () => {},
   puedeRegistrarRechazo: (...a: unknown[]) => cupoDeBitacora(...a),
   puedeAnotarExcesoObservado: (...a: unknown[]) => puedeAnotar(...a),
   modoDelLimite: () => (process.env.AGENTES_LIMITE_MODO === "bloquear" ? "bloquear" : "observar"),

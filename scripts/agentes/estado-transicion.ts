@@ -37,7 +37,10 @@ async function main() {
     }
 
     if (nombreVariable) {
-      console.log(`  ${nombreVariable.padEnd(21)} ${e.variableDefinida ? "definida" : "vacía"}`)
+      // Es el entorno de ESTA máquina, no el de Vercel: no entra al veredicto.
+      console.log(
+        `  ${nombreVariable} en ESTE entorno (no es Vercel): ${e.variableDefinida ? "definida" : "vacía"}`,
+      )
       console.log(`  usos via env   ${e.usosPorVariable} en los últimos 7 días (último: ${fecha(e.ultimoUsoPorVariable)})`)
     }
 

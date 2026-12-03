@@ -68,6 +68,10 @@ export async function estadoDeTransicion(
     })
 
     const nombreVariable = VARIABLE_DE_TRANSICION[agente as keyof typeof VARIABLE_DE_TRANSICION]
+    // Dato aparte, NO parte del veredicto: este script corre en la máquina de
+    // quien lo invoca, y ahí la variable casi nunca está puesta. Si el
+    // veredicto dependiera de ella diría «ya está vacía» mirando el entorno
+    // equivocado, justo cuando en Vercel sigue puesta.
     const variableDefinida = nombreVariable ? Boolean(env[nombreVariable]) : null
 
     const usada = credenciales.some((c) => c.last_used_at && c.last_used_at >= desde)
@@ -83,7 +87,6 @@ export async function estadoDeTransicion(
       seguroVaciar,
       veredicto: veredictoDe({
         tieneVariable: Boolean(nombreVariable),
-        variableDefinida,
         credenciales: credenciales.length,
         usada,
         usosPorVariable: porVariable.length,
@@ -95,16 +98,19 @@ export async function estadoDeTransicion(
   return estados
 }
 
+/**
+ * El veredicto mira SOLO la base: credenciales activas, su último uso y los
+ * usos por variable. A propósito no mira si la variable está definida, porque
+ * eso se lee del entorno local y no dice nada de lo que hay en Vercel.
+ */
 function veredictoDe(d: {
   tieneVariable: boolean
-  variableDefinida: boolean | null
   credenciales: number
   usada: boolean
   usosPorVariable: number
   dias: number
 }) {
   if (!d.tieneVariable) return "no tiene camino por variable (nada que vaciar)"
-  if (!d.variableDefinida) return "la variable ya está vacía"
   if (d.credenciales === 0) return "todavía no tiene credencial emitida"
   if (d.usosPorVariable > 0) {
     return `sigue entrando por la variable (${d.usosPorVariable} veces en ${d.dias} días)`

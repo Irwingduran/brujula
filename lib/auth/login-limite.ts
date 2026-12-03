@@ -113,6 +113,17 @@ export function contarEnMemoria(llave: string, tope: number, ventanaMs: number) 
   return { excedido: actual.intentos > tope, intentos: actual.intentos }
 }
 
+/**
+ * Lo mismo que `contarEnMemoria`, pero SIN incrementar: solo mira si ya se
+ * pasó del tope. Hace falta para los cupos que deben leerse antes de decidir
+ * y consumirse solo cuando el intento resulta un rechazo.
+ */
+export function espiarEnMemoria(llave: string, tope: number) {
+  const actual = enMemoria.get(llave)
+  if (!actual || actual.hasta <= Date.now()) return { excedido: false, intentos: 0 }
+  return { excedido: actual.intentos >= tope, intentos: actual.intentos }
+}
+
 export function olvidarEnMemoria(llave: string) {
   enMemoria.delete(llave)
 }

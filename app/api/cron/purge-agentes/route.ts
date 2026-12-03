@@ -19,6 +19,14 @@ const MAX_MS = 40_000
 
 type Opciones = { lote?: number; maxMs?: number }
 
+/** Un entero del query string dentro de [minimo, maximo]; si no, `undefined`. */
+function enRango(crudo: string | null, minimo: number, maximo: number) {
+  if (crudo === null) return undefined
+  const valor = Number(crudo)
+  if (!Number.isInteger(valor) || valor < minimo || valor > maximo) return undefined
+  return valor
+}
+
 export async function GET(request: Request) {
   if (!process.env.CRON_SECRET) {
     console.error("CRON_SECRET no configurado; se rechaza la purga por seguridad")
@@ -30,10 +38,14 @@ export async function GET(request: Request) {
 
   // Solo para las pruebas: lotes chicos para ver varias vueltas sin sembrar
   // miles de filas. No cambia nada en producción.
+  //
+  // Van acotados porque entran por la URL: un `lote=-1` haría que el DELETE
+  // con LIMIT negativo falle, y un `max_ms` enorme dejaría la función corriendo
+  // hasta que la corte el runtime. Fuera de rango se usa el valor por defecto.
   const url = new URL(request.url)
   const opciones: Opciones = {
-    lote: Number(url.searchParams.get("lote")) || undefined,
-    maxMs: Number(url.searchParams.get("max_ms")) || undefined,
+    lote: enRango(url.searchParams.get("lote"), 1, LOTE),
+    maxMs: enRango(url.searchParams.get("max_ms"), 1, MAX_MS),
   }
 
   try {
