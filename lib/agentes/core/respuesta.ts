@@ -45,7 +45,15 @@ const STATUS_POR_CODIGO: Record<CodigoError, number> = {
   error_interno: 500,
 }
 
-/** Error que una ruta de agente puede lanzar para que salga con su código. */
+/**
+ * Error que una ruta de agente puede lanzar para que salga con su código.
+ *
+ * `detalle` es el código fino dentro de uno genérico: un 422 puede ser
+ * `sin_consentimiento`, `tope_alcanzado` o `contenido_no_permitido`, y un
+ * agente que solo ve "validacion" no sabe si reintentar, reescribir el texto o
+ * avisarle al dueño. La lista de `codigo` se queda corta y estable, y el fino
+ * viaja en `error.detalle.codigo` —además de quedar en la bitácora.
+ */
 export class ErrorDeAgente extends Error {
   constructor(
     readonly codigo: CodigoError,
@@ -56,11 +64,28 @@ export class ErrorDeAgente extends Error {
   }
 }
 
-export function respuestaError(codigo: CodigoError, mensaje: string, extra?: ResponseInit) {
-  return NextResponse.json(
-    { version: VERSION_API, error: { codigo, mensaje } },
-    { status: STATUS_POR_CODIGO[codigo], ...extra },
-  )
+/** El cuerpo de error del contrato, en un solo lugar. */
+export function cuerpoDeError(
+  codigo: CodigoError,
+  mensaje: string,
+  detalle?: Record<string, unknown>,
+) {
+  return { version: VERSION_API, error: { codigo, mensaje, ...(detalle ? { detalle } : {}) } }
+}
+
+export function statusDeCodigo(codigo: CodigoError) {
+  return STATUS_POR_CODIGO[codigo]
+}
+
+export function respuestaError(
+  codigo: CodigoError,
+  mensaje: string,
+  opciones?: { headers?: Record<string, string>; detalle?: Record<string, unknown> },
+) {
+  return NextResponse.json(cuerpoDeError(codigo, mensaje, opciones?.detalle), {
+    status: STATUS_POR_CODIGO[codigo],
+    ...(opciones?.headers ? { headers: opciones.headers } : {}),
+  })
 }
 
 export function respuestaOk(cuerpo: Record<string, unknown>, status = 200) {
@@ -185,7 +210,7 @@ export function rutaAgente(
           status_http: STATUS_POR_CODIGO[error.codigo],
           detalle: { codigo: error.codigo, ...(error.detalle ?? {}) },
         })
-        return respuestaError(error.codigo, error.message)
+        return respuestaError(error.codigo, error.message, { detalle: error.detalle })
       }
       console.error(`[agentes] ${opciones.accion} falló:`, error)
       await registrarAuditoria({
