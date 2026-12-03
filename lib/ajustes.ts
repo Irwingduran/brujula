@@ -89,3 +89,34 @@ export async function topeSinRespuesta(): Promise<number> {
   if (!Number.isInteger(valor) || valor < 1 || valor > 10) return 3
   return valor
 }
+
+/**
+ * Revisa los cuatro ajustes de Lisboa ANTES de escribir ninguno.
+ *
+ * Importa el orden: `lisboa_activa` habilita borradores dirigidos a clientes
+ * reales, así que un comando como `--activa=1 --trato=vos` no debe dejar el
+ * interruptor prendido por un comando que, en conjunto, falló. Esta función es
+ * pura para poder probarla sin base.
+ */
+export function revisarAjustesDeLisboa(entrada: {
+  activa?: string
+  firmante?: string
+  trato?: string
+  tope?: string
+}): string[] {
+  const errores: string[] = []
+
+  if (entrada.activa !== undefined && entrada.activa !== "0" && entrada.activa !== "1") {
+    errores.push("--activa solo acepta 0 o 1.")
+  }
+  if (entrada.trato !== undefined && !(TRATOS as readonly string[]).includes(entrada.trato)) {
+    errores.push(`--trato solo acepta: ${TRATOS.join(" o ")}.`)
+  }
+  if (entrada.tope !== undefined) {
+    const n = Number(entrada.tope)
+    if (!Number.isInteger(n) || n < 1 || n > 10) errores.push("--tope solo acepta un entero de 1 a 10.")
+  }
+  // El firmante es texto libre: cualquier cosa vale, incluido vaciarlo.
+
+  return errores
+}

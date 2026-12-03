@@ -21,6 +21,7 @@ import {
   TRATO_POR_DEFECTO,
   firmante,
   lisboaActiva,
+  revisarAjustesDeLisboa,
   topeSinRespuesta,
   tratoPorDefecto,
 } from "@/lib/ajustes"
@@ -96,6 +97,42 @@ describe("tope de mensajes sin respuesta", () => {
     for (const valor of ["0", "-1", "11", "999", "tres", "2.5", ""]) {
       conValor(TOPE_SIN_RESPUESTA, valor)
       expect(await topeSinRespuesta(), valor).toBe(3)
+    }
+  })
+})
+
+// El orden importa: `lisboa_activa` habilita borradores dirigidos a clientes
+// reales, así que un comando que falla a medias no debe dejarlo prendido.
+describe("revisarAjustesDeLisboa", () => {
+  it("sin argumentos no hay nada que objetar", () => {
+    expect(revisarAjustesDeLisboa({})).toEqual([])
+  })
+
+  it("acepta los cuatro válidos", () => {
+    expect(
+      revisarAjustesDeLisboa({ activa: "1", firmante: "Equipo Brújula", trato: "usted", tope: "5" }),
+    ).toEqual([])
+  })
+
+  it("el caso que importa: --activa=1 con un --trato inválido falla ENTERO", () => {
+    const errores = revisarAjustesDeLisboa({ activa: "1", trato: "vos" })
+    expect(errores).toHaveLength(1)
+    expect(errores[0]).toContain("--trato")
+  })
+
+  it("junta todos los errores, no se detiene en el primero", () => {
+    const errores = revisarAjustesDeLisboa({ activa: "si", trato: "vos", tope: "0" })
+    expect(errores).toHaveLength(3)
+  })
+
+  it("el firmante es texto libre, incluido vaciarlo", () => {
+    expect(revisarAjustesDeLisboa({ firmante: "" })).toEqual([])
+    expect(revisarAjustesDeLisboa({ firmante: "cualquier cosa --activa=1" })).toEqual([])
+  })
+
+  it("rechaza los topes fuera de rango y lo que no es entero", () => {
+    for (const tope of ["0", "-1", "11", "2.5", "tres", ""]) {
+      expect(revisarAjustesDeLisboa({ tope }), tope).toHaveLength(1)
     }
   })
 })

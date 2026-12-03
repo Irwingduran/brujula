@@ -10,7 +10,6 @@
 //
 // OJO: `--activa=1` deja que Lisboa escriba borradores dirigidos a clientes
 // reales. Cuándo se prende en producción lo decide el dueño.
-import { TRATOS } from "../../lib/agentes/estados"
 import {
   FIRMANTE_MENSAJES,
   LISBOA_ACTIVA,
@@ -19,6 +18,7 @@ import {
   fijarAjuste,
   firmante,
   lisboaActiva,
+  revisarAjustesDeLisboa,
   topeSinRespuesta,
   tratoPorDefecto,
 } from "../../lib/ajustes"
@@ -54,11 +54,18 @@ async function main() {
     return
   }
 
+  // TODO lo que viene se revisa antes de escribir NADA: si no, un comando que
+  // falla a medias puede dejar prendido el interruptor que habilita borradores
+  // para clientes reales.
+  const errores = revisarAjustesDeLisboa({ activa, firmante: nuevoFirmante, trato, tope })
+  if (errores.length > 0) {
+    console.error("")
+    for (const error of errores) console.error(`✗ ${error}`)
+    console.error("\nNo se escribió ningún ajuste.\n")
+    process.exit(1)
+  }
+
   if (activa !== undefined) {
-    if (activa !== "0" && activa !== "1") {
-      console.error("\n✗ --activa solo acepta 0 o 1.\n")
-      process.exit(1)
-    }
     await fijarAjuste(LISBOA_ACTIVA, activa)
     if (activa === "1") {
       console.log("\n⚠ Lisboa queda PRENDIDA: su API acepta borradores dirigidos a clientes reales.")
@@ -68,22 +75,8 @@ async function main() {
 
   if (nuevoFirmante !== undefined) await fijarAjuste(FIRMANTE_MENSAJES, nuevoFirmante.trim())
 
-  if (trato !== undefined) {
-    if (!(TRATOS as readonly string[]).includes(trato)) {
-      console.error(`\n✗ --trato solo acepta: ${TRATOS.join(" o ")}.\n`)
-      process.exit(1)
-    }
-    await fijarAjuste(TRATO_POR_DEFECTO, trato)
-  }
-
-  if (tope !== undefined) {
-    const n = Number(tope)
-    if (!Number.isInteger(n) || n < 1 || n > 10) {
-      console.error("\n✗ --tope solo acepta un entero de 1 a 10.\n")
-      process.exit(1)
-    }
-    await fijarAjuste(TOPE_SIN_RESPUESTA, tope)
-  }
+  if (trato !== undefined) await fijarAjuste(TRATO_POR_DEFECTO, trato)
+  if (tope !== undefined) await fijarAjuste(TOPE_SIN_RESPUESTA, tope)
 
   await mostrar()
 }
