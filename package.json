@@ -14,6 +14,7 @@
     "agentes:revocar-token": "npx tsx scripts/agentes/revocar-token.ts",
     "agentes:backfill-consentimientos": "npx tsx scripts/agentes/backfill-consentimientos.ts",
     "agentes:backfill-contactos": "npx tsx scripts/agentes/backfill-contactos.ts",
+    "agentes:procesar-eventos": "npx tsx scripts/agentes/procesar-eventos.ts",
     "agentes:seed-modulos": "npx tsx scripts/agentes/seed-modulos-placeholder.ts",
     "agentes:estado-transicion": "npx tsx scripts/agentes/estado-transicion.ts",
     "agentes:anonimizar-contacto": "npx tsx scripts/agentes/anonimizar-contacto.ts",
