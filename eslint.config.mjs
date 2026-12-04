@@ -6,7 +6,9 @@ export default defineConfig([
   ...nextCoreWebVitals,
   ...nextTypeScript,
   globalIgnores([
-    ".next/**",
+    // `.next*` y no solo `.next`: las pruebas compilan en .next-pruebas para
+    // poder convivir con el `next dev` del dueño (ver next.config.mjs).
+    ".next*/**",
     "node_modules/**",
     "out/**",
     "build/**",

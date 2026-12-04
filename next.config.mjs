@@ -2,6 +2,13 @@ import { withSentryConfig } from "@sentry/nextjs/config"
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  // Carpeta de compilación. Es configurable por una razón concreta: Next
+  // permite UN solo `next dev` por carpeta de compilación, así que mientras el
+  // dueño tiene el suyo abierto en localhost:3000, `pnpm test:api` no podía
+  // levantar el suyo («Another next dev server is already running»). Las
+  // pruebas usan .next-pruebas (ver tests/support/entorno.mjs) y los dos
+  // conviven.
+  distDir: process.env.NEXT_DIST_DIR || ".next",
   // Sin `typescript.ignoreBuildErrors`: el build debe fallar si hay errores
   // de tipos. Estuvo activado y dejó acumular ~35 errores sin que nadie lo
   // notara (ver chore/tsc-limpio).
