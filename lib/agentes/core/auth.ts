@@ -70,6 +70,27 @@ const VARIABLE_DE_TRANSICION: Partial<Record<Agente, string>> = {
  * respuesta con la forma que le toque (las rutas viejas de Kioto y Estocolmo
  * tienen su propio cuerpo y no se pueden cambiar).
  */
+/**
+ * Qué credenciales de ese agente servirían hoy, y con qué scopes.
+ *
+ * Las mismas tres condiciones de vigencia que aplica `autenticarAgente` más
+ * abajo (activa, sin revocar, sin vencer), aquí para que el Resumen del admin
+ * no tenga su propia copia: si la lista de condiciones crece, la pantalla no
+ * se queda diciendo «conectado» por una credencial que ya no abre nada.
+ */
+export async function credencialesVigentes(agente: Agente) {
+  return prisma.agenteCredencial.findMany({
+    where: {
+      agente,
+      activo: true,
+      revocada_at: null,
+      OR: [{ expira_at: null }, { expira_at: { gt: new Date() } }],
+    },
+    select: { id: true, nombre: true, permisos: true, last_used_at: true },
+    orderBy: { created_at: "desc" },
+  })
+}
+
 export async function autenticarAgente(
   request: Request,
   { agente, permiso }: { agente: Agente; permiso: Permiso },

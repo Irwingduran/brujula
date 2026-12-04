@@ -136,7 +136,7 @@ export async function encargarYEnviar(leadId: string): Promise<EncargoEnviado> {
 /**
  * Disparo automático: encarga sólo si el interruptor está prendido, el lead
  * tiene diagnóstico interno Y una visita del agente ya recibida (la mirada por
- * reglas sola no amerita a Valente), y no existe ya una validación viva. El
+ * reglas sola no amerita a Estocolmo), y no existe ya una validación viva. El
  * script manual se salta estas guardas a propósito: es la válvula para forzar.
  */
 export async function encargarSiProcede(leadId: string): Promise<{ encargado: boolean; motivo: string }> {

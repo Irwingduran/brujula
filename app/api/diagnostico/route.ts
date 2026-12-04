@@ -77,7 +77,7 @@ export async function POST(request: Request) {
         }
 
         // Si la visita del agente ya había llegado, el negocio acaba de
-        // completar los dos lados: encargo automático a Valente (interruptor
+        // completar los dos lados: encargo automático a Estocolmo (interruptor
         // y guardas en encargarSiProcede; nunca tira el diagnóstico).
         try {
           const auto = await encargarSiProcede(leadId)

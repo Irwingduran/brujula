@@ -792,11 +792,11 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
             </div>
           )}
 
-          {/* Validación de Valente: la conciliación interno vs externo. Desde
+          {/* Validación de Estocolmo: la conciliación interno vs externo. Desde
               el 22 nov 2026 su resultado publicado ES el diagnóstico visible;
               en modo manual, aquí vive el botón de aprobar. */}
           {lead.validaciones && lead.validaciones.length > 0 && (
-            <ValidacionValente leadId={leadId} validacion={lead.validaciones[0]} />
+            <ValidacionEstocolmo leadId={leadId} validacion={lead.validaciones[0]} />
           )}
 
           {/* Plan de Desarrollo (para el admin/agencia) */}
@@ -1042,7 +1042,7 @@ export function LeadDetail({ leadId }: LeadDetailProps) {
 }
 
 /** La validación más reciente del lead, con el botón de aprobar en modo manual. */
-function ValidacionValente({ leadId, validacion }: { leadId: string; validacion: NonNullable<Lead["validaciones"]>[number] }) {
+function ValidacionEstocolmo({ leadId, validacion }: { leadId: string; validacion: NonNullable<Lead["validaciones"]>[number] }) {
   const [trabajando, setTrabajando] = useState(false)
   const estado = estadoValidacion(validacion.estado)
   const componentes = validacion.resultado?.componentes ?? []
@@ -1072,7 +1072,7 @@ function ValidacionValente({ leadId, validacion }: { leadId: string; validacion:
       <div className="mb-3 flex items-center gap-2">
         <ShieldCheck className="h-4 w-4 text-violet-600" />
         <h2 className="text-sm font-semibold text-card-foreground">
-          <Link href={`/admin/validaciones/${validacion.id}`} className="hover:underline">Validación de Valente</Link>
+          <Link href={`/admin/validaciones/${validacion.id}`} className="hover:underline">Validación de Estocolmo</Link>
         </h2>
         <span className={cn("ml-auto rounded-full px-2 py-0.5 text-[10px] font-medium", estado.cls)}>{estado.label}</span>
       </div>

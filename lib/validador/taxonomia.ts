@@ -1,7 +1,7 @@
 import type { ComponenteValidado } from "@/lib/validador/resultado"
 
 /**
- * La taxonomía de conciliación de Valente, agrupada por lo que significa.
+ * La taxonomía de conciliación de Estocolmo, agrupada por lo que significa.
  * La usan la página del dueño (con su propio lenguaje) y el tablero del
  * admin (con los conteos): una sola fuente para que no diverjan.
  */
@@ -26,7 +26,7 @@ export function grupoDe(c: ComponenteValidado): GrupoConciliacion {
     case "descartado":
       return "sin_info"
     default:
-      // Un estado nuevo de Valente aparece donde no se pierde, no donde estorba.
+      // Un estado nuevo de Estocolmo aparece donde no se pierde, no donde estorba.
       return "coinciden"
   }
 }
@@ -40,8 +40,8 @@ export function conteosPorGrupo(componentes: ComponenteValidado[]): Record<Grupo
 /** Etiqueta y color por estado de una Validacion, para admin (pills). */
 export const ESTADO_VALIDACION: Record<string, { label: string; cls: string }> = {
   pendiente: { label: "Pendiente de envío", cls: "bg-muted text-muted-foreground" },
-  enviada: { label: "Esperando a Valente", cls: "bg-blue-100 text-blue-800" },
-  en_espera: { label: "Valente en espera", cls: "bg-amber-100 text-amber-800" },
+  enviada: { label: "Esperando a Estocolmo", cls: "bg-blue-100 text-blue-800" },
+  en_espera: { label: "Estocolmo en espera", cls: "bg-amber-100 text-amber-800" },
   recibida: { label: "Esperando tu aprobación", cls: "bg-amber-100 text-amber-800" },
   publicada: { label: "Publicada", cls: "bg-emerald-100 text-emerald-800" },
   rechazada: { label: "Rechazada", cls: "bg-rose-100 text-rose-800" },

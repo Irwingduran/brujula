@@ -1,7 +1,7 @@
 import { z } from "zod"
 
 /**
- * Lo que contesta el validador (Valente). La forma quedó fija con su primer
+ * Lo que contesta el validador (Estocolmo). La forma quedó fija con su primer
  * resultado real (La Esquina Marisquera, 22 nov 2026): un veredicto por lead y
  * un renglón por componente con estado, acción sugerida y la evidencia de los
  * dos lados. Se valida lo que carga peso para publicar (veredicto y
@@ -17,7 +17,7 @@ export const LIMITE_BYTES = 512 * 1024
 const CriterioEvidenciaSchema = z
   .object({
     id: z.string().min(1).max(50),
-    // Valente devuelve la opción como string ("2"); el contrato la manda como número.
+    // Estocolmo devuelve la opción como string ("2"); el contrato la manda como número.
     opcion: z.union([z.number().int(), z.string().max(10)]).nullish(),
     tono: z.string().max(20).nullish(),
     url: z.string().max(2000).nullish(),

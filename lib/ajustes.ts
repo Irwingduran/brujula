@@ -20,7 +20,7 @@ export async function fijarAjuste(clave: string, valor: string): Promise<void> {
 }
 
 /**
- * Encargo automático de la conciliación a Valente cuando llega la visita del
+ * Encargo automático de la conciliación a Estocolmo cuando llega la visita del
  * agente. Nace prendido: se apaga desde /admin/visitas si hace falta recuperar
  * el control manual (el script de siempre sigue funcionando en los dos modos).
  */
@@ -31,7 +31,7 @@ export async function validacionAutomatica(): Promise<boolean> {
 }
 
 /**
- * Publicación del resultado de Valente: en automático (el default) se vuelve
+ * Publicación del resultado de Estocolmo: en automático (el default) se vuelve
  * el diagnóstico visible en cuanto llega; en manual queda `recibida` hasta que
  * el admin lo apruebe con el botón. Sólo el admin toca este interruptor.
  */

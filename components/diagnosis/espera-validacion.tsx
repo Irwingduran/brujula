@@ -6,7 +6,7 @@ import { motion } from "framer-motion"
 import { CheckCircle, MagnifyingGlass, Scales } from "@phosphor-icons/react"
 
 /**
- * Pantalla de espera mientras Valente valida: sondea el estado por token cada
+ * Pantalla de espera mientras Estocolmo valida: sondea el estado por token cada
  * 5 segundos y recarga la página cuando el diagnóstico quedó publicado (o
  * cuando el servidor decidió mostrar el provisional). El tope duro de 5
  * minutos vive en el servidor (ESPERA_MAXIMA_MS); aquí sólo hay un respaldo

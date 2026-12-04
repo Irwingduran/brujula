@@ -2,7 +2,7 @@ import { prisma } from "@/lib/prisma"
 import { ResultadoValidadorSchema, esPublicable } from "@/lib/validador/resultado"
 
 /**
- * Publicación manual del resultado de Valente: el botón del admin. Sólo
+ * Publicación manual del resultado de Estocolmo: el botón del admin. Sólo
  * publica una validación `recibida` cuyo resultado traiga componentes; deja
  * constancia humana en revisado_at/revision_comentario. El camino automático
  * publica directo en el endpoint y no pasa por aquí.

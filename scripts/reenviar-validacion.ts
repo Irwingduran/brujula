@@ -1,5 +1,5 @@
 /**
- * Reenvía a Valente el payload GUARDADO de una validación existente, con el
+ * Reenvía a Estocolmo el payload GUARDADO de una validación existente, con el
  * MISMO id — para cuando él pide «reenvíame ese id» tras un problema de su
  * lado. No crea filas nuevas; sólo actualiza enviado_at/intentos y deja la
  * validación en `enviada` (apta para recibir su resultado).

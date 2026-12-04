@@ -41,7 +41,7 @@ const DOC = {
       linea: "Buscando tu nombre en Google no apareces en la primera página.",
       tono: "bad",
       // La nota es interna y no debe salir en la página pública.
-      evidencia: { url: "https://google.com/search?q=adbee", nota: "apunte interno de Ivy", captura: IMG },
+      evidencia: { url: "https://google.com/search?q=adbee", nota: "apunte interno de Kioto", captura: IMG },
     },
   ],
   capturas: [
@@ -110,7 +110,7 @@ test("el negocio ve su diagnóstico completo en el enlace", async ({ page }) => 
 test("los apuntes internos del agente no salen en la página", async ({ page }) => {
   const { token } = await sembrarPublicada()
   await page.goto(`/visita/${token}`)
-  await expect(page.getByText("apunte interno de Ivy")).toHaveCount(0)
+  await expect(page.getByText("apunte interno de Kioto")).toHaveCount(0)
 })
 
 test("las capturas abren en el visor, sin salir de la página", async ({ page }) => {

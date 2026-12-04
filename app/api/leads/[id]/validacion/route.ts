@@ -5,7 +5,7 @@ import { publicarValidacion, rechazarValidacion } from "@/lib/validador/publicar
 
 // POST /api/leads/[id]/validacion — Solo admin: el botón de aprobar (publicar)
 // o rechazar el resultado del validador cuando la publicación está en modo
-// manual. Sólo el admin pasa por aquí; Valente nunca publica ni contacta.
+// manual. Sólo el admin pasa por aquí; Estocolmo nunca publica ni contacta.
 export async function POST(request: Request, { params }: { params: Promise<{ id: string }> }) {
   const denied = await requireAdmin()
   if (denied) return denied
