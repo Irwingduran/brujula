@@ -5,6 +5,7 @@ import { autorizarValidadorDetallado } from "@/lib/validador/auth"
 import { respuestaDeFachada } from "@/lib/agentes/core/fachada"
 import { LIMITE_BYTES, ResultadoValidadorSchema, esPublicable, esResultadoFinal } from "@/lib/validador/resultado"
 import { publicacionAutomatica } from "@/lib/ajustes"
+import { claveDeEvento, registrarEventoDominio } from "@/lib/agentes/eventos-dominio"
 
 export const runtime = "nodejs"
 
@@ -70,17 +71,31 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   // de publicación está en automático. `resultado` guarda lo validado por el
   // esquema (sin campos ilegibles); el crudo queda intacto en resultado_raw.
   const publicar = esPublicable(r) && (await publicacionAutomatica())
-  await prisma.validacion.update({
-    where: { id },
-    data: {
-      estado: publicar ? "publicada" : "recibida",
-      recibido_at: new Date(),
-      publicado_at: publicar ? new Date() : null,
-      duracion_s: r.duracion_s ?? null,
-      resultado_raw: body as Prisma.InputJsonValue,
-      resultado: r as unknown as Prisma.InputJsonValue,
-      errores: r.errores ?? [],
-    },
+  // Si se publica, el aviso del hito va en la MISMA transacción: publicar es lo
+  // que arranca el seguimiento del cliente, y no debe poder quedar publicado
+  // sin que nadie se entere. Si no se publica, no hay hito todavía: lo habrá
+  // cuando el dueño apriete el botón (lib/validador/publicar.ts).
+  await prisma.$transaction(async (tx) => {
+    const actualizada = await tx.validacion.update({
+      where: { id },
+      data: {
+        estado: publicar ? "publicada" : "recibida",
+        recibido_at: new Date(),
+        publicado_at: publicar ? new Date() : null,
+        duracion_s: r.duracion_s ?? null,
+        resultado_raw: body as Prisma.InputJsonValue,
+        resultado: r as unknown as Prisma.InputJsonValue,
+        errores: r.errores ?? [],
+      },
+      select: { lead_id: true },
+    })
+    if (publicar) {
+      await registrarEventoDominio(tx, {
+        tipo: "validacion.publicada",
+        clave: claveDeEvento("validacion.publicada", id),
+        payload: { validacion_id: id, lead_id: actualizada.lead_id },
+      })
+    }
   })
 
   console.info(
