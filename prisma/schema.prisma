@@ -832,3 +832,38 @@ model ConsentimientoDuplicado {
 
   @@map("Consentimiento_duplicados_20261202")
 }
+
+/// Los hechos de negocio que todavía no se han convertido en trabajo.
+///
+/// Es una bandeja de salida transaccional: el hito se escribe en la MISMA
+/// transacción que lo produjo (el diagnóstico, la publicación de la
+/// validación), así que si el hecho se revierte el aviso no queda, y si el
+/// hecho se guarda el aviso tampoco se pierde. Antes esto era un
+/// `console.error` y el hito se perdía con él.
+///
+/// Quien los convierte en TareaSeguimiento es lib/agentes/procesar-eventos.ts,
+/// que corre en el cron diario. El procesador es idempotente: reprocesar no
+/// duplica tareas.
+model EventoDominio {
+  id         String   @id @default(cuid())
+  created_at DateTime @default(now())
+
+  tipo String // "diagnostico.completado" | "validacion.publicada" | …
+
+  /// La llave de idempotencia del hecho, p. ej.
+  /// "validacion.publicada:<validacionId>". Dos intentos de registrar el mismo
+  /// hito dejan una sola fila.
+  clave String @unique
+
+  /// Solo ids: nada de datos personales. Lo que haga falta se lee de su tabla.
+  payload Json
+
+  procesado_at DateTime?
+  /// Cuántas veces se intentó convertirlo en trabajo. Un evento que no se
+  /// puede procesar todavía (no hay contacto, no hay permiso) se queda
+  /// pendiente a propósito y lo reintenta el cron del día siguiente.
+  intentos     Int       @default(0)
+  error        String?
+
+  @@index([procesado_at, created_at])
+}
