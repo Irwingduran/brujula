@@ -1,7 +1,7 @@
 /**
  * Crea un encargo de conciliación para un lead y escribe el payload que se le
  * manda al validador. Sin envío: sólo deja la fila y lo imprime, para probar
- * el camino de regreso antes de que exista el webhook de Valente.
+ * el camino de regreso antes de que exista el webhook de Estocolmo.
  *
  *   npx tsx scripts/encargar-validacion.ts <leadId> [--enviar]
  *

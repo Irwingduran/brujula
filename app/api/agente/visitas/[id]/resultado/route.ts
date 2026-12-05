@@ -76,7 +76,7 @@ export async function POST(request: Request, { params }: { params: Promise<{ id:
   }
 
   // Con la visita recibida, el negocio puede tener ya los dos lados: encargo
-  // automático de la conciliación a Valente (el interruptor y las guardas
+  // automático de la conciliación a Estocolmo (el interruptor y las guardas
   // viven en encargarSiProcede). Nunca tira el webhook: el resultado de la
   // visita ya quedó guardado arriba.
   if (visita.lead_id && r.estado === "lista" && revisados > 0) {

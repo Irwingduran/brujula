@@ -11,7 +11,7 @@ export const runtime = "nodejs"
 
 // POST /api/validador/{id}/resultado — camino de regreso del agente validador.
 // Guarda el cuerpo tal cual en resultado_raw y aparte lo validado. Desde el
-// 22 nov 2026 el resultado de Valente ES el diagnóstico que ve el negocio:
+// 22 nov 2026 el resultado de Estocolmo ES el diagnóstico que ve el negocio:
 // con publicación automática (el default) se publica al llegar; en modo
 // manual queda `recibida` hasta que el admin lo apruebe con el botón. Un
 // resultado final SIN componentes nunca se publica solo: queda a revisión.

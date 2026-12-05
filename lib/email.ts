@@ -472,7 +472,7 @@ export async function sendHotLeadNotification(lead: HotLeadData) {
 }
 
 /**
- * Aviso al admin sobre la validación de Valente: timeout de espera, un
+ * Aviso al admin sobre la validación de Estocolmo: timeout de espera, un
  * «en_espera», un resultado sin componentes o uno esperando aprobación
  * manual. El llamador decide el motivo; aquí sólo se arma y manda el correo.
  */
@@ -494,7 +494,7 @@ export async function sendValidacionNotification(datos: {
 
   const htmlContent = `
     <div style="font-family: Arial, sans-serif; max-width: 600px; margin: 0 auto;">
-      <h2 style="color: #7C3AED;">🧭 Validación de Valente — ${escapeHtml(datos.motivo)}</h2>
+      <h2 style="color: #7C3AED;">🧭 Validación de Estocolmo — ${escapeHtml(datos.motivo)}</h2>
       <p style="color: #334155;"><b>${escapeHtml(datos.negocio)}</b></p>
       ${datos.detalle ? `<p style="color: #64748B;">${escapeHtml(datos.detalle)}</p>` : ""}
       <a href="${baseUrl}/admin/leads/${datos.leadId}"
@@ -506,7 +506,7 @@ export async function sendValidacionNotification(datos: {
   `
 
   await client.transactionalEmails.sendTransacEmail({
-    subject: `🧭 Valente: ${datos.motivo} — ${datos.negocio}`,
+    subject: `🧭 Estocolmo: ${datos.motivo} — ${datos.negocio}`,
     sender: { email: fromEmail, name: fromName },
     to: [{ email: process.env.ADMIN_NOTIFICATION_EMAIL }],
     htmlContent,

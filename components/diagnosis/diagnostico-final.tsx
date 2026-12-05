@@ -19,10 +19,10 @@ import {
 } from "@phosphor-icons/react/dist/ssr"
 
 /**
- * El diagnóstico final: lo que publica el validador (Valente) después de
+ * El diagnóstico final: lo que publica el validador (Estocolmo) después de
  * cruzar lo que contó el dueño con lo observado desde fuera. La taxonomía de
  * conciliación se traduce aquí a lenguaje de dueño — la `accionSugerida` de
- * Valente habla en interno («añadir al diagnóstico: punto ciego») y por eso
+ * Estocolmo habla en interno («añadir al diagnóstico: punto ciego») y por eso
  * sólo se muestra en el admin, nunca en esta página.
  */
 

@@ -5,7 +5,7 @@ import { faseDiagnostico } from "@/lib/validador/estado-publico"
 export const runtime = "nodejs"
 
 // GET /api/resultado/{token}/estado — el pulso que consulta la pantalla de
-// espera mientras Valente valida. Público por el mismo token opaco del
+// espera mientras Estocolmo valida. Público por el mismo token opaco del
 // resultado; no cuenta aperturas (sondear no es leer) y no regresa el
 // diagnóstico: cuando la fase es `validado`, el cliente recarga la página
 // del resultado y es ella la que lo sirve.

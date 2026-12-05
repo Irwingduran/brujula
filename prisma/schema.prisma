@@ -228,7 +228,7 @@ model VisitaAgente {
 }
 
 // Conciliación cruzada del diagnóstico interno contra lo observado desde
-// fuera, hecha por el agente validador (Valente). Se encarga cuando el negocio
+// fuera, hecha por el agente validador (Estocolmo). Se encarga cuando el negocio
 // ya tiene los dos lados; el resultado es lectura paralela y no toca el
 // resultado público hasta que alguien lo apruebe.
 model Validacion {
@@ -258,7 +258,7 @@ model Validacion {
   recibido_at   DateTime?
   duracion_s    Int?
 
-  // Publicación: desde el 22 nov 2026 el resultado de Valente ES el
+  // Publicación: desde el 22 nov 2026 el resultado de Estocolmo ES el
   // diagnóstico que ve el negocio. Con publicación automática (Ajuste
   // publicacion_automatica, prendida por defecto) se publica al llegar; en
   // modo manual espera el botón del admin. `publicado_at` es el momento en

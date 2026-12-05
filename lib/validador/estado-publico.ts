@@ -9,7 +9,7 @@ import { MAX_INTENTOS, esReintentable, reintentarValidacion } from "@/lib/valida
  * máquina de estados de Validacion y habría que mantener las dos sincronizadas.
  *
  * - `directo`: no hay validación de por medio; el flujo de siempre.
- * - `validando`: el encargo está con Valente y aún no vence la espera.
+ * - `validando`: el encargo está con Estocolmo y aún no vence la espera.
  * - `validado`: su resultado está publicado; ES el diagnóstico visible.
  * - `provisional`: se muestra el diagnóstico interno marcado como provisional
  *   (venció la espera, llegó un en_espera, falló el envío, o el resultado
@@ -67,11 +67,11 @@ export async function faseDiagnostico(leadId: string): Promise<FaseDiagnostico> 
 
   if (v.estado === "rechazada") return { fase: "provisional", motivo: "rechazada" }
   if (v.estado === "fallida") {
-    await avisarUnaVez(v.id, leadId, "el envío a Valente falló")
+    await avisarUnaVez(v.id, leadId, "el envío a Estocolmo falló")
     return { fase: "provisional", motivo: "fallida" }
   }
   if (v.estado === "en_espera") {
-    await avisarUnaVez(v.id, leadId, "Valente contestó «en espera»")
+    await avisarUnaVez(v.id, leadId, "Estocolmo contestó «en espera»")
     return { fase: "provisional", motivo: "en_espera" }
   }
   if (v.estado === "recibida") {
@@ -84,7 +84,7 @@ export async function faseDiagnostico(leadId: string): Promise<FaseDiagnostico> 
   if (Date.now() - desde.getTime() < ESPERA_MAXIMA_MS) {
     return { fase: "validando", desde: desde.toISOString() }
   }
-  await avisarUnaVez(v.id, leadId, "Valente no contestó en 5 minutos; se mostró el provisional")
+  await avisarUnaVez(v.id, leadId, "Estocolmo no contestó en 5 minutos; se mostró el provisional")
   return { fase: "provisional", motivo: "timeout" }
 }
 

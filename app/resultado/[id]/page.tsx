@@ -70,18 +70,18 @@ export default async function ResultadoPage({
   const canRenderLegacy = Boolean(lead.diagnostico)
   const cupon = getCuponActivo(lead.cupon)
 
-  // Desde el 22 nov 2026 el resultado del validador (Valente) ES el
+  // Desde el 22 nov 2026 el resultado del validador (Estocolmo) ES el
   // diagnóstico cuando hubo validación: `validado` lo sirve, `validando`
   // muestra la espera con sondeo, y `provisional` cae al diagnóstico interno
   // con su aviso. `directo` es el flujo de siempre (la mayoría: sin visita).
   const fase = await faseDiagnostico(lead.id)
 
   // La voz del dueño por componente («Nos contaste que…»), tomada del payload
-  // que se le mandó a Valente: es el mismo texto que generó el pipeline para
+  // que se le mandó a Estocolmo: es el mismo texto que generó el pipeline para
   // el dueño, así que se puede citar tal cual en la página final.
   // El JSON viene tal cual de la BD y puede ser de una versión anterior del
   // pipeline; se normaliza antes de renderizar para no romper enlaces viejos.
-  // Sólo se parsea cuando la fase lo va a usar: en `validado` manda Valente.
+  // Sólo se parsea cuando la fase lo va a usar: en `validado` manda Estocolmo.
   const diagnosticoV2 =
     fase.fase !== "validado" && lead.pipeline_version === "v2" && lead.diagnostico_v2
       ? parseDiagnosticoForDisplay(lead.diagnostico_v2, lead.id)

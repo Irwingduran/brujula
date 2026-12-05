@@ -195,7 +195,7 @@ export function Step4Results({ diagnosis, score, nombre, email, leadId, resultTo
 
       {/* Diagnosis Summary — v2 or v1 */}
       {hasV2 && v2Validando ? (
-        // El diagnóstico existe pero Valente lo está validando desde fuera:
+        // El diagnóstico existe pero Estocolmo lo está validando desde fuera:
         // no se muestra nada todavía; /resultado/<token> trae la espera.
         <section className="glass-card rounded-2xl overflow-hidden">
           <div className="p-6 sm:p-8 space-y-3">

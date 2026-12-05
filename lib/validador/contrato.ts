@@ -7,12 +7,12 @@ import type { EvidenciaCriterio } from "@/lib/visitas/agente-resultado"
 import type { PresenciaAnalysis, WebsiteAnalysis } from "@/lib/ai/contracts"
 
 /**
- * Lo que se le manda al agente validador (Valente): el diagnóstico interno y
+ * Lo que se le manda al agente validador (Estocolmo): el diagnóstico interno y
  * lo observado desde fuera, lado a lado, con el vocabulario del contrato
  * (docs/COMPONENTES_VALIDADOR.json).
  *
  * Brújula no concilia: sólo entrega los dos lados con su procedencia. La regla
- * del peor tono y la unión entre productores las aplica Valente.
+ * del peor tono y la unión entre productores las aplica Estocolmo.
  */
 export const VERSION_CATALOGO = 4
 

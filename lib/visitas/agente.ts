@@ -68,7 +68,7 @@ export async function encargarVisitaDesdeSesion(sessionId: string, data: WizardD
 
     // El dueño que llega desde el enlace de su propia visita va a escribir el
     // mismo negocio y la misma ciudad que ya revisamos. Sin esto se le
-    // encargaría a Ivy una visita nueva para redescubrir lo mismo.
+    // encargaría a Kioto una visita nueva para redescubrir lo mismo.
     const yaRevisado = await visitaDelMismoNegocio(entrada)
     if (yaRevisado) {
       console.info(`[visita-agente] no se encarga: ${entrada.negocio} (${entrada.ciudad}) ya tiene la visita ${yaRevisado}`)

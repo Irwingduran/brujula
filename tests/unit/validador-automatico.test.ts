@@ -51,7 +51,7 @@ afterEach(() => {
   delete process.env.VALIDADOR_WEBHOOK_KEY
 })
 
-describe("encargo automático a Valente", () => {
+describe("encargo automático a Estocolmo", () => {
   it("con el interruptor apagado no toca nada", async () => {
     mocks.ajuste.findUnique.mockResolvedValue({ valor: "0" })
     const r = await encargarSiProcede("lead1")

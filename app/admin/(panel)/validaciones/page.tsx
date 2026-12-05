@@ -21,7 +21,7 @@ function duracionEntre(a: Date | null, b: Date | null): string {
 }
 
 /**
- * El tablero de Valente: qué se le ha encargado, qué contestó, cuánto tardó
+ * El tablero de Estocolmo: qué se le ha encargado, qué contestó, cuánto tardó
  * y qué está encontrando. La radiografía de cada encargo vive en el detalle.
  */
 export default async function ValidacionesPage({ searchParams }: { searchParams: Promise<Record<string, string | string[] | undefined>> }) {
@@ -66,7 +66,7 @@ export default async function ValidacionesPage({ searchParams }: { searchParams:
     { valor: String(total), nota: "encargos en total" },
     { valor: String(porEstado.publicada ?? 0), nota: "publicadas" },
     { valor: String((porEstado.recibida ?? 0) + (porEstado.en_espera ?? 0) + (porEstado.fallida ?? 0)), nota: "requieren tu atención" },
-    { valor: mediana !== null ? (mediana < 90 ? `${Math.round(mediana)}s` : `${Math.round(mediana / 60)}m`) : "—", nota: "respuesta típica de Valente" },
+    { valor: mediana !== null ? (mediana < 90 ? `${Math.round(mediana)}s` : `${Math.round(mediana / 60)}m`) : "—", nota: "respuesta típica de Estocolmo" },
     { valor: hallazgos.revisados ? `${hallazgos.coinciden + hallazgos.punto_ciego}` : "—", nota: `hallazgos (${hallazgos.coinciden} dobles · ${hallazgos.punto_ciego} ciegos)` },
   ]
 
@@ -74,7 +74,7 @@ export default async function ValidacionesPage({ searchParams }: { searchParams:
     <div className="p-6 lg:p-8">
       <div className="mb-6 flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h1 className="font-sans text-2xl font-bold text-foreground">Validaciones de Valente</h1>
+          <h1 className="font-sans text-2xl font-bold text-foreground">Validaciones de Estocolmo</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             La conciliación de cada diagnóstico contra lo observado desde fuera. Lo publicado es lo que ve el negocio.
           </p>

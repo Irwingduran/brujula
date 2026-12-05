@@ -52,7 +52,7 @@ export async function reenviarValidacionAction(formData: FormData) {
   volver(id, {
     [r === "enviada" ? "ok" : "error"]:
       r === "enviada"
-        ? "Reenviada; Valente ya la tiene."
+        ? "Reenviada; Estocolmo ya la tiene."
         : r === "fallida"
           ? "El reenvío falló otra vez; revisa el webhook y el detalle de errores."
           : "No se reenvió: otro proceso la tomó o falta el webhook configurado.",

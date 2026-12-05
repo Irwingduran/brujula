@@ -14,7 +14,7 @@ const NAV_ITEMS: NavItem[] = [
   // Tres vistas del mismo trabajo (vender): la lista, el tablero y el
   // seguimiento. Una entrada que no compite consigo misma.
   { href: "/admin/leads", label: "Comercial", icon: Columns, tambien: ["/admin/pipeline", "/admin/contactos"] },
-  // Agrupa la operación de los agentes (Ivy, Valente y los que vengan):
+  // Agrupa la operación de los agentes (Kioto, Estocolmo y los que vengan):
   // una sola entrada que no crece con cada agente nuevo.
   { href: "/admin/agentes", label: "Agentes", icon: Robot, tambien: ["/admin/visitas", "/admin/validaciones"] },
   { href: "/admin/knowledge", label: "Conocimiento", icon: BookOpen },
@@ -36,8 +36,8 @@ const SUB_NAV: Record<string, { href: string; label: string }[]> = {
   ],
   "/admin/agentes": [
     { href: "/admin/agentes", label: "Resumen" },
-    { href: "/admin/visitas", label: "Visitas · Ivy" },
-    { href: "/admin/validaciones", label: "Validaciones · Valente" },
+    { href: "/admin/visitas", label: "Visitas · Kioto" },
+    { href: "/admin/validaciones", label: "Validaciones · Estocolmo" },
   ],
   "/admin/knowledge": [
     { href: "/admin/knowledge", label: "Cobertura" },

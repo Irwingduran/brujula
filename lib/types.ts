@@ -244,7 +244,7 @@ export interface ProfessionalBriefing {
 // Lead (full model)
 // ============================
 
-/** Lo que el admin ve de una validación de Valente en el detalle del lead. */
+/** Lo que el admin ve de una validación de Estocolmo en el detalle del lead. */
 export interface ValidacionResumen {
   id: string
   estado: string
@@ -305,7 +305,7 @@ export interface Lead {
   segmento: LeadSegment
   estado_pipeline: PipelineStage
   contacto_comercial?: { id: string; etapa: string; siguiente_accion: string | null; siguiente_fecha: string | null } | null
-  // Validaciones de Valente (conciliación interno vs externo), la más nueva primero.
+  // Validaciones de Estocolmo (conciliación interno vs externo), la más nueva primero.
   validaciones?: ValidacionResumen[]
   llamada_solicitada_at?: string | null
   llamada_confirmada_at?: string | null

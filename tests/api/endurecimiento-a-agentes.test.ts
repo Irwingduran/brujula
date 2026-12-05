@@ -1,5 +1,5 @@
 // A4 — Los interruptores de /admin/agentes cambian cómo opera la máquina para
-// todos los clientes (si Valente recibe el encargo solo, y si su resultado se
+// todos los clientes (si Estocolmo recibe el encargo solo, y si su resultado se
 // publica sin revisión), así que son del dueño. Antes bastaba con tener
 // sesión: getServerSession() sin authOptions ni siquiera traía el rol.
 import { afterAll, describe, expect, it } from "vitest"

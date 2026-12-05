@@ -8,7 +8,7 @@ export const runtime = "nodejs"
 
 // GET /api/validador/{id}/payload — el cuerpo del encargo, a pedido.
 //
-// La plataforma de Valente trunca las cadenas largas del cuerpo del webhook
+// La plataforma de Estocolmo trunca las cadenas largas del cuerpo del webhook
 // (confirmado el 23 nov 2026 tras tres payloads «cortados» que de este lado
 // salieron completos). Acordado con él: el webhook sigue saliendo pero sólo
 // le sirve de timbre — toma el `id` y recoge el payload completo aquí.

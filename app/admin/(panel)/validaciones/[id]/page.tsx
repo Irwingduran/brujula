@@ -49,7 +49,7 @@ export default async function ValidacionDetallePage({
 
   const pasos = [
     { etiqueta: "Encargo creado", cuando: v.created_at, detalle: `catálogo v${v.version_catalogo}` },
-    { etiqueta: "Enviada a Valente", cuando: v.enviado_at, detalle: `${v.intentos} intento${v.intentos === 1 ? "" : "s"}` },
+    { etiqueta: "Enviada a Estocolmo", cuando: v.enviado_at, detalle: `${v.intentos} intento${v.intentos === 1 ? "" : "s"}` },
     { etiqueta: "Resultado recibido", cuando: v.recibido_at, detalle: v.duracion_s ? `declaró ${v.duracion_s}s` : null },
     v.estado === "rechazada"
       ? { etiqueta: "Rechazada", cuando: v.revisado_at, detalle: v.revision_comentario }
@@ -126,7 +126,7 @@ export default async function ValidacionDetallePage({
               <form action={reenviarValidacionAction}>
                 <input type="hidden" name="id" value={v.id} />
                 <button className="rounded-lg border border-border px-4 py-2 text-xs font-medium text-muted-foreground hover:bg-muted">
-                  Reenviar a Valente
+                  Reenviar a Estocolmo
                 </button>
               </form>
             )}
@@ -174,7 +174,7 @@ export default async function ValidacionDetallePage({
       {/* Lo que contestó, componente por componente */}
       {componentes.length > 0 && (
         <div className="mt-6 rounded-xl border border-border bg-card p-5">
-          <h2 className="mb-1 text-sm font-semibold text-card-foreground">Lo que contestó Valente</h2>
+          <h2 className="mb-1 text-sm font-semibold text-card-foreground">Lo que contestó Estocolmo</h2>
           <p className="mb-4 text-xs text-muted-foreground">
             Veredicto: <b className="text-foreground">{resultado?.veredicto ?? "—"}</b>
             {resultado?.motivoEspera && <span className="text-amber-700"> · {resultado.motivoEspera}</span>}
