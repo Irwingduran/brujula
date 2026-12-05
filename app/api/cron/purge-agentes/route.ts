@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { prisma } from "@/lib/prisma"
 import { cronAutorizado } from "@/lib/auth/cron"
 import { corteDeRetencion, diasDeRetencion } from "@/lib/agentes/core/retencion"
+import { procesarEventosDeDominio } from "@/lib/agentes/procesar-eventos"
 
 // Purga por retención de las dos tablas que crecen solas: la bitácora de los
 // agentes y los registros de idempotencia. Ninguna tenía purga, y la bitácora
@@ -10,6 +11,13 @@ import { corteDeRetencion, diasDeRetencion } from "@/lib/agentes/core/retencion"
 // Invocada por Vercel Cron (ver vercel.json), sin sesión de usuario: se
 // autentica con el mismo CRON_SECRET y el mismo helper que la purga de
 // WizardSession, y responde igual (500 sin secreto, 401 si no coincide).
+//
+// Desde el PR6 también procesa la bandeja de EventoDominio, o sea convierte
+// los diagnósticos terminados en tareas de seguimiento. Vive aquí y no en una
+// ruta propia por una razón aburrida: el plan de Vercel tiene tope de crons y
+// vercel.json ya trae dos. Agregar un tercero puede tumbar el deploy, y esta
+// corrida ya es la del mantenimiento diario de los agentes. Para correrlo a
+// mano está `pnpm agentes:procesar-eventos`.
 export const runtime = "nodejs"
 
 /** Filas por vuelta. En lotes para no pasarse del límite de la función. */
@@ -48,6 +56,21 @@ export async function GET(request: Request) {
     maxMs: enRango(url.searchParams.get("max_ms"), 1, MAX_MS),
   }
 
+  // El proceso de eventos va PRIMERO y en su propio try: crear el trabajo del
+  // día importa más que recortar tablas, y si la purga falla no debe quedarse
+  // sin hacer. Al revés tampoco: un evento roto no impide purgar.
+  let eventos = null
+  try {
+    eventos = await procesarEventosDeDominio()
+    console.info(
+      `[cron-agentes] eventos: ${eventos.revisados} revisados, ${eventos.tareas_creadas} tareas nuevas, ` +
+        `${eventos.ya_existian} ya existían, ${eventos.senales} señales, ${eventos.pendientes} pendientes, ` +
+        `${eventos.descartados} descartados`,
+    )
+  } catch (error) {
+    console.error("[cron-agentes] el proceso de eventos falló:", error)
+  }
+
   try {
     const resultado = await purgar(opciones)
     console.info(
@@ -55,10 +78,10 @@ export async function GET(request: Request) {
         `idempotencia: ${resultado.purged.idempotencia} filas` +
         (resultado.truncado ? " (truncado por tiempo; sigue mañana)" : ""),
     )
-    return NextResponse.json(resultado)
+    return NextResponse.json({ ...resultado, eventos })
   } catch (error) {
     console.error("[purga-agentes] falló:", error)
-    return NextResponse.json({ error: "Error en la purga" }, { status: 500 })
+    return NextResponse.json({ error: "Error en la purga", eventos }, { status: 500 })
   }
 }
 

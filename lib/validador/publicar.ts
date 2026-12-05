@@ -1,4 +1,5 @@
 import { prisma } from "@/lib/prisma"
+import { claveDeEvento, registrarEventoDominio } from "@/lib/agentes/eventos-dominio"
 import { ResultadoValidadorSchema, esPublicable } from "@/lib/validador/resultado"
 
 /**
@@ -13,7 +14,7 @@ export async function publicarValidacion(
 ): Promise<{ ok: true } | { ok: false; error: string }> {
   const v = await prisma.validacion.findUnique({
     where: { id },
-    select: { estado: true, resultado: true, publicado_at: true },
+    select: { estado: true, resultado: true, publicado_at: true, lead_id: true },
   })
   if (!v) return { ok: false, error: "Validación desconocida" }
   if (v.publicado_at) return { ok: false, error: "Ya estaba publicada" }
@@ -24,14 +25,23 @@ export async function publicarValidacion(
     return { ok: false, error: "El resultado no trae componentes publicables" }
   }
 
-  await prisma.validacion.update({
-    where: { id },
-    data: {
-      estado: "publicada",
-      publicado_at: new Date(),
-      revisado_at: new Date(),
-      revision_comentario: comentario || "publicación manual",
-    },
+  // La publicación y su aviso, en una sola transacción: publicar es el hito que
+  // arranca el seguimiento, y no debe poder quedar publicado sin avisar.
+  await prisma.$transaction(async (tx) => {
+    await tx.validacion.update({
+      where: { id },
+      data: {
+        estado: "publicada",
+        publicado_at: new Date(),
+        revisado_at: new Date(),
+        revision_comentario: comentario || "publicación manual",
+      },
+    })
+    await registrarEventoDominio(tx, {
+      tipo: "validacion.publicada",
+      clave: claveDeEvento("validacion.publicada", id),
+      payload: { validacion_id: id, lead_id: v.lead_id },
+    })
   })
   return { ok: true }
 }

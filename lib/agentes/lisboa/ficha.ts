@@ -24,7 +24,7 @@ const MAX_NOTA = 280
 const MAX_RECHAZADOS = 5
 
 /** Etapas en las que no hay nada que hacer con el cliente. */
-const ETAPAS_INACTIVAS = ["cerrado", "declinado", "pausado", "intervencion_humana"] as const
+export const ETAPAS_INACTIVAS = ["cerrado", "declinado", "pausado", "intervencion_humana"] as const
 
 const truncar = (texto: string | null | undefined, largo = MAX_NOTA) =>
   texto == null ? null : texto.length > largo ? `${texto.slice(0, largo)}…` : texto

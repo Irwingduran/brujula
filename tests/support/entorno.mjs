@@ -34,6 +34,9 @@ export function envDelServidor(puerto) {
   const fijas = {
     DATABASE_URL: URL_BASE,
     DIRECT_URL: URL_BASE,
+    // Carpeta de compilación propia: así el `next dev` del dueño en
+    // localhost:3000 y el de las pruebas pueden estar arriba a la vez.
+    NEXT_DIST_DIR: ".next-pruebas",
     NEXTAUTH_URL: `http://127.0.0.1:${puerto}`,
     NEXTAUTH_SECRET: "secreto-sólo-para-pruebas-locales",
     BREVO_API_KEY: "",

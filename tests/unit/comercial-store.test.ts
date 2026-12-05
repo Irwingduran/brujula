@@ -10,6 +10,9 @@ const tx = vi.hoisted(() => ({
   // Desde C1, ligar un contacto con su lead adopta los permisos que el wizard
   // guardó solo con lead_id (lib/agentes/consentimiento.ts).
   consentimiento: { count: vi.fn() },
+  // Desde el PR6, el hito del diagnóstico deja su aviso en la bandeja de
+  // salida dentro de la misma transacción (lib/agentes/eventos-dominio.ts).
+  eventoDominio: { findUnique: vi.fn(), create: vi.fn() },
   $executeRaw: vi.fn(),
 }))
 vi.mock("@/lib/prisma", () => ({ prisma: { $transaction: (fn: (client: typeof tx) => unknown) => fn(tx) } }))

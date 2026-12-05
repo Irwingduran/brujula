@@ -472,6 +472,18 @@ erDiagram
     DateTime respaldado_at 
     }
   
+
+  "EventoDominio" {
+    String id "🗝️"
+    DateTime created_at 
+    String tipo 
+    String clave 
+    Json payload 
+    DateTime procesado_at "❓"
+    Int intentos 
+    String error "❓"
+    }
+  
     "VisitaExterna" |o--|o "Lead" : "lead"
     "VisitaAgente" }o--|o "Lead" : "lead"
     "VisitaAgente" |o--|o "VisitaExterna" : "visita_externa"

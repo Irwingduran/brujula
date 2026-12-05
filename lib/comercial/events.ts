@@ -1,6 +1,7 @@
 import type { Prisma } from "@prisma/client"
 import { prisma } from "@/lib/prisma"
 import { adoptarConsentimientosDelLead } from "@/lib/agentes/consentimiento"
+import { claveDeEvento, registrarEventoDominio } from "@/lib/agentes/eventos-dominio"
 
 export async function vincularPromocion(tx: Prisma.TransactionClient, sessionId: string, leadId: string) {
   const contacto = await tx.contactoComercial.findUnique({ where: { wizard_session_id: sessionId } })
@@ -20,6 +21,18 @@ export async function vincularPromocion(tx: Prisma.TransactionClient, sessionId:
 
 export async function registrarDiagnostico(leadId: string) {
   await prisma.$transaction(async tx => {
+    // El aviso del hito va ANTES del corte por falta de contacto, a propósito.
+    // Un lead que llegó por el wizard sin pasar por el panel todavía no tiene
+    // ContactoComercial, y si el aviso se escribiera después nunca tendría
+    // seguimiento: el hito se perdería para siempre. Así queda pendiente, y en
+    // cuanto el dueño corra `agentes:backfill-contactos` el cron del día
+    // siguiente lo convierte en tarea.
+    await registrarEventoDominio(tx, {
+      tipo: "diagnostico.completado",
+      clave: claveDeEvento("diagnostico.completado", leadId),
+      payload: { lead_id: leadId },
+    })
+
     const contacto = await tx.contactoComercial.findUnique({ where: { lead_id: leadId } })
     if (!contacto) return
     const request_id = `diagnostico:${leadId}`
