@@ -178,24 +178,33 @@ async function armarDiagnostico(leadId: string | null) {
   }
 }
 
-function hallazgosDeValidacion(resultado: unknown): string[] {
+/**
+ * El orden es la regla: filtrar → recortar con trim → deduplicar → cortar a
+ * MAX_HALLAZGOS. Se deduplica ANTES de cortar porque varios componentes suelen
+ * repetir la misma acción sugerida: si se cortara primero, Lisboa recibiría el
+ * mismo hallazgo tres veces y los distintos nunca entrarían. Se compara el
+ * texto exacto ya recortado, así que `"X"` y `" X "` son el mismo hallazgo, y
+ * se conserva el orden de primera aparición.
+ */
+export function hallazgosDeValidacion(resultado: unknown): string[] {
   const componentes = (resultado as { componentes?: unknown })?.componentes
   if (!Array.isArray(componentes)) return []
-  return componentes
+  const acciones = componentes
     .map((c) => (c as { accionSugerida?: unknown })?.accionSugerida)
     .filter((a): a is string => typeof a === "string" && a.trim().length > 0)
     .map((a) => a.trim())
-    .slice(0, MAX_HALLAZGOS)
+  return [...new Set(acciones)].slice(0, MAX_HALLAZGOS)
 }
 
-function hallazgosDeDiagnostico(diagnostico: unknown): string[] {
+/** Misma regla que `hallazgosDeValidacion`, sobre los findings del diagnóstico. */
+export function hallazgosDeDiagnostico(diagnostico: unknown): string[] {
   const findings = (diagnostico as { findings?: unknown })?.findings
   if (!Array.isArray(findings)) return []
-  return findings
+  const resumenes = findings
     .map((f) => (f as { summary?: unknown })?.summary)
     .filter((s): s is string => typeof s === "string" && s.trim().length > 0)
     .map((s) => s.trim())
-    .slice(0, MAX_HALLAZGOS)
+  return [...new Set(resumenes)].slice(0, MAX_HALLAZGOS)
 }
 
 /** El plan con sus módulos. El precio va en null mientras no esté definido. */
