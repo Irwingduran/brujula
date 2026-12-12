@@ -98,9 +98,15 @@ function horaEnZona(instante: Date, zona: string) {
 /**
  * Crea una señal si no hay ya una igual sin atender.
  *
- * La guarda es por (tipo, contacto, tarea): así un reintento, o dos intentos
- * que choquen con el mismo tope, no apilan la misma señal tres veces en la
- * bandeja del dueño.
+ * La guarda es por (tipo, contacto, tarea, detalle): así un reintento, o dos
+ * intentos que choquen con el mismo tope, no apilan la misma señal tres veces
+ * en la bandeja del dueño. El detalle entra en la comparación a propósito: dos
+ * señales del mismo tipo con detalles distintos son dos cosas distintas que el
+ * dueño necesita leer, y descartar la segunda perdía esa información.
+ *
+ * La misma señal repetida dentro de una sola llamada también se guarda una vez:
+ * el `create` anterior no es visible para el `findFirst` siguiente dentro de la
+ * transacción, así que lo ya visto se lleva aquí.
  */
 export async function guardarSenales(
   tx: Prisma.TransactionClient,
@@ -108,11 +114,17 @@ export async function guardarSenales(
   contexto: { contactoId: string; tareaId: string | null; borradorId?: string | null },
 ) {
   let guardadas = 0
+  const vistas = new Set<string>()
   for (const senal of senales) {
+    const clave = `${senal.tipo}\u0000${senal.detalle}`
+    if (vistas.has(clave)) continue
+    vistas.add(clave)
+
     const yaEsta = await tx.senalAgente.findFirst({
       where: {
         agente: "lisboa",
         tipo: senal.tipo,
+        detalle: senal.detalle,
         contacto_id: contexto.contactoId,
         tarea_id: contexto.tareaId,
         atendida_at: null,
