@@ -1,0 +1,12 @@
+<user_shell_command>
+<command>
+git switch -c demo/entire-workshop e556657
+</command>
+<result>
+Exit code: 0
+Duration: 0.0930 seconds
+Output:
+Switched to a new branch 'demo/entire-workshop'
+
+</result>
+</user_shell_command>
