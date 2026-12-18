@@ -46,6 +46,10 @@ describe("hallazgosDeValidacion", () => {
     expect(hallazgosDeValidacion(validacion("  X  ", "X", " Y"))).toEqual(["X", "Y"])
   })
 
+  it("conserva «Mapa» y «mapa» como hallazgos distintos", () => {
+    expect(hallazgosDeValidacion(validacion("Mapa", "mapa", "Web"))).toEqual(["Mapa", "mapa", "Web"])
+  })
+
   it("con duplicados de sobra todavía llena los tres cupos", () => {
     expect(hallazgosDeValidacion(validacion("X", "X", "Y", "Y", "Z", "W"))).toEqual(["X", "Y", "Z"])
   })
@@ -80,6 +84,10 @@ describe("hallazgosDeDiagnostico", () => {
 
   it("compara el texto ya recortado, así que los espacios no hacen otro hallazgo", () => {
     expect(hallazgosDeDiagnostico(diagnostico("  X  ", "X", " Y"))).toEqual(["X", "Y"])
+  })
+
+  it("conserva «Mapa» y «mapa» como hallazgos distintos", () => {
+    expect(hallazgosDeDiagnostico(diagnostico("Mapa", "mapa", "Web"))).toEqual(["Mapa", "mapa", "Web"])
   })
 
   it("con duplicados de sobra todavía llena los tres cupos", () => {
